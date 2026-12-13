@@ -8,14 +8,44 @@ Docker Desktop または Docker Engine と Compose plugin が必要です。
 
 初回は Docker が image を取得し、`workspace` が pnpm workspace 全体を install します。起動完了まで少し時間がかかります。2回目以降は volume 内の依存を再利用します。
 
-```sh
-# 初回・通常起動（DB のホスト側ポートは 5433）
-DB_PORT=5433 docker compose up -d web api storybook pla-ui
+### アプリ本体だけを操作
 
-# 起動状態とログ
-docker compose ps
-docker compose logs -f web api storybook pla-ui api db
+```sh
+# 起動（Web + API + PostgreSQL）
+DB_PORT=5433 docker compose up -d web api db
+
+# 状態とログ
+docker compose ps web api db
+docker compose logs -f web api db
+
+# アプリ本体だけ停止（DB データと依存 volume は保持）
+docker compose stop web api db
+
+# 再開
+DB_PORT=5433 docker compose start db api web
+
+# コンテナを作り直して再起動
+DB_PORT=5433 docker compose up -d --force-recreate web api db
 ```
+
+Web と API のみ再起動する場合は `docker compose restart web api` を実行します。DB も含める場合は `docker compose restart db api web` を使います。
+
+### UI 開発ツールも起動
+
+```sh
+# アプリ本体と両 Storybook を起動
+DB_PORT=5433 docker compose up -d web api db storybook pla-ui
+
+# 全サービスの状態とログ
+docker compose ps
+docker compose logs -f web api db storybook pla-ui
+
+# Storybook だけ停止／再開
+docker compose stop storybook pla-ui
+docker compose start storybook pla-ui
+```
+
+全部停止する場合は `docker compose down` を実行します。DB データと依存 volume は保持されます。volume も削除する `docker compose down -v` は DB データを消すため、通常の停止には使わないでください。
 
 - Web: <http://localhost:5173>
 - API health: <http://localhost:8787/api/health>

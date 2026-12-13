@@ -1,0 +1,49 @@
+# 仕様書の入口（SDD運用）
+
+## 文書一覧
+
+| 文書 | 内容 |
+| --- | --- |
+| [spec.md](spec.md) | 全体仕様（原本） |
+| [api.md](api.md) | API契約 |
+| [database.md](database.md) | DB定義 |
+| [backend.md](backend.md) | バックエンド設計 |
+| [frontend.md](frontend.md) | 画面・フロントエンド設計 |
+| [features/](features/) | 機能ごとの仕様と受入条件 |
+| [tests.md](tests.md) | 受入テスト |
+| [non-functional.md](non-functional.md) | 非機能要件と表現のルール |
+| [demo.md](demo.md) | デモシナリオ |
+| [decisions/decided.md](decisions/decided.md) | 決定事項 |
+| [decisions/open-questions.md](decisions/open-questions.md) | 未決事項と推奨案 |
+| [tasks.md](tasks.md) | タスクと日程 |
+
+## 文書の優先順位
+
+優先順は `decisions/decided.md` → `spec.md` → 各文書。食い違いを見つけたら実装を止め、PRで両方をそろえる。
+
+## 1機能の進め方
+
+1. **仕様**: `features/Fxx-*.md` を読み、未決事項を解消する。
+2. **レビュー**: 担当者以外が1人以上確認し、状態を「確定」にする。
+3. **契約**: `api.md` と `database.md` を更新する。画面と API はここから並行して作れる。
+4. **テスト**: 受入条件をテスト項目にする。
+5. **実装**: フロントはモックで、API は契約どおりに作る。
+6. **統合・確認**: 受入条件を全部確認し、状態を「完了」にする。
+
+機能の状態: `草案` → `確定` → `実装中` → `完了`
+
+## PR完了条件
+
+- [ ] 受入条件を満たす
+- [ ] `pnpm typecheck`、`pnpm test`、`pnpm test:api`が成功する
+- [ ] 仕様と実装に差がない
+- [ ] 秘密情報を含まない
+- [ ] レビュー済み
+
+## 新しい機能を足すとき
+
+[features/_template.md](features/_template.md) をコピーして使う。
+
+## AIへの依頼例
+
+> AGENTS.md を読んで、docs/features/F02-profile.md の受入条件を満たす実装をして。未決事項があれば実装前に質問して。

@@ -1,0 +1,23 @@
+node_modules
+**/node_modules
+.git
+**/dist
+**/coverage
+**/playwright-report
+**/test-results
+.pnpm-store
+# plasmic is the local Plasmic source checkout mounted by the Pla UI service.
+plasmic/node_modules
+plasmic/**/node_modules
+plasmic/.pnpm-store
+plasmic/**/.pnpm-store
+plasmic/.nx
+plasmic/**/.nx
+plasmic/**/dist
+plasmic/**/coverage
+plasmic/**/storybook-static
+plasmic/**/.cache
+plasmic/**/.git
+**/.venv
+**/__pycache__
+**/.pytest_cache

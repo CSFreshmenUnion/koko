@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.types.json",
+  "include": ["./src"],
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./api/tsc",
+    "types": ["node"]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "Saving...": "保存中…",
+  "Save": "保存",
+  "Duplicating...": "複製中…",
+  "Duplicate CMS Schema": "CMSスキーマを複製",
+  "CMS schema duplicated successfully.": "CMSスキーマを複製しました。",
+  "Locales cannot be blank": "ロケールを入力してください",
+  "Published": "公開済み",
+  "Autosave": "自動保存",
+  "by": "作成者:",
+  "No revision history": "変更履歴はありません",
+  "updated": "更新日時:",
+  "to workspace": "をワークスペースに移動",
+  "CMS Schema": "CMSスキーマ"
+}

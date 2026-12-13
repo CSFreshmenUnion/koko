@@ -1,0 +1,50 @@
+@import "src/wab/styles/_vars";
+
+.sqlKeywordColor {
+  color: #07a;
+}
+
+.sqlSpecialColor {
+  color: #999;
+}
+
+.sqlNumberColor {
+  color: #905;
+}
+
+.sqlFunctionColor {
+  color: #dd4a68;
+}
+
+.sqlBracketColor {
+  color: #9a6e3a;
+}
+
+.errorMsg {
+  color: red;
+  margin-bottom: 4px;
+}
+
+.content {
+  vertical-align: middle;
+}
+
+.prefix {
+  vertical-align: middle;
+  user-select: none;
+  color: $sand9;
+}
+
+.placeholder {
+  top: 7px !important;
+  // Keeps the placeholder inside the input's padding.
+  left: 6px;
+  right: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 1 !important;
+  color: $sand9 !important;
+  width: initial !important;
+  display: inline-block !important;
+}

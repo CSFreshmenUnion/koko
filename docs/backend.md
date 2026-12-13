@@ -1,0 +1,55 @@
+# バックエンド仕様書
+
+状態: 草案。技術の決定は [decisions/decided.md](decisions/decided.md)。
+
+## 技術構成
+
+FastAPI / Pydantic v2 / SQLAlchemy 2 / Alembic / PostgreSQL / pytest / uv。`apps/api` は土台（`/api/health`, `/api`）のみ実装済み。下は今後の構成。
+
+```text
+apps/api/
+  app/
+    main.py        アプリ生成・ルーター登録・エラー処理
+    config.py      環境変数
+    deps.py        DB接続・認証ユーザー・所属団体
+    routers/       入力検証と応答
+    services/      業務ルール・状態遷移
+    models/        SQLAlchemy
+    schemas/       Pydantic
+  migrations/      Alembic
+  tests/
+```
+
+## 認証（D2）
+
+1. 画面の Google ログインで ID トークンを受け取り、`POST /auth/google` に送る。
+2. サーバーが署名・`aud`・`iss`・期限を検証し、利用者を `google_sub` で特定する。
+3. ランダムなセッショントークンを発行し、DBにはハッシュだけを保存する。
+4. Cookie は `HttpOnly`, `Secure`（本番）, `SameSite=Lax`, 有効期限7日。
+5. 更新系リクエストは `Origin` を確認する。
+
+画面と API は同一オリジンにして、CORS は許可しない。
+
+## 認可
+
+- 認証と所属確認は `deps.py` の共通処理で行う
+- すべてのクエリを所属団体で絞る。他団体のIDは 404
+- 非公開情報は API から返さない
+
+## 環境変数
+
+| 名前 | 用途 |
+| --- | --- |
+| `DATABASE_URL` | DB接続 |
+| `GOOGLE_CLIENT_ID` | ID トークン検証 |
+| `APP_ORIGIN` | Origin 確認 |
+| `AI_API_KEY` | AI（選定後） |
+
+値はコミットせず、`.env.example` に名前だけ置く。
+
+## 制限・エラー・ログ（提案）
+
+- レート制限: ログイン・招待コード 10回/分、AI提案 5回/分
+- AI のタイムアウト 10秒。失敗時はルールベースの候補を返す
+- トークン、招待コード、プロフィール本文はログに出さない
+- バッチ・非同期ジョブは使わない

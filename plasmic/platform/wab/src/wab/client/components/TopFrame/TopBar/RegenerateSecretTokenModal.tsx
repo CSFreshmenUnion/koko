@@ -1,0 +1,38 @@
+import { trStudio } from "@/wab/client/i18n-source";
+import { AppCtx } from "@/wab/client/app-ctx";
+import { reactAlert, reactConfirm } from "@/wab/client/components/quick-modals";
+import { ApiProject } from "@/wab/shared/ApiSchema";
+import * as React from "react";
+
+export async function showRegenerateSecretTokenModal({
+  appCtx,
+  project,
+}: {
+  appCtx: AppCtx;
+  project: ApiProject;
+}) {
+  if (
+    !(await reactConfirm({
+      message:
+        trStudio("Generate new secret API token? (This will invalidate any existing secret token.) This is only needed for the Write API."),
+    }))
+  ) {
+    return;
+  }
+  const response = await appCtx.api.setSiteInfo(project.id, {
+    regenerateSecretApiToken: true,
+  });
+  if (response.paywall === "pass") {
+    const { regeneratedSecretApiToken } = response.response;
+    await reactAlert({
+      message: (
+        <>
+          <p>
+            {trStudio("New secret API token for this project (will not be shown again):")}
+          </p>
+          <pre>{regeneratedSecretApiToken}</pre>
+        </>
+      ),
+    });
+  }
+}

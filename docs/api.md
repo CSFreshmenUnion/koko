@@ -1,0 +1,99 @@
+# API仕様書
+
+状態: 草案。実装後は FastAPI の OpenAPI（`/api/v1/openapi.json`）を正とし、この文書と差が出たら同じPRで直す。
+
+## 共通
+
+- ベースパス `/api/v1`。`GET /api/health` と `GET /api` は実装済み
+- JSON、キーは camelCase。IDは UUID 文字列。日時は ISO 8601 UTC
+- 認証は Cookie `session`。`/api/health` と `POST /auth/google` 以外は必須
+- 所属前に使えるのは `/auth/*`, `GET /me`, `POST /organizations/join`
+- 一覧はページネーションなし（100人規模）
+
+## エラー
+
+```json
+{ "error": { "code": "ACTIVITY_FULL", "message": "定員に達しています" } }
+```
+
+| HTTP | code |
+| --- | --- |
+| 400 | `VALIDATION_ERROR`, `SELF_CONNECTION` |
+| 401 | `UNAUTHENTICATED` |
+| 403 | `FORBIDDEN`, `NOT_MEMBER`, `NOT_PARTICIPANT` |
+| 404 | `NOT_FOUND`, `INVALID_INVITE_CODE` |
+| 409 | `ALREADY_JOINED`, `ACTIVITY_FULL`, `DUPLICATE_CONNECTION`, `INVALID_STATE`, `NOT_YOUR_TURN`, `VERSION_CONFLICT` |
+| 429 | `RATE_LIMITED` |
+| 500 | `INTERNAL_ERROR` |
+
+FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
+
+## 型
+
+```ts
+type TagKind = 'hobby' | 'interest' | 'skill' | 'learning';
+type Tag = { name: string; kind: TagKind; visibility: 'org' | 'private' };
+type MemberSummary = { id: string; displayName: string; avatarUrl: string | null; tags: Tag[] };
+type Connection = { id: string; requesterId: string; recipientId: string; status: 'pending' | 'accepted' | 'rejected'; other: MemberSummary };
+type Member = MemberSummary & { bio: string; connection: Connection | null };
+type Me = { id: string; displayName: string; avatarUrl: string | null; bio: string; tags: Tag[];
+  organization: { id: string; name: string } | null; profileCompleted: boolean };
+type ActivityStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
+type Activity = { id: string; creator: MemberSummary; title: string; description: string; capacity: number;
+  durationMinutes: number; tags: string[]; status: ActivityStatus; startedAt: string | null;
+  members: { user: MemberSummary; status: 'invited' | 'joined' | 'declined' }[] };
+type Post = { id: string; author: MemberSummary; kind: 'result' | 'question' | 'impression'; content: string; createdAt: string };
+type Graph = { nodes: { id: string; displayName: string; avatarUrl: string | null }[];
+  edges: { source: string; target: string; type: 'confirmed' }[] };
+type Suggestion = { title: string; description: string; reason: string; durationMinutes: number; capacity: number };
+type GameType = 'meeting' | 'telephone' | 'relay';
+type Game = { id: string; activityId: string; type: GameType; prompt: string;
+  state: 'waiting' | 'playing' | 'finished'; version: number; deadline: string | null;
+  players: MemberSummary[]; currentUserId: string | null;
+  turns: { userId: string; index: number; content: string }[] };
+type Notification = { id: string; type: 'invitation' | 'connection_request' | 'connection_accepted' | 'activity_updated';
+  payload: { activityId?: string; connectionId?: string; actorName: string }; readAt: string | null; createdAt: string };
+```
+
+## エンドポイント
+
+| API | 入力 | 成功 | 主なエラー |
+| --- | --- | --- | --- |
+| `POST /auth/google` | `{ credential }` | 200 `Me` + Cookie | 401, 429 |
+| `POST /auth/logout` | ― | 204 | |
+| `GET /me` | ― | 200 `Me` | 401 |
+| `PATCH /me` | `{ displayName?, bio?, avatarUrl?, tags?: Tag[] }`（tags は全置換） | 200 `Me` | 400 |
+| `POST /organizations/join` | `{ inviteCode }` | 200 `Me` | 404, 409, 429 |
+| `GET /tags` | ― | 200 `string[]` | |
+| `GET /members` | `?q=&tag=` | 200 `MemberSummary[]` | |
+| `GET /members/:id` | ― | 200 `Member` | 404 |
+| `GET /recommendations/members` | ― | 200 `{ member, reasons: string[] }[]`（最大5件） | |
+| `GET /graph` | `?scope=self\|all&tag=` | 200 `Graph` | 400 |
+| `GET /connections` | `?status=` | 200 `Connection[]`（自分が関係するもの） | |
+| `POST /connections` | `{ recipientId }` | 201 `Connection` | 400, 404, 409 |
+| `PATCH /connections/:id` | `{ action: 'accept'\|'reject'\|'remove' }` | 200 `Connection`、remove は 204 | 403, 409 |
+| `GET /activities` | `?status=` | 200 `Activity[]`（ゲーム用を含まない） | |
+| `POST /activities` | `{ title, description, capacity, durationMinutes, tags }` | 201 `Activity` | 400 |
+| `GET /activities/:id` | ― | 200 `Activity` | 404 |
+| `PATCH /activities/:id` | `{ status }` | 200 `Activity` | 403, 409 |
+| `POST /activities/:id/invitations` | `{ userIds }` | 200 `Activity` | 403, 409 |
+| `PUT /activities/:id/participation` | `{ joined }` | 200 `Activity` | 409 |
+| `GET /activities/:id/posts` | ― | 200 `Post[]`（古い順） | 403 |
+| `POST /activities/:id/posts` | `{ kind, content }` | 201 `Post` | 403, 409 |
+| `POST /recommendations/activities` | `{ userIds }`（1〜5人） | 200 `{ source: 'ai'\|'rule', suggestions: Suggestion[] }` | 400, 429 |
+| `GET /games` | ― | 200 `Game[]` | |
+| `POST /games` | `{ type, prompt, capacity }` | 201 `Game` | 400 |
+| `GET /games/:id` | ― | 200 `Game` | 404 |
+| `POST /games/:id/actions` | `{ action: 'join'\|'start'\|'submit'\|'finish', content?, version }` | 200 `Game` | 403, 409 |
+| `GET /notifications` | ― | 200 `Notification[]`（新しい順、50件） | |
+| `PATCH /notifications/:id` | `{ read: true }` | 200 `Notification` | 404 |
+
+## ゲームのルール（提案）
+
+`join` は待機中のみ。`start`・`finish` は作成者のみ、開始は2人以上。順番は参加順。画面は3秒ごとにポーリングする。
+
+| type | 進行 | 進行中に返す `turns` | 終了 |
+| --- | --- | --- | --- |
+| meeting（時間差チーム会議） | 各自1回投稿、制限5分 | 自分の投稿のみ | 全員投稿、期限後の最初の取得、または `finish` |
+| telephone（伝言ゲーム） | 順番に1回 | 手番の人にだけ直前の1件 | 全員投稿 |
+| relay（共同制作バトン） | 順番に1回 | これまでの全件 | 全員投稿 |

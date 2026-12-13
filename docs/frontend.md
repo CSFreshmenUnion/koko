@@ -1,0 +1,45 @@
+# フロントエンド仕様書
+
+状態: 草案。
+
+## 技術構成
+
+| 項目 | 内容 |
+| --- | --- |
+| 基盤 | React 19 + TypeScript + Vite（`apps/web`、導入済み） |
+| カタログ | Storybook（`apps/storybook`、導入済み） |
+| テスト | Vitest + Testing Library、Playwright（導入済み） |
+| 候補（未導入） | shadcn/ui, Tailwind CSS, react-force-graph-2d, React Router, TanStack Query, MSW, a11y addon, Plasmic による画面編集 |
+| 対応端末 | PC・スマートフォンの最新ブラウザ |
+
+## 画面詳細（提案）
+
+| ID / パス | 表示項目 | 操作 | 空状態 | 使うAPI |
+| --- | --- | --- | --- | --- |
+| S01 `/login` | アプリ説明、Googleボタン | ログイン | ― | `POST /auth/google` |
+| S02 `/onboarding` | 招待コード欄 → プロフィール入力 | 参加、保存 | ― | `/organizations/join`, `PATCH /me` |
+| S03 `/` | 受けた申請、おすすめ5件（理由つき）、募集中の活動、ゲーム入口 | 承認・拒否、ゲーム作成 | 「タグを登録するとおすすめが出ます」 | `/connections`, `/recommendations/members`, `/activities`, `/games` |
+| S04 `/graph` | グラフ、自分中心/全体、タグ絞り込み、詳細パネル | 拡大・移動、ノード選択 | 「まだ線はありません。活動に参加してみましょう」 | `/graph` |
+| S05 `/members` | 検索欄、タグ、カード | 検索、詳細へ | 「該当するメンバーがいません」 | `/members` |
+| S06 `/members/:id` | アイコン、名前、自己紹介、種類別タグ | 申請・解除、活動へ招待 | タグなしは非表示 | `/members/:id`, `/connections` |
+| S07 `/activities` | 状態タブ、活動カード、作成フォーム | 作成、AI提案へ | 「募集中の活動はありません」 | `/activities` |
+| S08 `/activities/:id` | 説明、参加者、状態、タイマー、投稿 | 参加・辞退、招待、開始・完了・中止、投稿 | 「最初の投稿をしましょう」 | `/activities/:id` 系 |
+| S09 `/recommendations` | メンバー選択、提案カード、AI/ルールの表示 | 提案取得、活動作成へ引き継ぎ | 「メンバーを選んでください」 | `/recommendations/activities` |
+| S10 `/games/:id` | お題、参加者、手番、投稿、結果 | 参加、開始、投稿、終了 | 「参加者を待っています」 | `/games/:id` 系 |
+| S11 `/settings` | プロフィール編集、タグの公開範囲 | 保存、ログアウト | ― | `/me`, `/auth/logout` |
+| S12 `/notifications` | 通知一覧、未読表示 | 既読、該当画面へ | 「通知はありません」 | `/notifications` |
+
+ヘッダーに未読数つきの通知アイコンを置く。
+
+## 状態ごとの表示
+
+- 読み込み中: スケルトン
+- 取得失敗: 「読み込めませんでした」と再試行ボタン
+- 送信中: ボタンを無効化。失敗しても入力を残す
+- 401: `/login` へ移動。未所属・プロフィール未登録: `/onboarding` へ移動
+
+## API連携
+
+- 同一オリジンの `/api`（開発時は Vite の proxy）、Cookie を使う
+- 型は OpenAPI から生成する。API 完成前は [api.md](api.md) の型で MSW を作る
+- 環境変数 `VITE_GOOGLE_CLIENT_ID`

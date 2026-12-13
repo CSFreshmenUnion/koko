@@ -1,0 +1,25 @@
+# 決定事項（2026-12-13）
+
+`spec.md` と食い違う場合は、この決定を優先する。
+
+| # | 決定 | 影響 |
+| --- | --- | --- |
+| D1 | API は FastAPI（Python） | Hono・Hono RPC・Drizzle は使わない。OpenAPI を契約にする。`apps/api` は作り直し済み（土台のみ） |
+| D2 | Google ログイン + 招待コードで団体に参加 | Google の OAuth クライアント ID が必要 |
+| D3 | 12/18 までに F01〜F09 を全部作る（AI・ゲーム・通知を含む） | F10 は対象外。日程は厳しいので下の順で守る |
+
+## 間に合わない場合に削る順（提案）
+
+1. ミニゲーム3つ目（共同制作バトン）
+2. ミニゲーム2つ目（伝言ゲーム）
+3. F09 通知
+4. F07 の AI 呼び出し（ルールベースの候補だけ残す）
+
+12/17 の朝に削るかどうかを判断する。
+
+## D1 に伴う構成（提案・要確認）
+
+- Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、Alembic、pytest、パッケージ管理は uv
+- フロントの型は FastAPI の OpenAPI から `openapi-typescript` で生成する
+- ローカルは Docker Compose に PostgreSQL を追加し、API はポート 8787 のまま（Vite の proxy を変えない）
+- デプロイ先は未決。コンテナを動かせるサービスを想定する

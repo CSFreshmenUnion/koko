@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 
 from app import errors
-from app.routers import activities, auth, members
+from app.routers import activities, auth, members, notifications
 
 APP_NAME = "karno-api"
 
@@ -12,6 +12,7 @@ errors.install(app)
 app.include_router(auth.router)
 app.include_router(members.router)
 app.include_router(activities.router)
+app.include_router(notifications.router)
 
 
 @app.get("/api/health")

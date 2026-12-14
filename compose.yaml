@@ -82,26 +82,6 @@ services:
     ports:
       - "${STORYBOOK_PORT:-47312}:47312"
 
-  pla-ui:
-    image: node:22-bookworm-slim
-    init: true
-    volumes:
-      - .:/workspace
-      - workspace-node-modules:/workspace/node_modules
-      - pnpm-store:/pnpm/store
-    environment:
-      PNPM_HOME: /pnpm
-      PATH: /pnpm:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-      CI: "true"
-    entrypoint: ["bash", "-lc"]
-    working_dir: /workspace/apps/pla
-    command: ["corepack pnpm --filter @karno/pla dev"]
-    ports:
-      - "${PLA_UI_PORT:-47313}:47313"
-    depends_on:
-      workspace:
-        condition: service_healthy
-
   test:
     <<: *dev
     profiles: [tools]

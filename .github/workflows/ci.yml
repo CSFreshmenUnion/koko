@@ -17,7 +17,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      # Build the Karno app. The Plasmic source tree has its own tooling.
+      - run: pnpm --filter @karno/web build
   api:
     runs-on: ubuntu-latest
     defaults:

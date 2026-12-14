@@ -16,8 +16,8 @@
 
 | ID / パス | 表示項目 | 操作 | 空状態 | 使うAPI |
 | --- | --- | --- | --- | --- |
-| S01 `/login` | アプリ説明、Googleボタン | ログイン | ― | `POST /auth/google` |
-| S02 `/onboarding` | 招待コード欄 → プロフィール入力 | 参加、保存 | ― | `/organizations/join`, `PATCH /me` |
+| S01 `/login` | アプリ説明、メンバー一覧、新しい名前の入力欄 | 自分を選ぶ、名前を入れて参加 | 「まだメンバーがいません」 | `GET /auth/users`, `POST /auth/select` |
+| S02 `/onboarding` | プロフィール入力 | 保存 | ― | `PATCH /me` |
 | S03 `/` | 受けた申請、おすすめ5件（理由つき）、募集中の活動、ゲーム入口 | 承認・拒否、ゲーム作成 | 「タグを登録するとおすすめが出ます」 | `/connections`, `/recommendations/members`, `/activities`, `/games` |
 | S04 `/graph` | グラフ、自分中心/全体、タグ絞り込み、詳細パネル | 拡大・移動、ノード選択 | 「まだ線はありません。活動に参加してみましょう」 | `/graph` |
 | S05 `/members` | 検索欄、タグ、カード | 検索、詳細へ | 「該当するメンバーがいません」 | `/members` |
@@ -36,10 +36,9 @@
 - 読み込み中: スケルトン
 - 取得失敗: 「読み込めませんでした」と再試行ボタン
 - 送信中: ボタンを無効化。失敗しても入力を残す
-- 401: `/login` へ移動。未所属・プロフィール未登録: `/onboarding` へ移動
+- 401: `/login` へ移動。プロフィール未登録: `/onboarding` へ移動
 
 ## API連携
 
 - 同一オリジンの `/api`（開発時は Vite の proxy）、Cookie を使う
 - 型は OpenAPI から生成する。API 完成前は [api.md](api.md) の型で MSW を作る
-- 環境変数 `VITE_GOOGLE_CLIENT_ID`

@@ -47,10 +47,12 @@ def clean(database):
 def make_client():
     from app.main import app
 
-    def _make(google_sub: str | None = None, name: str = "テスト") -> TestClient:
+    def _make(name: str | None = None) -> TestClient:
+        """Return a client, signed in as the seed member `name` when given."""
         client = TestClient(app, raise_server_exceptions=False)
-        if google_sub:
-            res = client.post("/api/v1/auth/dev-login", json={"googleSub": google_sub, "displayName": name})
+        if name:
+            users = {u["displayName"]: u["id"] for u in client.get("/api/v1/auth/users").json()}
+            res = client.post("/api/v1/auth/select", json={"userId": users[name]})
             assert res.status_code == 200, res.text
         return client
 

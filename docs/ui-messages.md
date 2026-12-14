@@ -6,8 +6,6 @@
 | `UNAUTHENTICATED` | もう一度ログインしてください |
 | `FORBIDDEN` | この操作はできません |
 | `NOT_FOUND` | ページが見つかりません |
-| `INVALID_INVITE_CODE` | 招待コードが違います。サークルの人に確認してください |
-| `ALREADY_JOINED` | すでに参加しています |
 | `ACTIVITY_FULL` | 定員に達しました。ほかの活動も見てみましょう |
 | `DUPLICATE_CONNECTION` | 申請済みか、相手から申請が届いています |
 | `SELF_CONNECTION` | 自分には申請できません |

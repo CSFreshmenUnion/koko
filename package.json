@@ -7,6 +7,8 @@
     "dev": "pnpm --filter @karno/web dev",
     "dev:api": "uv run --directory apps/api uvicorn app.main:app --reload --port 47311",
     "test:api": "uv run --directory apps/api pytest",
+    "db:migrate": "uv run --directory apps/api alembic upgrade head",
+    "db:seed": "uv run --directory apps/api python -m app.seed",
     "dev:storybook": "pnpm --filter @karno/storybook dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",

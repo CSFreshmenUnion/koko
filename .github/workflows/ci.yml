@@ -2,14 +2,14 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Read the pnpm version from package.json.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.26.1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -17,9 +17,24 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      # Build the Karno app. The Plasmic source tree has its own tooling.
+      - run: pnpm --filter @karno/web build
   api:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: karno
+          POSTGRES_PASSWORD: karno
+          POSTGRES_DB: karno
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U karno -d karno"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: apps/api
@@ -27,3 +42,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv run --frozen pytest
+        env:
+          DATABASE_URL: postgresql+psycopg://karno:karno@127.0.0.1:${{ job.services.postgres.ports[5432] }}/karno

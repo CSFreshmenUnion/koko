@@ -1,8 +1,11 @@
+import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
+
 afterEach(() => vi.unstubAllGlobals());
+
 
 describe('App', () => {
   it('renders the Karno development overview', () => {

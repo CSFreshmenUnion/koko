@@ -21,5 +21,5 @@
 
 - Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、Alembic、pytest、パッケージ管理は uv
 - フロントの型は FastAPI の OpenAPI から `openapi-typescript` で生成する
-- ローカルは Docker Compose に PostgreSQL を追加し、API はポート 8787 のまま（Vite の proxy を変えない）
+- ローカルは Docker Compose に PostgreSQL を追加し、API はポート 47311
 - デプロイ先は未決。コンテナを動かせるサービスを想定する

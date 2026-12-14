@@ -11,6 +11,18 @@ def tags_of(db: Session, user_id, include_private: bool) -> list[dict]:
     return [{"name": r.name, "kind": r.kind, "visibility": r.visibility} for r in rows]
 
 
+def summary(db: Session, user_id) -> dict:
+    u = db.execute(text("select id, display_name, avatar_url from users where id = :u"), {"u": user_id}).one()
+    return {"id": str(u.id), "displayName": u.display_name, "avatarUrl": u.avatar_url,
+            "tags": tags_of(db, user_id, include_private=False)}
+
+
+def connection_view(db: Session, row, me) -> dict:
+    other = row.recipient_id if str(row.requester_id) == str(me) else row.requester_id
+    return {"id": str(row.id), "requesterId": str(row.requester_id), "recipientId": str(row.recipient_id),
+            "status": row.status, "other": summary(db, other)}
+
+
 def me_view(db: Session, user_id) -> dict:
     u = db.execute(text("select id, display_name, avatar_url, bio, profile_completed from users where id = :u"),
                    {"u": user_id}).one()

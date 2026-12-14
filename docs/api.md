@@ -42,7 +42,7 @@ type Activity = { id: string; creator: MemberSummary; title: string; description
   durationMinutes: number; tags: string[]; status: ActivityStatus; startedAt: string | null;
   members: { user: MemberSummary; status: 'invited' | 'joined' | 'declined' }[] };
 type Post = { id: string; author: MemberSummary; kind: 'result' | 'question' | 'impression'; content: string; createdAt: string };
-type Graph = { nodes: { id: string; displayName: string; avatarUrl: string | null }[];
+type Graph = { nodes: { id: string; displayName: string; avatarUrl: string | null; isMe: boolean; highlighted: boolean }[];
   edges: { source: string; target: string; type: 'confirmed' }[] };
 type Suggestion = { title: string; description: string; reason: string; durationMinutes: number; capacity: number };
 type GameType = 'meeting' | 'telephone' | 'relay';

@@ -3,13 +3,14 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 
 from app import errors
-from app.routers import auth
+from app.routers import auth, members
 
 APP_NAME = "karno-api"
 
 app = FastAPI(title=APP_NAME, version="0.1.0", openapi_url="/api/v1/openapi.json", docs_url="/api/docs")
 errors.install(app)
 app.include_router(auth.router)
+app.include_router(members.router)
 
 
 @app.get("/api/health")

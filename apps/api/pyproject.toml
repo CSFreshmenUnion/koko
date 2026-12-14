@@ -8,6 +8,8 @@ dependencies = [
   "sqlalchemy>=2.0",
   "alembic>=1.13",
   "psycopg[binary]>=3.2",
+  "google-auth>=2.30",
+  "requests>=2.32",
 ]
 
 [dependency-groups]

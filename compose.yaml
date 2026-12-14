@@ -94,8 +94,8 @@ services:
       PATH: /pnpm:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       CI: "true"
     entrypoint: ["bash", "-lc"]
-    working_dir: /workspace/plasmic/packages/react-web
-    command: ["/workspace/node_modules/.bin/storybook dev --host 0.0.0.0 --port 47313 --no-open"]
+    working_dir: /workspace/apps/pla
+    command: ["corepack pnpm --filter @karno/pla dev"]
     ports:
       - "${PLA_UI_PORT:-47313}:47313"
     depends_on:

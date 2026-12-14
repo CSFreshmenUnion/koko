@@ -1,0 +1,8 @@
+{
+  "name": "@karno/pla",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite --host 0.0.0.0 --port 47313", "build": "vite build", "typecheck": "tsc --noEmit" },
+  "dependencies": { "@plasmicapp/react-web": "1.0.51", "react": "^19.2.0", "react-dom": "^19.2.0" },
+  "devDependencies": { "@types/react": "^19.2.7", "@types/react-dom": "^19.2.3" }
+}

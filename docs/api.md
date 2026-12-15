@@ -6,7 +6,8 @@
 
 - ベースパス `/api/v1`。`GET /api/health` と `GET /api` は実装済み
 - JSON、キーは camelCase。IDは UUID 文字列。日時は ISO 8601 UTC
-- 認証は Cookie `session`。`/api/health`, `GET /auth/users`, `POST /auth/select` 以外は必須
+- 認証は Cookie `session`。`/api/health` と `POST /auth/google` 以外は必須
+- 所属前に使えるのは `/auth/*`, `GET /me`, `POST /organizations/join`
 - 一覧はページネーションなし（100人規模）
 
 ## エラー
@@ -42,7 +43,7 @@ type Activity = { id: string; creator: MemberSummary; title: string; description
   durationMinutes: number; tags: string[]; status: ActivityStatus; startedAt: string | null;
   members: { user: MemberSummary; status: 'invited' | 'joined' | 'declined' }[] };
 type Post = { id: string; author: MemberSummary; kind: 'result' | 'question' | 'impression'; content: string; createdAt: string };
-type Graph = { nodes: { id: string; displayName: string; avatarUrl: string | null; isMe: boolean; highlighted: boolean }[];
+type Graph = { nodes: { id: string; displayName: string; avatarUrl: string | null }[];
   edges: { source: string; target: string; type: 'confirmed' }[] };
 type Suggestion = { title: string; description: string; reason: string; durationMinutes: number; capacity: number };
 type GameType = 'meeting' | 'telephone' | 'relay';
@@ -58,11 +59,11 @@ type Notification = { id: string; type: 'invitation' | 'connection_request' | 'c
 
 | API | 入力 | 成功 | 主なエラー |
 | --- | --- | --- | --- |
-| `GET /auth/users` | ― | 200 `{ id, displayName, avatarUrl }[]` | |
-| `POST /auth/select` | `{ userId }` または `{ displayName }` | 200 `Me` + Cookie | 400, 404 |
+| `POST /auth/google` | `{ credential }` | 200 `Me` + Cookie | 401, 429 |
 | `POST /auth/logout` | ― | 204 | |
 | `GET /me` | ― | 200 `Me` | 401 |
 | `PATCH /me` | `{ displayName?, bio?, avatarUrl?, tags?: Tag[] }`（tags は全置換） | 200 `Me` | 400 |
+| `POST /organizations/join` | `{ inviteCode }` | 200 `Me` | 404, 409, 429 |
 | `GET /tags` | ― | 200 `string[]` | |
 | `GET /members` | `?q=&tag=` | 200 `MemberSummary[]` | |
 | `GET /members/:id` | ― | 200 `Member` | 404 |

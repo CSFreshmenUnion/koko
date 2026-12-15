@@ -7,10 +7,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy import Connection, Engine, text
 
+from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, error_description
 from app.auth import get_authenticated_user_id
 from app.db import get_db_engine
 
-router = APIRouter(prefix="/api/v1")
+router = APIRouter(prefix="/api/v1", responses=AUTH_ERRORS)
 
 
 class OrganizationSummary(BaseModel):
@@ -108,7 +109,19 @@ def record_invite_attempt(connection: Connection, user_id: UUID) -> int | None:
     ).scalar_one_or_none()
 
 
-@router.post("/organizations/join", response_model=Me)
+@router.post(
+    "/organizations/join",
+    response_model=Me,
+    responses={
+        **VALIDATION_ERRORS,
+        404: error_description("Invalid invite code", "INVALID_INVITE_CODE", "招待コードが無効です。"),
+        409: error_description("Already joined", "ALREADY_JOINED", "団体への参加記録があります。"),
+        429: {
+            **error_description("Too many attempts", "RATE_LIMITED", "時間をおいて再試行してください。"),
+            "headers": {"Retry-After": {"schema": {"type": "integer"}, "description": "Seconds until retry"}},
+        },
+    },
+)
 def join_organization(
     payload: JoinOrganizationRequest,
     user_id: Annotated[UUID, Depends(get_authenticated_user_id)],

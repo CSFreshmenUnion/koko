@@ -44,6 +44,36 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
 
 投稿には `id`、`body`、`author`（`id`、`displayName`、`avatarUrl`）、`createdAt`、`replyToId`、`rootPostId`、`tags` が含まれる。一覧は `{ items, nextCursor }` を返し、続きを取得する場合は `cursor` に `nextCursor` を渡す。`limit` は既定20件、最大100件。本文・タグは前後の空白を除去し、空の値は400。タグは省略でき、重複はまとめる。本文とタグの上限は未決。
 
+返信を作るときは、直接の返信先を `replyToId` に指定する。以下は架空データを使った `POST /api/v1/posts` の例。
+
+```json
+{
+  "body": "写真はどうやって整理した？",
+  "replyToId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+  "tags": ["写真"]
+}
+```
+
+作成成功時の応答は201。最初の返信では `replyToId` と `rootPostId` が同じになる。返信への返信では直接の返信先と会話の起点をそれぞれ返す。
+
+```json
+{
+  "id": "0bfaf7a4-99c7-4d3b-9ab0-30dcbd834f51",
+  "body": "写真はどうやって整理した？",
+  "author": {
+    "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
+    "displayName": "テストメンバー",
+    "avatarUrl": null
+  },
+  "createdAt": "2026-12-15T12:00:00Z",
+  "replyToId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+  "rootPostId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+  "tags": ["写真"]
+}
+```
+
+返信一覧の取得には `rootPostId` を使い、投稿・返信を直接開くときはその投稿の `id` を使う。エラーの型と応答例はOpenAPIにも記載している。
+
 ```ts
 type TagKind = 'hobby' | 'interest' | 'skill' | 'learning';
 type Tag = { name: string; kind: TagKind; visibility: 'org' | 'private' };

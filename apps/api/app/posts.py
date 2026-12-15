@@ -7,10 +7,20 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import Connection, Engine, text
 
+from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, error_description
 from app.auth import get_authenticated_user_id
 from app.db import get_db_engine
 
-router = APIRouter(prefix="/api/v1/posts", tags=["posts"])
+router = APIRouter(
+    prefix="/api/v1/posts",
+    tags=["posts"],
+    responses={
+        **AUTH_ERRORS,
+        **VALIDATION_ERRORS,
+        403: error_description("Organization membership required", "NOT_MEMBER", "団体に参加してください。"),
+    },
+)
+NOT_FOUND = {404: error_description("Post not found", "NOT_FOUND", "投稿が見つかりません。")}
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -89,7 +99,7 @@ def find_post(connection: Connection, organization_id: UUID, post_id: UUID) -> P
     return Post.model_validate(row)
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, responses=NOT_FOUND)
 def create_post(payload: PostInput, user_id: UserId, organization_id: OrganizationId, connection: Database) -> Post:
     root_id = None
     if payload.replyToId is not None:
@@ -137,19 +147,19 @@ def read_page(
 PageLimit = Annotated[int, Query(ge=1, le=100)]
 
 
-@router.get("")
+@router.get("", responses=NOT_FOUND)
 def list_posts(
     organization_id: OrganizationId, connection: Database, cursor: UUID | None = None, limit: PageLimit = 20
 ) -> PostPage:
     return read_page(connection, organization_id, None, cursor, limit)
 
 
-@router.get("/{post_id}")
+@router.get("/{post_id}", responses=NOT_FOUND)
 def get_post(post_id: UUID, organization_id: OrganizationId, connection: Database) -> Post:
     return find_post(connection, organization_id, post_id)
 
 
-@router.get("/{post_id}/replies")
+@router.get("/{post_id}/replies", responses=NOT_FOUND)
 def list_replies(
     post_id: UUID, organization_id: OrganizationId, connection: Database,
     cursor: UUID | None = None, limit: PageLimit = 20,

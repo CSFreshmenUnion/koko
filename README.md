@@ -33,16 +33,16 @@ Web と API のみ再起動する場合は `docker compose restart web api` を�
 ### UI 開発ツールも起動
 
 ```sh
-# アプリ本体と両 Storybook を起動
-docker compose up -d web api db storybook pla-ui
+# アプリ本体と Storybook を起動
+docker compose up -d web api db storybook
 
 # 全サービスの状態とログ
 docker compose ps
-docker compose logs -f web api db storybook pla-ui
+docker compose logs -f web api db storybook
 
 # Storybook だけ停止／再開
-docker compose stop storybook pla-ui
-docker compose start storybook pla-ui
+docker compose stop storybook
+docker compose start storybook
 ```
 
 全部停止する場合は `docker compose down` を実行します。DB データと依存 volume は保持されます。volume も削除する `docker compose down -v` は DB データを消すため、通常の停止には使わないでください。
@@ -50,12 +50,11 @@ docker compose start storybook pla-ui
 - Web: <http://localhost:47310>
 - API health: <http://localhost:47311/api/health>
 - Storybook: <http://localhost:47312>
-- Pla UI catalog (Plasmic React Web): <http://localhost:47313>
 - PostgreSQL: `localhost:47314`（DB `karno`、user/password `karno`）
 
 Node の各サービスは Linux `node_modules` volume と pnpm store を共有します。ホストの macOS `node_modules` とは分離し、native package の混在を避けます。Karno と Plasmic の UI package は root workspace と単一 lockfile を共有します。
 
-47314 番が使用中なら、別ポートを指定します: `DB_PORT=47315 docker compose up -d web api storybook pla-ui`。起動を止める場合は `docker compose down`。依存 volume と DB データは保持されます。依存を追加・更新したら `docker compose exec workspace corepack pnpm install` を実行してから、関連サービスを再起動します。
+47314 番が使用中なら、別ポートを指定します: `DB_PORT=47315 docker compose up -d web api storybook`。起動を止める場合は `docker compose down`。依存 volume と DB データは保持されます。依存を追加・更新したら `docker compose exec workspace corepack pnpm install` を実行してから、関連サービスを再起動します。
 
 ```sh
 # 停止・再起動
@@ -63,7 +62,7 @@ docker compose stop
 docker compose start
 
 # サービスを再作成して反映
-docker compose up -d --force-recreate web api storybook pla-ui
+docker compose up -d --force-recreate web api storybook
 ```
 
 ## Docker を使わずローカルで起動

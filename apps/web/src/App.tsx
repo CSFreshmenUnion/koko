@@ -18,7 +18,7 @@ export default function App() {
       <div className="topline"><span className="brand-mark">K</span><span>KARNO / DEVELOPMENT SYSTEM</span><span className="topline-status"><i /> LOCAL ENVIRONMENT</span></div>
       <section className="hero">
         <p className="eyebrow">MONOREPO STARTER · NODE 22 · PNPM</p>
-        <h1>Build the<br /><em>next thing.</em></h1>
+        <h1>Build the{' '}<br /><em>next thing.</em></h1>
         <p className="intro">Web、API、コンポーネント開発、テストをひとつのワークスペースから。</p>
         <div className="actions"><a className="primary" href="http://localhost:47312" target="_blank" rel="noreferrer">Storybook を開く <span>↗</span></a><a className="secondary" href="http://localhost:47311/api/health" target="_blank" rel="noreferrer">API ヘルスを確認 <span>↗</span></a></div>
       </section>

@@ -12,7 +12,6 @@
 | API ドキュメント（Swagger UI） | <http://localhost:47311/api/docs> | `api` | `API_PORT` |
 | OpenAPI 定義（JSON） | <http://localhost:47311/api/v1/openapi.json> | `api` | `API_PORT` |
 | Storybook（Karno） | <http://localhost:47312> | `storybook` | `STORYBOOK_PORT` |
-| Pla UI カタログ（Plasmic React Web） | <http://localhost:47313> | `pla-ui` | `PLA_UI_PORT` |
 | PostgreSQL | `localhost:47314`（ホストの 127.0.0.1 のみ） | `db` | `DB_PORT` |
 
 ## 各 URL の使い方
@@ -38,11 +37,6 @@
 - Karno のコンポーネントカタログ（`apps/storybook/`）。stories は `apps/storybook/src/` に置く。
 - 画面全体を起動せずに部品単体の見た目・状態（ローディング、エラー、空など）を確認する。
 - Addons（Controls / Actions / Interactions）で props を画面上から切り替えて確認できる。
-
-### Pla UI カタログ — <http://localhost:47313>
-
-- Plasmic React Web（`plasmic/packages/react-web/`）の Storybook。
-- `MantineProvider` と Mantine CSS を設定済みなので、Mantine 8 のコンポーネントの見た目確認にも使う。
 
 ### PostgreSQL — `localhost:47314`
 
@@ -104,7 +98,7 @@ DB はローカルの PostgreSQL か `docker compose up -d db` を使う。
 | `GOOGLE_CLIENT_ID` | Google ログイン（F01） |
 | `APP_ORIGIN` | Web のオリジン（`http://localhost:47310`） |
 | `AI_API_KEY` | AI 提案（F07） |
-| `WEB_PORT` / `API_PORT` / `STORYBOOK_PORT` / `PLA_UI_PORT` / `DB_PORT` | 公開ポートの変更 |
+| `WEB_PORT` / `API_PORT` / `STORYBOOK_PORT` / `DB_PORT` | 公開ポートの変更 |
 
 ## PR 前のチェック
 

@@ -24,7 +24,7 @@ services:
     environment:
       <<: *dev-env
       CI: "true"
-    command: ["corepack pnpm config set store-dir /pnpm/store && corepack pnpm install --frozen-lockfile && touch /tmp/ready && sleep infinity"]
+    command: ["rm -f /tmp/ready && corepack enable && corepack pnpm config set store-dir /pnpm/store && corepack pnpm install --frozen-lockfile && touch /tmp/ready && sleep infinity"]
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/ready"]
       interval: 5s
@@ -85,15 +85,17 @@ services:
   test:
     <<: *dev
     profiles: [tools]
-    command: ["corepack pnpm test"]
+    command: ["corepack enable && pnpm test"]
 
   e2e:
     <<: *dev
     profiles: [tools]
-    command: ["corepack pnpm exec playwright install --with-deps chromium && corepack pnpm test:e2e"]
+    command: ["corepack enable && pnpm exec playwright install --with-deps chromium && pnpm test:e2e"]
     environment:
       <<: *dev-env
-      PLAYWRIGHT_BASE_URL: http://web:47310
+      PLAYWRIGHT_BASE_URL: http://localhost:47310
+    # web と同じネットワークを使い、ブラウザから localhost で接続する
+    network_mode: service:web
     depends_on:
       workspace:
         condition: service_healthy

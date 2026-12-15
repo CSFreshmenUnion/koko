@@ -6,11 +6,21 @@ from fastapi.responses import JSONResponse
 
 from app.auth import AuthError
 from app.me import router as me_router
+from app.posts import PostError, router as posts_router
 
 APP_NAME = "karno-api"
 
 app = FastAPI(title=APP_NAME, version="0.1.0", openapi_url="/api/v1/openapi.json", docs_url="/api/docs")
 app.include_router(me_router)
+app.include_router(posts_router)
+
+
+@app.exception_handler(PostError)
+async def handle_post_error(_request: Request, error: PostError) -> JSONResponse:
+    return JSONResponse(
+        status_code=error.status,
+        content={"error": {"code": error.code, "message": error.message}},
+    )
 
 
 @app.exception_handler(AuthError)

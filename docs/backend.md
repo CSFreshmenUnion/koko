@@ -22,6 +22,10 @@ apps/api/
 
 ## 認証（D2）
 
+Supabase Auth連携の共通処理は `Authorization: Bearer <access_token>` を受け取り、Supabase Authのユーザー取得APIでアクセストークンを検証する。API実行環境に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。認証サービスの障害は未認証と区別して503を返す。利用者・所属を返すルートに組み込む際に、公開APIの認証契約も更新する。
+
+以下は従来のセッションCookie設計。
+
 1. 画面の Google ログインで ID トークンを受け取り、`POST /auth/google` に送る。
 2. サーバーが署名・`aud`・`iss`・期限を検証し、利用者を `google_sub` で特定する。
 3. ランダムなセッショントークンを発行し、DBにはハッシュだけを保存する。
@@ -46,6 +50,20 @@ apps/api/
 | `AI_API_KEY` | AI（選定後） |
 
 値はコミットせず、`.env.example` に名前だけ置く。
+
+## DB接続とマイグレーション
+
+開発用SupabaseのPostgreSQL接続URLを、APIを実行する環境の `DATABASE_URL` に設定する。Supabaseで指定されたSSLオプションも含める。ローカルのCompose APIには開発用PostgreSQLのURLが設定される。
+
+リポジトリ直下で次を実行する。
+
+```powershell
+uv run --directory apps/api python -m app.db
+uv run --directory apps/api alembic upgrade head
+uv run --directory apps/api alembic current
+```
+
+初期リビジョンはマイグレーション履歴の開始点。アプリ用テーブルは各機能の仕様を確定した後、Alembicのリビジョンとして追加する。
 
 ## 制限・エラー・ログ（提案）
 

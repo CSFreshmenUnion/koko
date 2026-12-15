@@ -6,7 +6,8 @@
 
 - ベースパス `/api/v1`。`GET /api/health` と `GET /api` は実装済み
 - JSON、キーは camelCase。IDは UUID 文字列。日時は ISO 8601 UTC
-- 認証は Cookie `session`。`/api/health` と `POST /auth/google` 以外は必須
+- 実装済みの `GET /me` は Supabase Auth の `Authorization: Bearer <access_token>` で認証する。初回アクセスで利用者を作成し、未所属なら `organization: null` を返す。プロフィールの初期表示名は「メンバー」、タグはプロフィール機能を実装するまで空配列。未認証は401、認証サービスの障害は503。
+- 下記の未実装エンドポイントにあるセッションCookie方式の記述は、既存案として残している。
 - 所属前に使えるのは `/auth/*`, `GET /me`, `POST /organizations/join`
 - 一覧はページネーションなし（100人規模）
 
@@ -64,6 +65,8 @@ type Notification = { id: string; type: 'invitation' | 'connection_request' | 'c
 | `GET /me` | ― | 200 `Me` | 401 |
 | `PATCH /me` | `{ displayName?, bio?, avatarUrl?, tags?: Tag[] }`（tags は全置換） | 200 `Me` | 400 |
 | `POST /organizations/join` | `{ inviteCode }` | 200 `Me` | 404, 409, 429 |
+
+`POST /organizations/join` はSupabase AuthのBearerトークンで認証する。コードの前後の空白を除去し、大文字小文字を区別せず、正規化した文字列のSHA-256を照合する。空欄は400、無効なコードは404、所属記録がある場合は409。認証済みの利用者ごとに、入力検証を通った試行を毎分10回まで受け付け、超過時は429と `Retry-After` を返す。招待コードの発行・登録方法は別途確定する。
 | `GET /tags` | ― | 200 `string[]` | |
 | `GET /members` | `?q=&tag=` | 200 `MemberSummary[]` | |
 | `GET /members/:id` | ― | 200 `Member` | 404 |

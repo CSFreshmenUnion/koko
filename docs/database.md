@@ -2,6 +2,8 @@
 
 状態: 草案。PostgreSQL。Alembic のマイグレーションはこの定義に合わせる（SQL は未実行・未検証）。
 
+実装済みの `0002_user_memberships` では、`users.id` に Supabase Auth のユーザーUUIDを使い、`google_sub` と `sessions` は作成しない。`organizations` と `memberships` は以下の定義に沿う。
+
 ```sql
 create table users (
   id uuid primary key default gen_random_uuid(),

@@ -31,6 +31,19 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
 
 ## 型
 
+### 共有フィールド
+
+共有フィールドのAPIはSupabase AuthのBearerトークンを使用し、有効な団体所属が必要。個別の投稿・返信は同じ団体内で取得する。
+
+| API | 入出力 |
+| --- | --- |
+| `POST /api/v1/posts` | `{ body, tags?, replyToId? }` を受け取り、作成した投稿を201で返す。返信の起点はサーバーが決定する |
+| `GET /api/v1/posts` | 元投稿を新しい順に返す |
+| `GET /api/v1/posts/{postId}` | 投稿または返信の詳細を返す |
+| `GET /api/v1/posts/{postId}/replies` | 元投稿に属する返信を古い順に返す |
+
+投稿には `id`、`body`、`author`（`id`、`displayName`、`avatarUrl`）、`createdAt`、`replyToId`、`rootPostId`、`tags` が含まれる。一覧は `{ items, nextCursor }` を返し、続きを取得する場合は `cursor` に `nextCursor` を渡す。`limit` は既定20件、最大100件。本文・タグは前後の空白を除去し、空の値は400。タグは省略でき、重複はまとめる。本文とタグの上限は未決。
+
 ```ts
 type TagKind = 'hobby' | 'interest' | 'skill' | 'learning';
 type Tag = { name: string; kind: TagKind; visibility: 'org' | 'private' };

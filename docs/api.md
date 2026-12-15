@@ -41,6 +41,9 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
 | `GET /api/v1/posts` | 元投稿を新しい順に返す |
 | `GET /api/v1/posts/{postId}` | 投稿または返信の詳細を返す |
 | `GET /api/v1/posts/{postId}/replies` | 元投稿に属する返信を古い順に返す |
+| `GET /api/v1/posts/{postId}/related` | 同じ団体の関連投稿と返信を理由付きで返す |
+
+関連候補は、保存されたタグの完全一致で判定する。対象の投稿自身と閲覧者本人の投稿を除き、一致したタグが多い順、同数なら新しい順、同時刻ならIDの降順に並べる。最大3件を返し、該当なしは空配列。応答の各要素は `{ post, reason: { commonTags } }`。上限内で件数を減らす場合は `limit` を渡せる。タグがない投稿と本文だけの類似性は判定対象外。
 
 投稿には `id`、`body`、`author`（`id`、`displayName`、`avatarUrl`）、`createdAt`、`replyToId`、`rootPostId`、`tags` が含まれる。一覧は `{ items, nextCursor }` を返し、続きを取得する場合は `cursor` に `nextCursor` を渡す。`limit` は既定20件、最大100件。本文・タグは前後の空白を除去し、空の値は400。タグは省略でき、重複はまとめる。本文とタグの上限は未決。
 
@@ -73,6 +76,29 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
 ```
 
 返信一覧の取得には `rootPostId` を使い、投稿・返信を直接開くときはその投稿の `id` を使う。エラーの型と応答例はOpenAPIにも記載している。
+
+関連候補を画面に表示するときは、同じ投稿形式を使い、`reason.commonTags` を関連理由として読み込む。候補1件の応答例を示す。
+
+```json
+[
+  {
+    "post": {
+      "id": "0bfaf7a4-99c7-4d3b-9ab0-30dcbd834f51",
+      "body": "写真はどうやって整理した？",
+      "author": {
+        "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
+        "displayName": "テストメンバー",
+        "avatarUrl": null
+      },
+      "createdAt": "2026-12-15T12:00:00Z",
+      "replyToId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+      "rootPostId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+      "tags": ["写真"]
+    },
+    "reason": { "commonTags": ["写真"] }
+  }
+]
+```
 
 ```ts
 type TagKind = 'hobby' | 'interest' | 'skill' | 'learning';

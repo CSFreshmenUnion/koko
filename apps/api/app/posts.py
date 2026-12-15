@@ -59,6 +59,15 @@ class PostPage(BaseModel):
     nextCursor: UUID | None
 
 
+class RelatedReason(BaseModel):
+    commonTags: list[str]
+
+
+class RelatedPost(BaseModel):
+    post: Post
+    reason: RelatedReason
+
+
 def get_connection(engine: Annotated[Engine, Depends(get_db_engine)]) -> Iterator[Connection]:
     with engine.begin() as connection:
         yield connection
@@ -80,11 +89,13 @@ def get_organization_id(user_id: UserId, connection: Database) -> UUID:
 
 OrganizationId = Annotated[UUID, Depends(get_organization_id)]
 
-POST_SELECT = """
+POST_COLUMNS = """
     SELECT p.id, p.body, p.created_at AS "createdAt", p.reply_to_id AS "replyToId",
            p.root_post_id AS "rootPostId",
            jsonb_build_object('id', u.id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url) AS author,
            ARRAY(SELECT t.tag FROM feed_post_tags t WHERE t.post_id = p.id ORDER BY t.tag) AS tags
+"""
+POST_SELECT = POST_COLUMNS + """
     FROM feed_posts p JOIN users u ON u.id = p.author_id
     WHERE p.organization_id = :org
 """
@@ -165,3 +176,37 @@ def list_replies(
     cursor: UUID | None = None, limit: PageLimit = 20,
 ) -> PostPage:
     return read_page(connection, organization_id, post_id, cursor, limit)
+
+
+RelatedLimit = Annotated[int, Query(ge=1, le=3)]
+
+
+@router.get("/{post_id}/related", responses=NOT_FOUND)
+def list_related_posts(
+    post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database,
+    limit: RelatedLimit = 3,
+) -> list[RelatedPost]:
+    source = find_post(connection, organization_id, post_id)
+    if not source.tags:
+        return []
+
+    rows = connection.execute(
+        text(POST_COLUMNS + """
+            , matching.common_tags
+            FROM feed_posts p
+            JOIN users u ON u.id = p.author_id
+            JOIN LATERAL (
+                SELECT array_agg(t.tag ORDER BY t.tag) AS common_tags
+                FROM feed_post_tags t
+                WHERE t.post_id = p.id AND t.tag = ANY(:tags)
+            ) matching ON matching.common_tags IS NOT NULL
+            WHERE p.organization_id = :org AND p.id <> :source AND p.author_id <> :viewer
+            ORDER BY cardinality(matching.common_tags) DESC, p.created_at DESC, p.id DESC
+            LIMIT :limit
+        """),
+        {"org": organization_id, "source": post_id, "viewer": user_id, "tags": source.tags, "limit": limit},
+    ).mappings()
+    return [
+        RelatedPost(post=Post.model_validate(row), reason=RelatedReason(commonTags=row["common_tags"]))
+        for row in rows
+    ]

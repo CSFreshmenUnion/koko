@@ -37,34 +37,46 @@ def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
 
         with TestClient(app) as client:
             assert client.post(base, json={"body": "  "}).status_code == 400
-            created = client.post(base, json={"body": "写真を整理した", "tags": ["写真", "写真"]})
+            created = client.post(base, json={"body": "写真を整理した", "tags": ["写真", "写真", "Python"]})
             assert created.status_code == 201
             root = created.json()
-            assert root["tags"] == ["写真"]
+            assert root["tags"] == ["Python", "写真"]
             assert root["author"]["id"] == str(first)
             root_id = root["id"]
-            newer = client.post(base, json={"body": "別の投稿"}).json()
+            newer = client.post(base, json={"body": "別の投稿", "tags": ["写真"]}).json()
             page = client.get(base, params={"limit": 1}).json()
             assert page["nextCursor"] == newer["id"]
             assert client.get(base, params={"cursor": page["nextCursor"]}).json()["items"] == [root]
 
             current_user = second
-            reply = client.post(base, json={"body": "何を使った？", "replyToId": root_id}).json()
+            reply = client.post(base, json={"body": "何を使った？", "replyToId": root_id, "tags": ["写真"]}).json()
+            candidate = client.post(base, json={"body": "Pythonで写真を整理", "tags": ["写真", "Python"]}).json()
+            untagged = client.post(base, json={"body": "タグなし"}).json()
             current_user = first
             nested = client.post(base, json={"body": "Python", "replyToId": reply["id"]}).json()
             assert nested["rootPostId"] == root_id
             assert nested["replyToId"] == reply["id"]
             assert client.get(f"{base}/{root_id}/replies").json()["items"] == [reply, nested]
             assert client.get(f"{base}/{nested['id']}").json() == nested
-            assert len(client.get(base).json()["items"]) == 2
+            assert len(client.get(base).json()["items"]) == 4
 
             current_user = outsider
             assert client.get(base).json()["items"] == []
             assert client.get(f"{base}/{root_id}").status_code == 404
             assert client.get(f"{base}/{root_id}/replies").status_code == 404
+            assert client.get(f"{base}/{root_id}/related").status_code == 404
             assert client.post(base, json={"body": "outside", "replyToId": root_id}).status_code == 404
+            assert client.post(base, json={"body": "他団体", "tags": ["写真", "Python"]}).status_code == 201
+            current_user = first
+            assert client.get(f"{base}/{root_id}/related").json() == [
+                {"post": candidate, "reason": {"commonTags": ["Python", "写真"]}},
+                {"post": reply, "reason": {"commonTags": ["写真"]}},
+            ]
+            assert client.get(f"{base}/{root_id}/related", params={"limit": 1}).json()[0]["post"] == candidate
+            assert client.get(f"{base}/{untagged['id']}/related").json() == []
             current_user = unjoined
             assert client.get(base).status_code == 403
+            assert client.get(f"{base}/{root_id}/related").status_code == 403
 
         with pytest.raises(IntegrityError), engine.begin() as connection:
             connection.execute(

@@ -65,6 +65,21 @@ uv run --directory apps/api alembic current
 
 初期リビジョンはマイグレーション履歴の開始点。アプリ用テーブルは各機能の仕様を確定した後、Alembicのリビジョンとして追加する。
 
+`0005_protect_api_tables` は利用者、所属、招待コードの試行記録、投稿とタグのテーブルに行レベルセキュリティを有効にする。ブラウザーのSupabaseクライアントは認証を担当し、投稿データの操作はFastAPIを通す。現行構成では、FastAPIのDB接続にマイグレーションを適用したテーブル所有ロールを使用し、APIが団体ごとの認可を行う。
+
+### PostgreSQL統合テスト
+
+ローカルのテスト専用DBへ接続する `DATABASE_URL` を設定し、次をリポジトリ直下で実行する。テストは架空の利用者と投稿を作成し、終了時に削除する。
+
+```powershell
+uv run --locked --directory apps/api alembic upgrade head
+$env:TEST_DATABASE_URL = $env:DATABASE_URL
+uv run --locked --directory apps/api pytest
+Remove-Item Env:TEST_DATABASE_URL
+```
+
+`TEST_DATABASE_URL` を設定しない場合、DBを利用するテストはスキップされる。
+
 ## 制限・エラー・ログ（提案）
 
 - レート制限: ログイン・招待コード 10回/分、AI提案 5回/分

@@ -16,6 +16,7 @@ def test_openapi_describes_authentication_and_error_responses():
         ("/api/v1/posts", "get"),
         ("/api/v1/posts/{post_id}", "get"),
         ("/api/v1/posts/{post_id}/replies", "get"),
+        ("/api/v1/posts/{post_id}/related", "get"),
     ]:
         operation = paths[path][method]
         assert {"HTTPBearer": []} in operation["security"]

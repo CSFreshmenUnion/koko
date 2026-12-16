@@ -9,6 +9,9 @@
 | [database.md](database.md) | DB定義 |
 | [backend.md](backend.md) | バックエンド設計 |
 | [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
+| [mvp-verification.md](mvp-verification.md) | MVPの統合確認の範囲・手順・結果 |
+| [samples/](samples/) | フロント向けの応答サンプルJSON |
+| [deploy.md](deploy.md) | デプロイ手順（未実施） |
 | [frontend.md](frontend.md) | 画面・フロントエンド設計 |
 | [features/](features/) | 機能ごとの仕様と受入条件 |
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |
@@ -19,6 +22,7 @@
 | [ui-messages.md](ui-messages.md) | 表示文言 |
 | [seed-data.md](seed-data.md) | シードデータ |
 | [workflow.md](workflow.md) | Git・PR・共有の進め方 |
+| [plasmic-guide/](plasmic-guide/README.md) | はじめての Plasmic Studio（画面編集の使い方） |
 | [dev-environment.md](dev-environment.md) | 開発環境のURLと開発ツール |
 | [decisions/decided.md](decisions/decided.md) | 決定事項 |
 | [decisions/open-questions.md](decisions/open-questions.md) | 未決事項と推奨案 |

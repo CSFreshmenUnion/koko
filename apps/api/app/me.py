@@ -1,17 +1,23 @@
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import Connection, Engine, text
 
-from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, error_description
+from app.access import Database, OrganizationId, UserId
+from app.api_errors import AUTH_ERRORS, MEMBER_ERRORS, VALIDATION_ERRORS, error_description
 from app.auth import get_authenticated_user_id
 from app.db import get_db_engine
 from app.invitations import hash_invite_code
+from app.tags import check_storable, normalize_tag, unique_tags
 
 router = APIRouter(prefix="/api/v1", responses=AUTH_ERRORS)
+
+TagKind = Literal["hobby", "interest", "skill", "learning"]
+Visibility = Literal["org", "private"]
+MAX_TAGS = 30
 
 
 class OrganizationSummary(BaseModel):
@@ -21,8 +27,8 @@ class OrganizationSummary(BaseModel):
 
 class ProfileTag(BaseModel):
     name: str
-    kind: Literal["hobby", "interest", "skill", "learning"]
-    visibility: Literal["org", "private"]
+    kind: TagKind
+    visibility: Visibility
 
 
 class Me(BaseModel):
@@ -31,6 +37,7 @@ class Me(BaseModel):
     avatarUrl: str | None
     bio: str
     tags: list[ProfileTag]
+    visibility: Visibility
     organization: OrganizationSummary | None
     profileCompleted: bool
 
@@ -45,8 +52,15 @@ def ensure_user(connection: Connection, user_id: UUID) -> None:
 def read_me(connection: Connection, user_id: UUID) -> Me:
     row = connection.execute(
             text("""
-                SELECT u.display_name, u.avatar_url, u.bio, u.profile_completed,
-                       o.id AS organization_id, o.name AS organization_name
+                SELECT u.display_name, u.avatar_url, u.bio, u.visibility, u.profile_completed,
+                       o.id AS organization_id, o.name AS organization_name,
+                       COALESCE((
+                           SELECT jsonb_agg(
+                               jsonb_build_object('name', t.name, 'kind', ut.kind, 'visibility', ut.visibility)
+                               ORDER BY ut.kind, t.name)
+                           FROM user_tags ut JOIN tags t ON t.id = ut.tag_id
+                           WHERE ut.organization_id = m.organization_id AND ut.user_id = u.id
+                       ), '[]') AS tags
                 FROM users AS u
                 LEFT JOIN memberships AS m ON m.user_id = u.id AND m.status = 'active'
                 LEFT JOIN organizations AS o ON o.id = m.organization_id
@@ -63,7 +77,8 @@ def read_me(connection: Connection, user_id: UUID) -> Me:
         displayName=row["display_name"],
         avatarUrl=row["avatar_url"],
         bio=row["bio"],
-        tags=[],
+        tags=row["tags"],
+        visibility=row["visibility"],
         organization=organization,
         profileCompleted=row["profile_completed"],
     )
@@ -83,38 +98,102 @@ class JoinOrganizationRequest(BaseModel):
     inviteCode: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
-class InitialProfileRequest(BaseModel):
-    displayName: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+def validate_tag_name(value: str) -> str:
+    name = normalize_tag(check_storable(value))
+    if not 1 <= len(name) <= 20:
+        raise ValueError("tag name must have 1 to 20 characters")
+    return name
 
 
-@router.patch(
-    "/me",
-    response_model=Me,
-    responses={
-        **VALIDATION_ERRORS,
-        403: error_description("Organization membership required", "NOT_MEMBER", "団体に参加してください。"),
-    },
-)
-def complete_profile(
-    payload: InitialProfileRequest,
-    user_id: Annotated[UUID, Depends(get_authenticated_user_id)],
-    engine: Annotated[Engine, Depends(get_db_engine)],
-) -> Me | JSONResponse:
-    with engine.begin() as connection:
-        membership = connection.execute(
-            text("SELECT organization_id FROM memberships WHERE user_id = :id AND status = 'active' FOR SHARE"),
-            {"id": user_id},
-        ).scalar_one_or_none()
-        if membership is None:
-            return JSONResponse(
-                status_code=403,
-                content={"error": {"code": "NOT_MEMBER", "message": "団体に参加してください。"}},
-            )
-        connection.execute(
-            text("UPDATE users SET display_name = :name, profile_completed = true WHERE id = :id"),
-            {"id": user_id, "name": payload.displayName},
-        )
-        return read_me(connection, user_id)
+class TagInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, AfterValidator(validate_tag_name), Field(description="NFKCで正規化後に1〜20字")]
+    kind: TagKind
+    visibility: Visibility = "org"
+
+
+def limit_tags(tags: list[TagInput]) -> list[TagInput]:
+    count = sum(len(unique_tags(tag.name for tag in tags if tag.kind == kind)) for kind in get_args(TagKind))
+    if count > MAX_TAGS:
+        raise ValueError("too many tags")
+    return tags
+
+
+class ProfileUpdate(BaseModel):
+    """Omitted fields stay None and keep their stored value; an explicit null is invalid."""
+
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"minProperties": 1})
+    displayName: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30), AfterValidator(check_storable)
+    ] = Field(default_factory=lambda: None)
+    bio: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=500), AfterValidator(check_storable)
+    ] = Field(default_factory=lambda: None)
+    tags: Annotated[list[TagInput], AfterValidator(limit_tags)] = Field(
+        default_factory=lambda: None, description="指定時は全置換。同じ種類の重複をまとめて最大30件"
+    )
+    visibility: Visibility = Field(default_factory=lambda: None)
+
+    @model_validator(mode="after")
+    def require_a_field(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("at least one field is required")
+        return self
+
+
+def replace_tags(connection: Connection, organization_id: UUID, user_id: UUID, tags: list[TagInput]) -> None:
+    """Replace a member's tags. The caller must hold the lock on the user's row."""
+    # A fixed insertion order prevents deadlocks between members registering the same new tags.
+    connection.execute(
+        text("""
+            INSERT INTO tags (name)
+            SELECT name FROM unnest(CAST(:names AS text[])) AS name ORDER BY lower(name) COLLATE "C"
+            ON CONFLICT DO NOTHING
+        """),
+        {"names": unique_tags(tag.name for tag in tags)},
+    )
+    connection.execute(
+        text("DELETE FROM user_tags WHERE organization_id = :org AND user_id = :id"),
+        {"org": organization_id, "id": user_id},
+    )
+    # max() keeps a duplicated tag private when either copy is private.
+    connection.execute(
+        text("""
+            INSERT INTO user_tags (organization_id, user_id, tag_id, kind, visibility)
+            SELECT :org, :id, t.id, input.kind, max(input.visibility COLLATE "C")
+            FROM unnest(CAST(:names AS text[]), CAST(:kinds AS text[]), CAST(:visibilities AS text[]))
+                AS input (name, kind, visibility)
+            JOIN tags t ON lower(t.name) = lower(input.name)
+            GROUP BY t.id, input.kind
+        """),
+        {
+            "org": organization_id,
+            "id": user_id,
+            "names": [tag.name for tag in tags],
+            "kinds": [tag.kind for tag in tags],
+            "visibilities": [tag.visibility for tag in tags],
+        },
+    )
+
+
+@router.patch("/me", responses=MEMBER_ERRORS)
+def update_profile(
+    payload: ProfileUpdate, user_id: UserId, organization_id: OrganizationId, connection: Database
+) -> Me:
+    connection.execute(
+        text("""
+            UPDATE users
+            SET display_name = COALESCE(CAST(:name AS text), display_name),
+                bio = COALESCE(CAST(:bio AS text), bio),
+                visibility = COALESCE(CAST(:visibility AS text), visibility),
+                profile_completed = profile_completed OR CAST(:name AS text) IS NOT NULL
+            WHERE id = :id
+        """),
+        {"id": user_id, "name": payload.displayName, "bio": payload.bio, "visibility": payload.visibility},
+    )
+    if payload.tags is not None:
+        replace_tags(connection, organization_id, user_id, payload.tags)
+    return read_me(connection, user_id)
 
 
 def record_invite_attempt(connection: Connection, user_id: UUID) -> int | None:

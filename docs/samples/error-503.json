@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "AUTH_UNAVAILABLE",
+    "message": "現在、認証を確認できません。"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "items": [
+    {
+      "id": "c4a91e07-2d5b-4f68-9b13-7e0d6a8f5c31",
+      "title": null,
+      "body": "Pythonで写真の名前を一括変更した",
+      "author": {
+        "id": "3d7c2b8e-41f6-4d0b-8a55-6f1e0c9b7a22",
+        "displayName": "テストB",
+        "avatarUrl": null
+      },
+      "createdAt": "2026-12-15T12:05:00Z",
+      "replyToId": null,
+      "rootPostId": null,
+      "tags": [
+        "Python",
+        "写真"
+      ],
+      "replyCount": 0,
+      "likeCount": 1,
+      "likedByMe": true
+    },
+    {
+      "id": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+      "title": "写真の整理",
+      "body": "写真をまとめて整理したい",
+      "author": {
+        "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
+        "displayName": "テストA",
+        "avatarUrl": null
+      },
+      "createdAt": "2026-12-15T12:00:00Z",
+      "replyToId": null,
+      "rootPostId": null,
+      "tags": [
+        "Python",
+        "写真"
+      ],
+      "replyCount": 1,
+      "likeCount": 1,
+      "likedByMe": false
+    }
+  ],
+  "nextCursor": "88e3b27d-7058-4632-b744-b7e7bf34b0db"
+}

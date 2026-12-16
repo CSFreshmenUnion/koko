@@ -22,6 +22,7 @@
 | [ui-messages.md](ui-messages.md) | 表示文言 |
 | [seed-data.md](seed-data.md) | シードデータ |
 | [workflow.md](workflow.md) | Git・PR・共有の進め方 |
+| [plasmic-guide/](plasmic-guide/README.md) | はじめての Plasmic Studio（画面編集の使い方） |
 | [dev-environment.md](dev-environment.md) | 開発環境のURLと開発ツール |
 | [decisions/decided.md](decisions/decided.md) | 決定事項 |
 | [decisions/open-questions.md](decisions/open-questions.md) | 未決事項と推奨案 |

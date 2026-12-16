@@ -24,7 +24,7 @@ apps/api/
 
 FastAPIは `Authorization: Bearer <access_token>` を受け取り、Supabase Authのユーザー取得APIで検証する。API実行環境に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。未認証は401、認証サービスの障害は503を返す。
 
-`GET /api/v1/me` は初回アクセスでアプリ内の利用者を作成し、有効な所属がある場合は団体情報を返す。`POST /api/v1/organizations/join` は登録済みの招待コードで所属を作成し、試行を利用者ごとに毎分10回までに制限する。チームのSupabase環境での疎通確認と、招待コードの発行・登録手順の確定が残っている。
+`GET /api/v1/me` は初回アクセスでアプリ内の利用者を作成し、有効な所属がある場合は団体情報を返す。`POST /api/v1/organizations/join` は登録済みの招待コードで所属を作成し、試行を利用者ごとに毎分10回までに制限する。サーバー側の [運用コマンド](seed-data.md) で招待コードを生成・登録できる。検証用Supabase環境での疎通確認と発行担当の確定が残っている。
 
 ## 従来のセッションCookie設計（参考）
 

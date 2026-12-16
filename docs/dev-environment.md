@@ -100,6 +100,8 @@ DB はローカルの PostgreSQL か `docker compose up -d db` を使う。
 | `AI_API_KEY` | AI 提案（F07） |
 | `WEB_PORT` / `API_PORT` / `STORYBOOK_PORT` / `DB_PORT` | 公開ポートの変更 |
 
+Compose の `api` は Compose 内の `db` に接続し、`.env` の `DATABASE_URL` は使わない。マイグレーション、APIテスト、旧設計のDBからの切り替えは [README](../README.md#初回のdb準備とapiテスト) を参照する。
+
 ## PR 前のチェック
 
 ```sh

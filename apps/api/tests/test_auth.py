@@ -1,11 +1,14 @@
 from io import BytesIO
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from uuid import UUID
 
 import pytest
 from fastapi.security import HTTPAuthorizationCredentials
+from fastapi.testclient import TestClient
 
 from app import auth
+from app.db import get_db_engine
+from app.main import app
 
 
 def test_missing_token():
@@ -64,3 +67,56 @@ def test_supabase_token_verification(monkeypatch, status):
         with pytest.raises(auth.AuthError) as error:
             auth.get_authenticated_user_id(credentials)
         assert error.value.status == status
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ('{"id":"dbccfaac-463c-408f-b28a-f8776039ea12","role":"authenticated","is_anonymous":true}', 401),
+        ('{"id":"dbccfaac-463c-408f-b28a-f8776039ea12","role":"service_role"}', 401),
+    ],
+)
+def test_rejected_token_claims(payload, expected, monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.invalid")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "test-key")
+    monkeypatch.setattr(auth, "urlopen", lambda *_args, **_kwargs: BytesIO(payload.encode()))
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="example-token")
+    with pytest.raises(auth.AuthError) as error:
+        auth.get_authenticated_user_id(credentials)
+    assert error.value.status == expected
+
+
+@pytest.mark.parametrize("failure", ["expired", "connection", "timeout", "json", "settings"])
+def test_auth_failures_have_expected_status(monkeypatch, failure):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.invalid")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "test-key")
+
+    def fetch(request, timeout):
+        if failure == "expired":
+            raise HTTPError(request.full_url, 401, "expired", None, None)
+        if failure == "connection":
+            raise URLError("offline")
+        if failure == "timeout":
+            raise TimeoutError
+        return BytesIO(b"{")
+
+    monkeypatch.setattr(auth, "urlopen", fetch)
+    if failure == "settings":
+        monkeypatch.delenv("SUPABASE_PUBLISHABLE_KEY")
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="example-token")
+    with pytest.raises(auth.AuthError) as error:
+        auth.get_authenticated_user_id(credentials)
+    assert error.value.status == (401 if failure == "expired" else 503)
+
+
+def test_auth_errors_use_http_error_envelope(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.invalid")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "test-key")
+    monkeypatch.setitem(app.dependency_overrides, get_db_engine, lambda: None)
+    monkeypatch.setattr(auth, "urlopen", lambda *_args, **_kwargs: BytesIO(b'{"role":"bad"}'))
+    with TestClient(app) as client:
+        response = client.get("/api/v1/me", headers={"Authorization": "Bearer fake"})
+        anonymous = client.get("/api/v1/me")
+    envelope = {"error": {"code": "UNAUTHENTICATED", "message": "ログインしてください。"}}
+    assert response.status_code == 401 and response.json() == envelope
+    assert anonymous.status_code == 401 and anonymous.json() == envelope

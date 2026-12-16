@@ -4,19 +4,28 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.activities import router as activities_router
+from app.activity_posts import router as activity_posts_router
+from app.api_errors import ApiError
 from app.auth import AuthError
+from app.likes import router as likes_router
 from app.me import router as me_router
-from app.posts import PostError, router as posts_router
+from app.members import router as members_router
+from app.posts import router as posts_router
 
 APP_NAME = "karno-api"
 
 app = FastAPI(title=APP_NAME, version="0.1.0", openapi_url="/api/v1/openapi.json", docs_url="/api/docs")
 app.include_router(me_router)
 app.include_router(posts_router)
+app.include_router(likes_router)
+app.include_router(members_router)
+app.include_router(activities_router)
+app.include_router(activity_posts_router)
 
 
-@app.exception_handler(PostError)
-async def handle_post_error(_request: Request, error: PostError) -> JSONResponse:
+@app.exception_handler(ApiError)
+async def handle_api_error(_request: Request, error: ApiError) -> JSONResponse:
     return JSONResponse(
         status_code=error.status,
         content={"error": {"code": error.code, "message": error.message}},

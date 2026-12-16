@@ -1,4 +1,3 @@
-from hashlib import sha256
 from os import environ
 from uuid import uuid4
 
@@ -8,6 +7,7 @@ from sqlalchemy import text
 
 from app.auth import get_authenticated_user_id
 from app.db import create_db_engine, get_db_engine
+from app.invitations import hash_invite_code, issue_invite
 from app.main import app
 
 
@@ -22,7 +22,7 @@ def test_me_requires_authentication():
 def test_me_creates_profile_once_and_returns_membership(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", environ["TEST_DATABASE_URL"])
     engine = create_db_engine()
-    user_id, organization_id = uuid4(), uuid4()
+    user_id, organization_id = uuid4(), None
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user_id, lambda: user_id)
     monkeypatch.setitem(app.dependency_overrides, get_db_engine, lambda: engine)
     try:
@@ -36,14 +36,17 @@ def test_me_creates_profile_once_and_returns_membership(monkeypatch):
             assert client.get("/api/v1/me").json() == first.json()
 
             with engine.begin() as connection:
-                connection.execute(
-                    text("INSERT INTO organizations (id, name, invite_code_hash) VALUES (:id, 'Test Org', :code)"),
-                    {"id": organization_id, "code": sha256(str(organization_id).encode()).hexdigest()},
-                )
+                organization_id, code = issue_invite(connection, name="Test Org", organization_id=None)
+                stored_hash = connection.execute(
+                    text("SELECT invite_code_hash FROM organizations WHERE id = :id"),
+                    {"id": organization_id},
+                ).scalar_one()
+                assert stored_hash == hash_invite_code(code)
+                assert stored_hash != code
             invalid = client.post("/api/v1/organizations/join", json={"inviteCode": "unknown"})
             assert invalid.status_code == 404
             assert invalid.json()["error"]["code"] == "INVALID_INVITE_CODE"
-            request = {"inviteCode": f" {str(organization_id).upper()} "}
+            request = {"inviteCode": f" {code.upper()} "}
             joined = client.post("/api/v1/organizations/join", json=request)
             assert joined.status_code == 200
             duplicate = client.post("/api/v1/organizations/join", json=request)
@@ -74,6 +77,11 @@ def test_me_creates_profile_once_and_returns_membership(monkeypatch):
                     {"id": user_id},
                 )
             assert client.post("/api/v1/organizations/join", json=request).status_code == 409
+            with engine.begin() as connection:
+                rotated_id, new_code = issue_invite(connection, name=None, organization_id=organization_id)
+                assert rotated_id == organization_id
+            assert client.post("/api/v1/organizations/join", json=request).status_code == 404
+            assert client.post("/api/v1/organizations/join", json={"inviteCode": new_code}).status_code == 409
             assert client.patch("/api/v1/me", json={"displayName": " "}).status_code == 400
             assert client.patch("/api/v1/me", json={"displayName": "a" * 31}).status_code == 400
             saved = client.patch("/api/v1/me", json={"displayName": " テスト "})
@@ -85,6 +93,7 @@ def test_me_creates_profile_once_and_returns_membership(monkeypatch):
         try:
             with engine.begin() as connection:
                 connection.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
-                connection.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": organization_id})
+                if organization_id is not None:
+                    connection.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": organization_id})
         finally:
             engine.dispose()

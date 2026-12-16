@@ -1,6 +1,13 @@
 # シードデータ（架空）
 
-団体: 「サンプル研究会」。招待コードは開発用の `DEMO-2026`（本番・公開環境では別の値にする）。
+団体は「サンプル研究会」。ローカルのCompose環境では、マイグレーションを適用してから運用コマンドで団体と招待コードを登録する。
+
+```powershell
+docker compose exec -T api uv run --frozen alembic upgrade head
+docker compose exec -T api uv run --frozen python -m app.invitations --create "サンプル研究会"
+```
+
+初回の団体作成時に一度実行し、表示される団体IDと招待コードを控える。すでに作った団体でコードを発行し直す場合は `--rotate <団体ID>` を使う。古いコードは使えなくなり、参加済みメンバーの所属は保持される。招待コードはコマンドの実行結果から必要な人にだけ共有する。
 
 | 名前 | 得意 | 学びたい | 趣味 |
 | --- | --- | --- | --- |

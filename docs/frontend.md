@@ -2,17 +2,20 @@
 
 状態: 草案。
 
-## 現行MVPの画面と接続
+## 現行MVPの画面と接続（2026-12-16時点）
 
-| 画面 | 状況 | API・動作 |
-| --- | --- | --- |
-| ログイン | 実装済み。実アカウントでの疎通確認待ち | `/login` で Supabase Auth の Google ログインを開始し、復帰後に `GET /api/v1/me` で所属を確認する |
-| 団体参加・初期プロフィール | 実装済み。検証環境での招待コード登録待ち | `/onboarding` で招待コードと表示名を順に登録する。`POST /api/v1/organizations/join` と `PATCH /api/v1/me` を使用する |
-| 共有フィールド・新規投稿 | 実APIへの接続が必要 | `GET /api/v1/posts` と `POST /api/v1/posts` |
-| 投稿詳細・返信 | 実APIへの接続が必要 | 投稿詳細、会話の返信一覧、返信の作成 |
-| 関連候補 | 実APIへの接続が必要 | `GET /api/v1/posts/{id}/related` の `reason.commonTags` を表示し、対象の投稿・返信へ移動する |
+| 画面 | 状況 | API・動作 | 対応Issue |
+| --- | --- | --- | --- |
+| ログイン | `/login` 実装済み。実アカウントでの疎通確認待ち | Supabase Auth の Google ログイン（開発時はメールリンク）を開始し、復帰後に `GET /api/v1/me` で所属を確認する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
+| 団体参加・初期プロフィール | `/onboarding` 実装済み。検証環境での招待コード登録・ブラウザ通し確認待ち | 招待コード（`POST /api/v1/organizations/join`）と表示名（`PATCH /api/v1/me`）を順に登録する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
+| 共通レイアウト・ルート保護 | 未実装（`/` は開発用スターター画面のまま） | 共通サイドバー・ルーティング、未ログイン→`/login`、未所属/未設定→`/onboarding`、設定済み→`/` 遷移、最小ログアウト導線 | [#7](https://github.com/CSFreshmenUnion/koko/issues/7), [#38](https://github.com/CSFreshmenUnion/koko/issues/38) |
+| 共有フィールド・新規投稿 | 未実装・実API接続待ち | `GET /api/v1/posts`（`nextCursor` ページ分割）と `POST /api/v1/posts`。[03-home.md](frontend/03-home.md)（③-A 投稿カード案 / ③-B 泡の投稿案）・[04-post-new.md](frontend/04-post-new.md) | [#18](https://github.com/CSFreshmenUnion/koko/issues/18), [#29](https://github.com/CSFreshmenUnion/koko/issues/29) |
+| 投稿詳細・返信 | 未実装・実API接続待ち | `GET /api/v1/posts/{id}`、`GET /api/v1/posts/{id}/replies`、`POST /api/v1/posts`（`replyToId` 指定）。[05-post-detail.md](frontend/05-post-detail.md) | [#30](https://github.com/CSFreshmenUnion/koko/issues/30) |
+| 関連候補 | 未実装・実API接続待ち | `GET /api/v1/posts/{id}/related` の `reason.commonTags` を表示し、対象の投稿・返信へ移動する（#26 関連度拡張があれば追従） | [#31](https://github.com/CSFreshmenUnion/koko/issues/31) |
 
-ログアウトは Supabase SDK を使用する。フロントは同一オリジンの `/api` に Supabase の Bearer トークンを送る。設定値とOAuthの戻り先は [F01](features/F01-auth.md)、投稿の挙動は [F11](features/F11-shared-feed.md) を参照する。以下の画面・API連携は初期企画の参考案。
+ログアウトは Supabase SDK を使用する。フロントは同一オリジンの `/api` に Supabase の Bearer トークンを送る。設定値とOAuthの戻り先は [F01](features/F01-auth.md)、投稿の挙動は [F11](features/F11-shared-feed.md)、Issue 全体の整理は [issues-summary.md](issues-summary.md) を参照する。
+
+また、PR #35 等で更新・作成された [docs/frontend/](frontend/) 配下の画面案（`01`〜`10`、特に `03-home.md` の投稿カード案・泡の投稿案）には現行 API 未実装の項目（`title`、いいね、返信数、キーワード/タグ検索、おすすめタグ、画像/リンク添付、アバター/自己紹介、通知、詳細設定）が含まれるため、[#18](https://github.com/CSFreshmenUnion/koko/issues/18)・[#19](https://github.com/CSFreshmenUnion/koko/issues/19)・[#38](https://github.com/CSFreshmenUnion/koko/issues/38) で MVP 採用範囲を調整してから実装する。以下の画面・API連携は初期企画の参考案。
 
 ## 技術構成
 

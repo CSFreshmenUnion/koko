@@ -11,7 +11,24 @@
 - この文書は検討経緯の引継ぎ。実装仕様の確定には既存のSDD手順を使う。正式仕様と食い違う場合は差分を明記し、勝手に実装しない。
 - 秘密情報や個人情報を追加しない。
 
-## 記録
+## 記録
+
+
+### 024 フロントエンドIssue整理・Issue要約書と関連docsを更新
+
+- 日付 — 2026-12-16
+- 区分・根拠 — ユーザーの依頼（バックエンド引継ぎに続くフロントエンドIssue整理と文書同期）
+- 内容 — 現行実装（`/login`・`/onboarding` のみ、`/` はスターター画面）と PR #35 画面案（`docs/frontend/01〜10`）およびバックエンド実装（PR #33・PR #37）の差分を整理し、フロントエンド関連 Issue 9件（#7, #8, #9, #10, #18, #29, #30, #31, #32）を更新、共通UI・PR #35追加機能の整理/実装用として #38 を新設した。あわせて全Issueの横断要約書（`docs/issues-summary.md`）を作成し、`docs/README.md`・`docs/tasks.md`・`docs/frontend.md` を最新化した。
+- 未決事項・次の作業 — PR #37 のレビュー・`main` マージ、ホーム表示方式（③-Aカード案 / ③-B泡案）と PR #35追加項目のMVP採否確定（#18・#19・#38）、各投稿間の関連度設定・マッチング方法の決定（#19・#26）、検証用Supabaseでの2ユーザー通し確認（#1・#2・#27・#32）。
+- 反映状況 — GitHub Issue #7〜#10・#18・#29〜#32 更新・#38 新設済み。`docs/issues-summary.md`・`docs/README.md`・`docs/tasks.md`・`docs/frontend.md`・`docs/gijiroku.md` を `feat/backend-handover`（PR #37）へ追加反映済み。
+
+### 023 バックエンド引継ぎ書を作成し関連Issueを更新
+
+- 日付 — 2026-12-16
+- 区分・根拠 — ユーザーの依頼（もう1人のバックエンド担当者への引継ぎ）
+- 内容 — 実装済みAPI・DBマイグレーション（0001〜0005）・テスト状況・`app/invitations.py` 実装・検証手順・残作業・PR #35フロント設計との契約ギャップ・各投稿間の関連度設定とマッチング方法の検討・注意点を `docs/backend-handover.md` にまとめた。あわせてバックエンド関連Issue（#1, #2, #3, #4, #19, #23, #24, #25, #26, #27）の進捗・残作業を最新化した。
+- 未決事項・次の作業 — 引継ぎPR #37（`feat/backend-handover`）のレビュー・`main` マージ、検証用Supabaseでの実環境疎通、PR #35設計とのAPI範囲すり合わせ、各投稿間の関連度設定・マッチング方法の決定。
+- 反映状況 — `docs/backend-handover.md`・`docs/README.md`・`docs/decisions/open-questions.md`・`app/invitations.py` 等を `feat/backend-handover` でコミットし `main` 向け PR #37 を作成（レビュー・マージ待ち）。対象Issue更新済み。
 
 ### 022 [重要] 議事録を docs/gijiroku.md へ移動しコミット対象に変更
 

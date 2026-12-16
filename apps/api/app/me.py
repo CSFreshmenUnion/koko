@@ -1,4 +1,3 @@
-from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -10,6 +9,7 @@ from sqlalchemy import Connection, Engine, text
 from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, error_description
 from app.auth import get_authenticated_user_id
 from app.db import get_db_engine
+from app.invitations import hash_invite_code
 
 router = APIRouter(prefix="/api/v1", responses=AUTH_ERRORS)
 
@@ -161,7 +161,7 @@ def join_organization(
     user_id: Annotated[UUID, Depends(get_authenticated_user_id)],
     engine: Annotated[Engine, Depends(get_db_engine)],
 ) -> Me | JSONResponse:
-    code_hash = sha256(payload.inviteCode.casefold().encode("utf-8")).hexdigest()
+    code_hash = hash_invite_code(payload.inviteCode)
     with engine.begin() as connection:
         ensure_user(connection, user_id)
         retry_after = record_invite_attempt(connection, user_id)
@@ -173,7 +173,7 @@ def join_organization(
             )
 
         organization_id = connection.execute(
-            text("SELECT id FROM organizations WHERE invite_code_hash = :hash"),
+            text("SELECT id FROM organizations WHERE invite_code_hash = :hash FOR SHARE"),
             {"hash": code_hash},
         ).scalar_one_or_none()
         if organization_id is None:

@@ -4,13 +4,13 @@
 
 | 作業 | 完了条件 | 対応Issue |
 | --- | --- | --- |
-| Supabase実環境と招待コードの準備 | Googleログイン、DB接続、招待コードによる参加を検証環境で確認する | [#1](https://github.com/CSFreshmenUnion/koko/issues/1)・[#2](https://github.com/CSFreshmenUnion/koko/issues/2)・[#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
-| 共有フィールドと投稿入力 | 団体内の投稿を読み、投稿結果を再取得できる | [#29](https://github.com/CSFreshmenUnion/koko/issues/29) |
-| 詳細・返信 | 別ユーザーが返信し、元の会話をたどれる | [#30](https://github.com/CSFreshmenUnion/koko/issues/30) |
-| 関連候補の表示 | APIの候補と共通タグを表示し、投稿・返信の詳細へ移動できる | [#31](https://github.com/CSFreshmenUnion/koko/issues/31) |
-| 統合・デモ | 2人で参加、投稿、関連表示、返信、再取得を通す | [#11](https://github.com/CSFreshmenUnion/koko/issues/11)・[#27](https://github.com/CSFreshmenUnion/koko/issues/27)・[#32](https://github.com/CSFreshmenUnion/koko/issues/32) |
+| 引継ぎPRマージとSupabase実環境・招待コード準備 | PR #37 を取り込み、Googleログイン・DB接続（RLS対応ロール）・招待コード参加を検証環境で確認する | [#1](https://github.com/CSFreshmenUnion/koko/issues/1)・[#2](https://github.com/CSFreshmenUnion/koko/issues/2)・[#23](https://github.com/CSFreshmenUnion/koko/issues/23)・[#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
+| 共通レイアウト・共有フィールドと新規投稿 | `/` のスターター画面を共有フィールドへ切り替え、投稿作成・一覧・再取得でき、PR #35 追加機能の採否を確定する | [#18](https://github.com/CSFreshmenUnion/koko/issues/18)・[#29](https://github.com/CSFreshmenUnion/koko/issues/29)・[#38](https://github.com/CSFreshmenUnion/koko/issues/38) |
+| 詳細・返信 | 別ユーザーが返信し、直接の返信先と元の会話をたどれる | [#25](https://github.com/CSFreshmenUnion/koko/issues/25)・[#30](https://github.com/CSFreshmenUnion/koko/issues/30) |
+| 関連候補の表示と関連度・マッチング方針確定 | 各投稿間の関連度設定とマッチング方法を決め、理由付き関連候補と共通タグから投稿・返信詳細へ移動できる | [#19](https://github.com/CSFreshmenUnion/koko/issues/19)・[#26](https://github.com/CSFreshmenUnion/koko/issues/26)・[#31](https://github.com/CSFreshmenUnion/koko/issues/31) |
+| 統合・デモ | 2人で参加、投稿、関連表示、返信、再取得および他団体アクセス分離を通す | [#11](https://github.com/CSFreshmenUnion/koko/issues/11)・[#27](https://github.com/CSFreshmenUnion/koko/issues/27)・[#32](https://github.com/CSFreshmenUnion/koko/issues/32) |
 
-投稿・返信・関連候補のAPIはローカルDBで検証済み。初期日程案は以下に保存し、現行MVPの操作と受入条件は [F11](features/F11-shared-feed.md) に記載する。
+投稿・返信・関連候補のAPIはローカルDBで検証済み。全Issueの横断状況は [GitHub Issue 要約書](issues-summary.md)、バックエンドの詳細は [バックエンド引継ぎ書](backend-handover.md)、初期日程案は以下に保存し、現行MVPの操作と受入条件は [F11](features/F11-shared-feed.md) に記載する。
 
 主要機能完成: 12/18（金）。コード凍結: 12/19（土）18時台。対象は F01〜F09。
 

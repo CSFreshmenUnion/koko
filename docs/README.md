@@ -8,6 +8,7 @@
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |
 | [backend.md](backend.md) | バックエンド設計 |
+| [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
 | [frontend.md](frontend.md) | 画面・フロントエンド設計 |
 | [features/](features/) | 機能ごとの仕様と受入条件 |
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |

@@ -1,5 +1,17 @@
 # タスクと日程
 
+## 現行MVPの残作業（2026-12-16）
+
+| 作業 | 完了条件 | 対応Issue |
+| --- | --- | --- |
+| Supabase実環境と招待コードの準備 | Googleログイン、DB接続、招待コードによる参加を検証環境で確認する | [#1](https://github.com/CSFreshmenUnion/koko/issues/1)・[#2](https://github.com/CSFreshmenUnion/koko/issues/2)・[#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
+| 共有フィールドと投稿入力 | 団体内の投稿を読み、投稿結果を再取得できる | [#29](https://github.com/CSFreshmenUnion/koko/issues/29) |
+| 詳細・返信 | 別ユーザーが返信し、元の会話をたどれる | [#30](https://github.com/CSFreshmenUnion/koko/issues/30) |
+| 関連候補の表示 | APIの候補と共通タグを表示し、投稿・返信の詳細へ移動できる | [#31](https://github.com/CSFreshmenUnion/koko/issues/31) |
+| 統合・デモ | 2人で参加、投稿、関連表示、返信、再取得を通す | [#11](https://github.com/CSFreshmenUnion/koko/issues/11)・[#27](https://github.com/CSFreshmenUnion/koko/issues/27)・[#32](https://github.com/CSFreshmenUnion/koko/issues/32) |
+
+投稿・返信・関連候補のAPIはローカルDBで検証済み。初期日程案は以下に保存し、現行MVPの操作と受入条件は [F11](features/F11-shared-feed.md) に記載する。
+
 主要機能完成: 12/18（金）。コード凍結: 12/19（土）18時台。対象は F01〜F09。
 
 担当はすべて案。略称: 仕=kurimogo、BE=kocha、FE1=kacky_、FE2=e_k_5426002。

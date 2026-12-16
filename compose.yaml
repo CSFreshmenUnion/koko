@@ -24,7 +24,7 @@ services:
     environment:
       <<: *dev-env
       CI: "true"
-    command: ["corepack enable && corepack pnpm config set store-dir /pnpm/store && corepack pnpm install --frozen-lockfile && touch /tmp/ready && sleep infinity"]
+    command: ["rm -f /tmp/ready && corepack enable && corepack pnpm config set store-dir /pnpm/store && corepack pnpm install --frozen-lockfile && touch /tmp/ready && sleep infinity"]
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/ready"]
       interval: 5s
@@ -88,26 +88,6 @@ services:
     ports:
       - "${STORYBOOK_PORT:-47312}:47312"
 
-  pla-ui:
-    image: node:22-bookworm-slim
-    init: true
-    volumes:
-      - .:/workspace
-      - workspace-node-modules:/workspace/node_modules
-      - pnpm-store:/pnpm/store
-    environment:
-      PNPM_HOME: /pnpm
-      PATH: /pnpm:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-      CI: "true"
-    entrypoint: ["bash", "-lc"]
-    working_dir: /workspace/plasmic/packages/react-web
-    command: ["/workspace/node_modules/.bin/storybook dev --host 0.0.0.0 --port 6007 --no-open"]
-    ports:
-      - "${PLA_UI_PORT:-6007}:6007"
-    depends_on:
-      workspace:
-        condition: service_healthy
-
   test:
     <<: *dev
     profiles: [tools]
@@ -120,12 +100,13 @@ services:
     environment:
       <<: *dev-env
       PLAYWRIGHT_BASE_URL: http://localhost:47310
+    # web と同じネットワークを使い、ブラウザから localhost で接続する
+    network_mode: service:web
     depends_on:
       workspace:
         condition: service_healthy
       web:
         condition: service_started
-    network_mode: service:web
 
 volumes:
   workspace-node-modules:

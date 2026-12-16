@@ -58,7 +58,7 @@ GoogleクライアントシークレットとDB接続情報はサーバー側の
 
 ### ローカルのメール認証
 
-開発時に `SUPABASE_LOCAL_EMAIL_AUTH=true` を渡すと、ログイン画面からテスト用メールアドレスにログインリンクを送れる。ローカルSupabaseの設定では、サイトURLを `http://localhost:5173`、追加の戻り先を `http://localhost:5173/login` にする。メール受信箱は通常 `http://localhost:54324`。
+開発時に `SUPABASE_LOCAL_EMAIL_AUTH=true` を渡すと、ログイン画面からテスト用メールアドレスにログインリンクを送れる。ローカルSupabaseの設定では、サイトURLを `http://localhost:5173`、追加の戻り先を `http://localhost:5173/login` にし、`auth.email.enable_confirmations` を有効にする。メール受信箱は通常 `http://localhost:54324`。ログインリンクは送信に使った同じブラウザーで開く。
 
 Docker Composeでは、`SUPABASE_URL=http://host.docker.internal:54321` をAPI用に、`SUPABASE_BROWSER_URL=http://127.0.0.1:54321` をブラウザー用に設定する。`SUPABASE_PUBLISHABLE_KEY` にはローカルSupabase起動時の公開キーを使う。既存のCompose PostgreSQLは引き続きアプリのデータを保存する。[Supabaseのローカル認証テスト](https://supabase.com/docs/guides/auth/testing-auth-flows)
 

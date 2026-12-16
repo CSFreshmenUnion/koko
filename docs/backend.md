@@ -4,7 +4,7 @@
 
 ## 技術構成
 
-FastAPI / Pydantic v2 / SQLAlchemy 2 / Alembic / PostgreSQL / pytest / uv。`apps/api` は土台（`/api/health`, `/api`）のみ実装済み。下は今後の構成。
+FastAPI / Pydantic v2 / SQLAlchemy 2 / Alembic / PostgreSQL / pytest / uv。現在の作業ブランチでは、ヘルスチェック、Supabase Authのトークン検証、利用者・所属の取得、招待コードによる参加、共有フィールドの投稿・返信・関連候補を実装済み。APIの入出力は [API仕様書](api.md) を参照。
 
 ```text
 apps/api/
@@ -20,11 +20,13 @@ apps/api/
   tests/
 ```
 
-## 認証（D2）
+## 実装済みの認証・団体参加
 
-Supabase Auth連携の共通処理は `Authorization: Bearer <access_token>` を受け取り、Supabase Authのユーザー取得APIでアクセストークンを検証する。API実行環境に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。認証サービスの障害は未認証と区別して503を返す。利用者・所属を返すルートに組み込む際に、公開APIの認証契約も更新する。
+FastAPIは `Authorization: Bearer <access_token>` を受け取り、Supabase Authのユーザー取得APIで検証する。API実行環境に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。未認証は401、認証サービスの障害は503を返す。
 
-以下は従来のセッションCookie設計。
+`GET /api/v1/me` は初回アクセスでアプリ内の利用者を作成し、有効な所属がある場合は団体情報を返す。`POST /api/v1/organizations/join` は登録済みの招待コードで所属を作成し、試行を利用者ごとに毎分10回までに制限する。チームのSupabase環境での疎通確認と、招待コードの発行・登録手順の確定が残っている。
+
+## 従来のセッションCookie設計（参考）
 
 1. 画面の Google ログインで ID トークンを受け取り、`POST /auth/google` に送る。
 2. サーバーが署名・`aud`・`iss`・期限を検証し、利用者を `google_sub` で特定する。
@@ -36,7 +38,7 @@ Supabase Auth連携の共通処理は `Authorization: Bearer <access_token>` を
 
 ## 認可
 
-- 認証と所属確認は `deps.py` の共通処理で行う
+- 現在の認証処理は `app/auth.py`、共有フィールドの所属確認は `app/posts.py` にある
 - すべてのクエリを所属団体で絞る。他団体のIDは 404
 - 非公開情報は API から返さない
 
@@ -45,6 +47,8 @@ Supabase Auth連携の共通処理は `Authorization: Bearer <access_token>` を
 | 名前 | 用途 |
 | --- | --- |
 | `DATABASE_URL` | DB接続 |
+| `SUPABASE_URL` | SupabaseプロジェクトのURL |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase Authのユーザー取得に使う公開キー |
 | `GOOGLE_CLIENT_ID` | ID トークン検証 |
 | `APP_ORIGIN` | Origin 確認 |
 | `AI_API_KEY` | AI（選定後） |

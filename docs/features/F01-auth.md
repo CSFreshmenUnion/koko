@@ -48,7 +48,7 @@
 ## Googleログインの接続手順
 
 1. Google Cloud で Web アプリ用OAuthクライアントを作成し、Supabase の Google プロバイダーに表示されるコールバックURLを Google の承認済みリダイレクトURIに登録する。
-2. Supabase Auth の Google プロバイダーを有効にし、Google のクライアントIDとシークレットを設定する。Supabase Auth の Redirect URLs にローカル用の `http://localhost:5173/login` と利用するデプロイ先の `/login` を登録する。
+2. Supabase Auth の Google プロバイダーを有効にし、Google のクライアントIDとシークレットを設定する。Supabase Auth の Redirect URLs にローカル用の `http://localhost:47310/login` と利用するデプロイ先の `/login` を登録する。
 3. Docker Compose で起動する場合はリポジトリ直下の `.env` に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。ローカルで個別起動する場合は、Vite側に同じ値を `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` として設定する。FastAPI側にも元の2変数を渡す。
 4. APIのDBにマイグレーションを適用し、`/login` でGoogleログインを試す。未所属の場合は同じ画面に招待コード入力を表示する。参加テストにはDBに登録済みの招待コードが必要。
 
@@ -58,7 +58,7 @@ GoogleクライアントシークレットとDB接続情報はサーバー側の
 
 ### ローカルのメール認証
 
-開発時に `SUPABASE_LOCAL_EMAIL_AUTH=true` を渡すと、ログイン画面からテスト用メールアドレスにログインリンクを送れる。ローカルSupabaseの設定では、サイトURLを `http://localhost:5173`、追加の戻り先を `http://localhost:5173/login` にし、`auth.email.enable_confirmations` を有効にする。メール受信箱は通常 `http://localhost:54324`。ログインリンクは送信に使った同じブラウザーで開く。
+開発時に `SUPABASE_LOCAL_EMAIL_AUTH=true` を渡すと、ログイン画面からテスト用メールアドレスにログインリンクを送れる。ローカルSupabaseの設定では、サイトURLを `http://localhost:47310`、追加の戻り先を `http://localhost:47310/login` にし、`auth.email.enable_confirmations` を有効にする。メール受信箱は通常 `http://localhost:54324`。ログインリンクは送信に使った同じブラウザーで開く。
 
 Docker Composeでは、`SUPABASE_URL=http://host.docker.internal:54321` をAPI用に、`SUPABASE_BROWSER_URL=http://127.0.0.1:54321` をブラウザー用に設定する。`SUPABASE_PUBLISHABLE_KEY` にはローカルSupabase起動時の公開キーを使う。既存のCompose PostgreSQLは引き続きアプリのデータを保存する。[Supabaseのローカル認証テスト](https://supabase.com/docs/guides/auth/testing-auth-flows)
 

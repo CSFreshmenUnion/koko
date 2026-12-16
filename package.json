@@ -5,7 +5,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "dev": "pnpm --filter @karno/web dev",
-    "dev:api": "uv run --directory apps/api uvicorn app.main:app --reload --port 8787",
+    "dev:api": "uv run --directory apps/api uvicorn app.main:app --reload --port 47311",
     "test:api": "uv run --directory apps/api pytest",
     "dev:storybook": "pnpm --filter @karno/storybook dev",
     "build": "pnpm -r build",

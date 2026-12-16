@@ -24,7 +24,7 @@ services:
     environment:
       <<: *dev-env
       CI: "true"
-    command: ["corepack pnpm config set store-dir /pnpm/store && corepack pnpm install --frozen-lockfile && touch /tmp/ready && sleep infinity"]
+    command: ["rm -f /tmp/ready && corepack enable && corepack pnpm config set store-dir /pnpm/store && corepack pnpm install --frozen-lockfile && touch /tmp/ready && sleep infinity"]
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/ready"]
       interval: 5s
@@ -37,9 +37,9 @@ services:
     command: ["/workspace/node_modules/.bin/vite --host 0.0.0.0"]
     environment:
       <<: *dev-env
-      API_PROXY_TARGET: http://api:8787
+      API_PROXY_TARGET: http://api:47311
     ports:
-      - "${WEB_PORT:-5173}:5173"
+      - "${WEB_PORT:-47310}:47310"
 
   api:
     image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
@@ -51,9 +51,9 @@ services:
     environment:
       UV_PROJECT_ENVIRONMENT: /venv
       DATABASE_URL: postgresql+psycopg://karno:karno@db:5432/karno
-    command: ["uv", "run", "--frozen", "uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8787"]
+    command: ["uv", "run", "--frozen", "uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "47311"]
     ports:
-      - "${API_PORT:-8787}:8787"
+      - "${API_PORT:-47311}:47311"
     depends_on:
       db:
         condition: service_healthy
@@ -68,7 +68,7 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-47314}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U karno -d karno"]
       interval: 5s
@@ -78,42 +78,24 @@ services:
   storybook:
     <<: *dev
     working_dir: /workspace/apps/storybook
-    command: ["/workspace/node_modules/.bin/storybook dev --host 0.0.0.0 --port 6006 --ci"]
+    command: ["/workspace/node_modules/.bin/storybook dev --host 0.0.0.0 --port 47312 --ci"]
     ports:
-      - "${STORYBOOK_PORT:-6006}:6006"
-
-  pla-ui:
-    image: node:22-bookworm-slim
-    init: true
-    volumes:
-      - .:/workspace
-      - workspace-node-modules:/workspace/node_modules
-      - pnpm-store:/pnpm/store
-    environment:
-      PNPM_HOME: /pnpm
-      PATH: /pnpm:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-      CI: "true"
-    entrypoint: ["bash", "-lc"]
-    working_dir: /workspace/plasmic/packages/react-web
-    command: ["/workspace/node_modules/.bin/storybook dev --host 0.0.0.0 --port 6007 --no-open"]
-    ports:
-      - "${PLA_UI_PORT:-6007}:6007"
-    depends_on:
-      workspace:
-        condition: service_healthy
+      - "${STORYBOOK_PORT:-47312}:47312"
 
   test:
     <<: *dev
     profiles: [tools]
-    command: ["corepack pnpm test"]
+    command: ["corepack enable && pnpm test"]
 
   e2e:
     <<: *dev
     profiles: [tools]
-    command: ["corepack pnpm exec playwright install --with-deps chromium && corepack pnpm test:e2e"]
+    command: ["corepack enable && pnpm exec playwright install --with-deps chromium && pnpm test:e2e"]
     environment:
       <<: *dev-env
-      PLAYWRIGHT_BASE_URL: http://web:5173
+      PLAYWRIGHT_BASE_URL: http://localhost:47310
+    # web と同じネットワークを使い、ブラウザから localhost で接続する
+    network_mode: service:web
     depends_on:
       workspace:
         condition: service_healthy

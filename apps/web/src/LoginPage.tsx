@@ -15,9 +15,13 @@ async function readMe(response: Response): Promise<Me> {
 }
 
 export default function LoginPage() {
+  const localEmailAuth = import.meta.env.DEV
+    && import.meta.env.VITE_SUPABASE_LOCAL_EMAIL_AUTH === 'true';
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [account, setAccount] = useState<Me | null>(null);
   const [inviteCode, setInviteCode] = useState('');
+  const [email, setEmail] = useState('');
+  const [mailSent, setMailSent] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
@@ -66,6 +70,26 @@ export default function LoginPage() {
       if (error) throw error;
     } catch {
       setFailure('Googleログインを開始できませんでした。');
+      setBusy(false);
+    }
+  }
+
+  async function sendLoginLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !email.trim()) return;
+    setBusy(true);
+    setFailure('');
+    setMailSent(false);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: new URL('/login', window.location.origin).href },
+      });
+      if (error) throw error;
+      setMailSent(true);
+    } catch {
+      setFailure('ログインリンクを送信できませんでした。');
+    } finally {
       setBusy(false);
     }
   }
@@ -133,9 +157,16 @@ export default function LoginPage() {
         <h1 id="login-title">{account && !account.profileCompleted ? 'LoGeek 初期設定' : 'LoGeek ログイン'}</h1>
         {!supabase && <p role="status">Supabaseの接続設定が必要です。</p>}
         {supabase && token === undefined && <p role="status">ログイン状態を確認しています…</p>}
-        {supabase && token === null && (
+        {supabase && token === null && (localEmailAuth ? (
+          <form onSubmit={sendLoginLink}>
+            <label htmlFor="login-email">テスト用メールアドレス</label>
+            <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <button type="submit" disabled={busy}>ログインリンクを送る</button>
+            {mailSent && <p role="status">ローカルのメール受信箱でログインリンクを開いてください。</p>}
+          </form>
+        ) : (
           <button type="button" onClick={signIn} disabled={busy}>Googleでログイン</button>
-        )}
+        ))}
         {token && !account && !failure && <p role="status">所属を確認しています…</p>}
         {token && !account && failure && (
           <button type="button" onClick={() => setRetry((value) => value + 1)}>再試行</button>

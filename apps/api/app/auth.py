@@ -4,6 +4,7 @@ import json
 from os import environ
 from typing import Annotated
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from uuid import UUID
 
@@ -26,7 +27,13 @@ def get_authenticated_user_id(
 
     url = environ.get("SUPABASE_URL", "").strip().rstrip("/")
     key = environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
-    if not url.startswith("https://") or not key:
+    parsed = urlsplit(url)
+    local_http = (
+        environ.get("SUPABASE_LOCAL_EMAIL_AUTH") == "true"
+        and parsed.scheme == "http"
+        and parsed.hostname in {"localhost", "127.0.0.1", "host.docker.internal"}
+    )
+    if not key or not parsed.hostname or (parsed.scheme != "https" and not local_http):
         raise AuthError(503)
 
     request = Request(

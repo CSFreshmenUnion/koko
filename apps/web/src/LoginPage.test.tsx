@@ -7,6 +7,7 @@ import LoginPage from './LoginPage';
 const auth = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   signInWithOAuth: vi.fn(),
+  signInWithOtp: vi.fn(),
   signOut: vi.fn(),
 }));
 vi.mock('./supabase', () => ({ supabase: { auth } }));
@@ -14,7 +15,25 @@ vi.mock('./supabase', () => ({ supabase: { auth } }));
 afterEach(() => {
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   window.history.replaceState(null, '', '/');
+});
+
+it('sends a magic link when local email authentication is enabled', async () => {
+  vi.stubEnv('VITE_SUPABASE_LOCAL_EMAIL_AUTH', 'true');
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithOtp.mockResolvedValue({ error: null });
+  render(<LoginPage />);
+  await userEvent.type(await screen.findByLabelText('テスト用メールアドレス'), 'member@example.com');
+  await userEvent.click(screen.getByRole('button', { name: 'ログインリンクを送る' }));
+  expect(await screen.findByText(/ローカルのメール受信箱/)).toBeInTheDocument();
+  expect(auth.signInWithOtp).toHaveBeenCalledWith({
+    email: 'member@example.com',
+    options: { emailRedirectTo: new URL('/login', window.location.origin).href },
+  });
 });
 
 it('starts Google OAuth with the app login URL as the return destination', async () => {

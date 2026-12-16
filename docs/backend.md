@@ -49,6 +49,8 @@ FastAPIは `Authorization: Bearer <access_token>` を受け取り、Supabase Aut
 | `DATABASE_URL` | DB接続 |
 | `SUPABASE_URL` | SupabaseプロジェクトのURL |
 | `SUPABASE_PUBLISHABLE_KEY` | Supabase Authのユーザー取得に使う公開キー |
+| `SUPABASE_LOCAL_EMAIL_AUTH` | ローカル開発でメール認証を試す場合に `true`。FastAPIはこの設定時に限り、ローカルSupabaseへHTTPで接続できる |
+| `SUPABASE_BROWSER_URL` | Composeでブラウザー用のSupabase URLをAPI用と分けるときに設定する |
 | `GOOGLE_CLIENT_ID` | ID トークン検証 |
 | `APP_ORIGIN` | Origin 確認 |
 | `AI_API_KEY` | AI（選定後） |

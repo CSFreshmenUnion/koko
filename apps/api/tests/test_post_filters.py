@@ -119,7 +119,10 @@ def test_counts_distinguish_thread_direct_replies_and_viewer(world):
     create(client, replyToId=nested["id"])
     with world.engine.begin() as connection:
         connection.execute(
-            text("INSERT INTO feed_post_likes (post_id, user_id) VALUES (:post, :first), (:post, :second), (:reply, :first)"),
+            text("""
+                INSERT INTO feed_post_likes (post_id, user_id)
+                VALUES (:post, :first), (:post, :second), (:reply, :first)
+            """),
             {"post": root["id"], "reply": reply["id"], "first": first, "second": second},
         )
 

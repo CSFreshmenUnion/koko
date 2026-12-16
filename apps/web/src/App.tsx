@@ -4,7 +4,7 @@ import LoginPage from './LoginPage';
 type Health = { status: string; service: string; timestamp: string };
 
 export default function App() {
-  if (window.location.pathname === '/login') return <LoginPage />;
+  if (['/login', '/onboarding'].includes(window.location.pathname)) return <LoginPage />;
   return <DevelopmentOverview />;
 }
 

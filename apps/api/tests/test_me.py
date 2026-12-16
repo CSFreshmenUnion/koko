@@ -32,6 +32,7 @@ def test_me_creates_profile_once_and_returns_membership(monkeypatch):
             assert first.json()["id"] == str(user_id)
             assert first.json()["organization"] is None
             assert first.json()["profileCompleted"] is False
+            assert client.patch("/api/v1/me", json={"displayName": "テスト"}).status_code == 403
             assert client.get("/api/v1/me").json() == first.json()
 
             with engine.begin() as connection:
@@ -73,6 +74,13 @@ def test_me_creates_profile_once_and_returns_membership(monkeypatch):
                     {"id": user_id},
                 )
             assert client.post("/api/v1/organizations/join", json=request).status_code == 409
+            assert client.patch("/api/v1/me", json={"displayName": " "}).status_code == 400
+            assert client.patch("/api/v1/me", json={"displayName": "a" * 31}).status_code == 400
+            saved = client.patch("/api/v1/me", json={"displayName": " テスト "})
+            assert saved.status_code == 200
+            assert saved.json()["displayName"] == "テスト"
+            assert saved.json()["profileCompleted"] is True
+            assert client.get("/api/v1/me").json() == saved.json()
     finally:
         try:
             with engine.begin() as connection:

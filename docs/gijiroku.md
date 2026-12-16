@@ -18,9 +18,9 @@
 
 - 日付 — 2026-12-16
 - 区分・根拠 — ユーザーの依頼（もう1人のバックエンド担当者への引継ぎ）
-- 内容 — 実装済みAPI・DBマイグレーション（0001〜0005）・テスト状況・`app/invitations.py` 実装・検証手順・残作業・PR #35フロント設計との契約ギャップ・注意点を `docs/backend-handover.md` にまとめた。あわせてバックエンド関連Issue（#1, #2, #3, #4, #19, #23, #24, #25, #26, #27）の進捗・残作業を最新化した。
-- 未決事項・次の作業 — 引継ぎPR（`feat/backend-handover`）のレビュー・`main` マージ、検証用Supabaseでの実環境疎通、PR #35設計とのAPI範囲すり合わせ。
-- 反映状況 — `docs/backend-handover.md`・`docs/README.md`・`app/invitations.py` 等を `feat/backend-handover` でコミットし `main` 向けPRを作成（レビュー・マージ待ち）。対象Issue更新済み。
+- 内容 — 実装済みAPI・DBマイグレーション（0001〜0005）・テスト状況・`app/invitations.py` 実装・検証手順・残作業・PR #35フロント設計との契約ギャップ・各投稿間の関連度設定とマッチング方法の検討・注意点を `docs/backend-handover.md` にまとめた。あわせてバックエンド関連Issue（#1, #2, #3, #4, #19, #23, #24, #25, #26, #27）の進捗・残作業を最新化した。
+- 未決事項・次の作業 — 引継ぎPR #37（`feat/backend-handover`）のレビュー・`main` マージ、検証用Supabaseでの実環境疎通、PR #35設計とのAPI範囲すり合わせ、各投稿間の関連度設定・マッチング方法の決定。
+- 反映状況 — `docs/backend-handover.md`・`docs/README.md`・`docs/decisions/open-questions.md`・`app/invitations.py` 等を `feat/backend-handover` でコミットし `main` 向け PR #37 を作成（レビュー・マージ待ち）。対象Issue更新済み。
 
 ### 022 [重要] 議事録を docs/gijiroku.md へ移動しコミット対象に変更
 

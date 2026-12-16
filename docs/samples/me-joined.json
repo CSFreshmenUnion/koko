@@ -1,0 +1,24 @@
+{
+  "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
+  "displayName": "テストA",
+  "avatarUrl": null,
+  "bio": "写真とプログラミングが好きです。",
+  "tags": [
+    {
+      "name": "写真",
+      "kind": "hobby",
+      "visibility": "org"
+    },
+    {
+      "name": "Python",
+      "kind": "learning",
+      "visibility": "private"
+    }
+  ],
+  "organization": {
+    "id": "5b0f7a52-6b1e-4c3a-9a0e-2f4f1a7c9d10",
+    "name": "サンプル研究会"
+  },
+  "profileCompleted": true,
+  "visibility": "org"
+}

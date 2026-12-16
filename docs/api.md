@@ -9,7 +9,7 @@
 - 実装済みの `GET /me` は Supabase Auth の `Authorization: Bearer <access_token>` で認証する。初回アクセスで利用者を作成し、未所属なら `organization: null` を返す。プロフィールの初期表示名は「メンバー」、タグはプロフィール機能を実装するまで空配列。未認証は401、認証サービスの障害は503。
 - 下記の未実装エンドポイントにあるセッションCookie方式の記述は、既存案として残している。
 - 所属前に使えるのは `/auth/*`, `GET /me`, `POST /organizations/join`
-- 一覧はページネーションなし（100人規模）
+- 一覧はページネーションなし（100人規模）。共有フィールドの投稿と返信はカーソル方式
 
 ## エラー
 
@@ -37,17 +37,36 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
 
 | API | 入出力 |
 | --- | --- |
-| `POST /api/v1/posts` | `{ body, tags?, replyToId? }` を受け取り、作成した投稿を201で返す。返信の起点はサーバーが決定する |
-| `GET /api/v1/posts` | 元投稿を新しい順に返す |
+| `POST /api/v1/posts` | `{ title?, body, tags?, replyToId? }` を受け取り、作成した投稿を201で返す。返信の起点はサーバーが決定する |
+| `GET /api/v1/posts` | 元投稿を新しい順に返す。`?q=&tag=&cursor=&limit=` |
 | `GET /api/v1/posts/{postId}` | 投稿または返信の詳細を返す |
-| `GET /api/v1/posts/{postId}/replies` | 元投稿に属する返信を古い順に返す |
-| `GET /api/v1/posts/{postId}/related` | 同じ団体の関連投稿と返信を理由付きで返す |
+| `GET /api/v1/posts/{postId}/replies` | 元投稿に属する返信を古い順に返す。`?cursor=&limit=` |
+| `GET /api/v1/posts/{postId}/related` | 同じ団体の関連投稿と返信を理由付きで返す。`?limit=`（1〜3、既定3） |
+| `PUT /api/v1/posts/{postId}/like` | いいねを付け、`{ likeCount, likedByMe }` を返す |
+| `DELETE /api/v1/posts/{postId}/like` | いいねを取り消し、`{ likeCount, likedByMe }` を返す |
 
-関連候補は、保存されたタグの完全一致で判定する。対象の投稿自身と閲覧者本人の投稿を除き、一致したタグが多い順、同数なら新しい順、同時刻ならIDの降順に並べる。最大3件を返し、該当なしは空配列。応答の各要素は `{ post, reason: { commonTags } }`。上限内で件数を減らす場合は `limit` を渡せる。タグがない投稿と本文だけの類似性は判定対象外。
+#### 投稿の入力
 
-投稿には `id`、`body`、`author`（`id`、`displayName`、`avatarUrl`）、`createdAt`、`replyToId`、`rootPostId`、`tags` が含まれる。一覧は `{ items, nextCursor }` を返し、続きを取得する場合は `cursor` に `nextCursor` を渡す。`limit` は既定20件、最大100件。本文・タグは前後の空白を除去し、空の値は400。タグは省略でき、重複はまとめる。本文とタグの上限は未決。
+上限値は担当者の暫定採用で、チーム確認待ち（[未決事項](decisions/open-questions.md)）。
 
-返信を作るときは、直接の返信先を `replyToId` に指定する。以下は架空データを使った `POST /api/v1/posts` の例。
+| 項目 | 条件 |
+| --- | --- |
+| `title` | 任意。前後の空白を除き1〜100字。返信に指定すると400 |
+| `body` | 必須。前後の空白を除き1〜1000字 |
+| `tags` | 任意。正規化と重複除去の後に最大3件、各1〜30字 |
+| `replyToId` | 任意。直接の返信先。同じ団体にない場合は404 |
+
+タグは NFKC で全角・半角をそろえ、前後の空白を除く。大文字小文字だけが違うタグは重複とし、先に入力された表記を残す。字数は正規化後に数える。条件に合わない入力、未定義の項目、NUL文字など保存できない文字を含む入力は400 `VALIDATION_ERROR`。
+
+```json
+{
+  "title": "写真整理のコツ",
+  "body": "旅行の写真を月ごとに分けてみた。",
+  "tags": ["写真", "Python"]
+}
+```
+
+返信では、直接の返信先を `replyToId` に指定する。
 
 ```json
 {
@@ -57,11 +76,14 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
 }
 ```
 
-作成成功時の応答は201。最初の返信では `replyToId` と `rootPostId` が同じになる。返信への返信では直接の返信先と会話の起点をそれぞれ返す。
+#### 投稿の応答
+
+作成・一覧・詳細・返信・関連候補は同じ形式の投稿を返す。以下は上の返信を作成したときの例（201）。
 
 ```json
 {
   "id": "0bfaf7a4-99c7-4d3b-9ab0-30dcbd834f51",
+  "title": null,
   "body": "写真はどうやって整理した？",
   "author": {
     "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
@@ -71,34 +93,53 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
   "createdAt": "2026-12-15T12:00:00Z",
   "replyToId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
   "rootPostId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
-  "tags": ["写真"]
+  "tags": ["写真"],
+  "replyCount": 0,
+  "likeCount": 0,
+  "likedByMe": false
 }
 ```
 
-返信一覧の取得には `rootPostId` を使い、投稿・返信を直接開くときはその投稿の `id` を使う。エラーの型と応答例はOpenAPIにも記載している。
+- `title`: 未指定の元投稿と返信では `null`。
+- `replyToId` / `rootPostId`: 元投稿ではどちらも `null`。返信では直接の返信先と会話の起点。返信一覧は `rootPostId` で取得する。
+- `replyCount`: 元投稿は会話全体の返信数、返信は直接の返信数。
+- `likedByMe`: 閲覧者本人がいいねしているか。
 
-関連候補を画面に表示するときは、同じ投稿形式を使い、`reason.commonTags` を関連理由として読み込む。候補1件の応答例を示す。
+#### 一覧と検索
+
+一覧は `{ items, nextCursor }` を返す。続きは `cursor` に `nextCursor` を渡して取得し、`null` なら終わり。`limit` は既定20件、最大100件。検索の続きには同じ `q` と `tag` を渡す。
+
+| 条件 | 動作 |
+| --- | --- |
+| `q` | `title` または `body` の部分一致。大文字小文字を区別しない。前後の空白を除き1〜50字。`%` `_` `\` は通常の文字として扱う |
+| `tag` | タグ全体の一致。投稿時と同じ正規化をし、大文字小文字を区別しない。正規化後1〜30字 |
+
+両方を指定すると両方に一致する投稿を返す。対象は元投稿のみで、返信は含まない。該当なしは空の `items`。例: `GET /api/v1/posts?q=整理&tag=python&limit=20`
+
+#### 関連候補
+
+共通タグの有無を、大文字小文字を区別せずに判定する。対象の投稿自身と閲覧者本人の投稿を除き、共通タグが多い順、同数なら新しい順、同時刻ならIDの降順で最大3件を返す。該当なしは空配列。タグがない投稿と本文だけの類似性は判定対象外。
+
+各要素の `post` は上記の投稿形式。`reason.commonTags` は判定元の投稿側の表記で、小文字にそろえた順に並ぶ。以下は `post` の中身を省略した例。
 
 ```json
 [
   {
-    "post": {
-      "id": "0bfaf7a4-99c7-4d3b-9ab0-30dcbd834f51",
-      "body": "写真はどうやって整理した？",
-      "author": {
-        "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
-        "displayName": "テストメンバー",
-        "avatarUrl": null
-      },
-      "createdAt": "2026-12-15T12:00:00Z",
-      "replyToId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
-      "rootPostId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
-      "tags": ["写真"]
-    },
-    "reason": { "commonTags": ["写真"] }
+    "post": { "id": "0bfaf7a4-99c7-4d3b-9ab0-30dcbd834f51" },
+    "reason": { "commonTags": ["Python", "写真"] }
   }
 ]
 ```
+
+#### いいね
+
+元投稿と返信のどちらにも付けられる。入力本文はない。`PUT` と `DELETE` は繰り返しても結果が変わらず、200で更新後の状態を返す。他団体の投稿と存在しない投稿は404。
+
+```json
+{ "likeCount": 3, "likedByMe": true }
+```
+
+エラーの型と応答例はOpenAPIにも記載している。
 
 ```ts
 type TagKind = 'hobby' | 'interest' | 'skill' | 'learning';

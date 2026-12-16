@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "id": "0bfaf7a4-99c7-4d3b-9ab0-30dcbd834f51",
+      "title": null,
+      "body": "日付ごとのフォルダーに分けると楽だった",
+      "author": {
+        "id": "3d7c2b8e-41f6-4d0b-8a55-6f1e0c9b7a22",
+        "displayName": "テストB",
+        "avatarUrl": null
+      },
+      "createdAt": "2026-12-15T12:10:00Z",
+      "replyToId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+      "rootPostId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+      "tags": [],
+      "replyCount": 1,
+      "likeCount": 0,
+      "likedByMe": false
+    },
+    {
+      "id": "6e2d8c59-b3f7-4a10-8c46-d15f9e7b2a83",
+      "title": null,
+      "body": "やり方を知りたい",
+      "author": {
+        "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
+        "displayName": "テストA",
+        "avatarUrl": null
+      },
+      "createdAt": "2026-12-15T12:15:00Z",
+      "replyToId": "0bfaf7a4-99c7-4d3b-9ab0-30dcbd834f51",
+      "rootPostId": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+      "tags": [],
+      "replyCount": 0,
+      "likeCount": 0,
+      "likedByMe": false
+    }
+  ],
+  "nextCursor": null
+}

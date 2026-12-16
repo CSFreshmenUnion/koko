@@ -1,0 +1,53 @@
+import '@testing-library/jest-dom/vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import LoginPage from './LoginPage';
+
+const auth = vi.hoisted(() => ({
+  onAuthStateChange: vi.fn(),
+  signInWithOAuth: vi.fn(),
+  signOut: vi.fn(),
+}));
+vi.mock('./supabase', () => ({ supabase: { auth } }));
+
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it('starts Google OAuth with the app login URL as the return destination', async () => {
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithOAuth.mockResolvedValue({ error: null });
+  render(<LoginPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Googleでログイン' }));
+  expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+    provider: 'google',
+    options: { redirectTo: new URL('/login', window.location.origin).href },
+  });
+});
+
+it('checks membership and submits the invite with the Supabase access token', async () => {
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', { access_token: 'test-access-token' });
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  const request = vi.fn()
+    .mockResolvedValueOnce(Response.json({ displayName: 'テスト', organization: null }))
+    .mockResolvedValueOnce(Response.json({ displayName: 'テスト', organization: { id: 'test', name: 'LoGeek' } }));
+  vi.stubGlobal('fetch', request);
+  render(<LoginPage />);
+  await userEvent.type(await screen.findByLabelText('招待コード'), ' test-code ');
+  await userEvent.click(screen.getByRole('button', { name: '団体に参加' }));
+  expect(await screen.findByText('テストさんはLoGeekに参加しています。')).toBeInTheDocument();
+  expect(request).toHaveBeenCalledWith('/api/v1/me', expect.objectContaining({
+    headers: { Authorization: 'Bearer test-access-token' },
+  }));
+  expect(request).toHaveBeenCalledWith('/api/v1/organizations/join', expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({ inviteCode: 'test-code' }),
+  }));
+});

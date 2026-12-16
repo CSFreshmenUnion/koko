@@ -38,6 +38,8 @@ services:
     environment:
       <<: *dev-env
       API_PROXY_TARGET: http://api:8787
+      VITE_SUPABASE_URL: "${SUPABASE_URL:-}"
+      VITE_SUPABASE_PUBLISHABLE_KEY: "${SUPABASE_PUBLISHABLE_KEY:-}"
     ports:
       - "${WEB_PORT:-5173}:5173"
 

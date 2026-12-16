@@ -25,7 +25,7 @@
 - membership を作成する。同じ団体への二重参加は作らない。
 
 ## API・データモデル
-- `POST /auth/google`, `POST /auth/logout`, `GET /me`, `POST /organizations/join`
+- ログインとログアウトは Supabase Auth。FastAPI は `GET /api/v1/me`、`POST /api/v1/organizations/join` で Supabase の Bearer トークンを検証する。
 - `users`, `organizations`, `memberships`
 
 ## エラー・例外処理
@@ -45,7 +45,20 @@
 - 招待コードの発行者・期限
 - 管理者権限の有無
 
-## 詳細仕様（提案）
+## Googleログインの接続手順
+
+1. Google Cloud で Web アプリ用OAuthクライアントを作成し、Supabase の Google プロバイダーに表示されるコールバックURLを Google の承認済みリダイレクトURIに登録する。
+2. Supabase Auth の Google プロバイダーを有効にし、Google のクライアントIDとシークレットを設定する。Supabase Auth の Redirect URLs にローカル用の `http://localhost:5173/login` と利用するデプロイ先の `/login` を登録する。
+3. Docker Compose で起動する場合はリポジトリ直下の `.env` に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。ローカルで個別起動する場合は、Vite側に同じ値を `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` として設定する。FastAPI側にも元の2変数を渡す。
+4. APIのDBにマイグレーションを適用し、`/login` でGoogleログインを試す。未所属の場合は同じ画面に招待コード入力を表示する。参加テストにはDBに登録済みの招待コードが必要。
+
+GoogleクライアントシークレットとDB接続情報はサーバー側の設定に保管する。フロントへ渡すキーには公開キーを使う。[SupabaseのGoogle設定手順](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+## 実装状況
+
+フロントは Supabase Auth の PKCE フローで `/login` に戻り、`/me` で所属を確認する。初期プロフィールの編集と共有フィールドへの遷移は後続の画面実装で接続する。
+
+## 従来のCookie方式の提案（参考）
 
 ```mermaid
 sequenceDiagram

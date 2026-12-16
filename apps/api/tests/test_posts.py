@@ -56,6 +56,8 @@ def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
             nested = client.post(base, json={"body": "Python", "replyToId": reply["id"]}).json()
             assert nested["rootPostId"] == root_id
             assert nested["replyToId"] == reply["id"]
+            assert client.get(f"{base}/{root_id}").json()["replyCount"] == 2
+            reply["replyCount"] = 1
             assert client.get(f"{base}/{root_id}/replies").json()["items"] == [reply, nested]
             assert client.get(f"{base}/{nested['id']}").json() == nested
             assert len(client.get(base).json()["items"]) == 4

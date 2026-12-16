@@ -2,6 +2,8 @@
 
 `spec.md` と食い違う場合は、この決定を優先する。
 
+担当者が仮に決めた値はここに含めず、[未決事項](open-questions.md) の「担当者の暫定採用」に置く。
+
 | # | 決定 | 影響 |
 | --- | --- | --- |
 | D1 | API は FastAPI（Python） | Hono・Hono RPC・Drizzle は使わない。OpenAPI を契約にする。`apps/api` は作り直し済み（土台のみ） |

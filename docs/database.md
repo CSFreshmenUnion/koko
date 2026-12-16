@@ -1,10 +1,37 @@
 # DB仕様書
 
-状態: 草案。PostgreSQL。Alembic のマイグレーションはこの定義に合わせる（SQL は未実行・未検証）。
+状態: PostgreSQL。実テーブルは `apps/api/migrations/versions/` のマイグレーションを正とする。下のSQLは初期の設計案で、実テーブルとの差は次の節にまとめる。
 
 実装済みの `0002_user_memberships` では、`users.id` に Supabase Auth のユーザーUUIDを使い、`google_sub` と `sessions` は作成しない。`organizations` と `memberships` は以下の定義に沿う。
 
 `0004_feed_posts` は共有フィールドの投稿と返信を `feed_posts` に保存する。返信先と元投稿は団体IDを含む外部キーで制約する。`feed_post_tags` は投稿IDとタグ文字列の組を一意にする。
+
+## 0006〜0009 の要約
+
+| マイグレーション | 内容 |
+| --- | --- |
+| `0006_post_title_likes` | `feed_posts.title`（任意、100字以内）、本文1000字・投稿タグ30字の上限、`feed_post_likes`、タグ照合用と直接の返信用の索引 |
+| `0007_profile_tags` | `users.visibility`、`tags`、`user_tags` |
+| `0008_activities` | `activities`、`activity_members`、`activity_tags` |
+| `0009_activity_posts` | `activity_posts` と、活動ごとに古い順で読む索引 |
+
+本文とタグの上限は `NOT VALID` で追加しており、既存の行は検査せず、以後の追加・更新に適用する。1投稿のタグ3件と、返信にタイトルを付けない制限はAPIだけで検査する。新しいテーブルは行レベルセキュリティを有効にし、APIを経由して読み書きする。
+
+## 設計案のSQLと実テーブルの差
+
+| 対象 | 実テーブル |
+| --- | --- |
+| `users` | `google_sub` はなく、`visibility`（`org` / `private`、既定 `org`）がある。`id` は自動生成せず Supabase Auth のIDを使う |
+| `tags` | `name` の一意制約は `lower(name)` の一意索引。大文字小文字だけが違うタグは登録できない |
+| `user_tags` | `(organization_id, user_id)` が `memberships` を参照する。所属の行を削除するとタグも消える |
+| `activities` | `kind` はない。`(organization_id, id)` が一意 |
+| `activity_members` | `organization_id` を持ち、活動と所属の両方を団体ID付きの外部キーで参照する。他団体の利用者は登録できない |
+| `feed_posts` / `feed_post_tags` | 設計案にない。投稿タグは `tags` を参照せず、文字列で保存する |
+| `feed_post_likes` | 設計案にない。`(post_id, user_id)` が主キーで、1人1投稿1件。投稿または利用者の削除で消える |
+| `invite_attempts` | 設計案にない。招待コードの試行回数を利用者ごとに保存する |
+| `sessions`、`connections`、`game_sessions`、`game_turns`、`notifications` | 未作成 |
+
+## 設計案のSQL
 
 ```sql
 create table users (

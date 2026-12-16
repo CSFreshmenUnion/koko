@@ -76,3 +76,13 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
   workerd: false
+
+# swr 1.x は @types/react を peer に宣言しておらず、React 19 の型を拾って
+# React 18 の型を使う @plasmicapp/query のビルドが失敗する。
+packageExtensions:
+  "swr@1":
+    peerDependencies:
+      "@types/react": "*"
+    peerDependenciesMeta:
+      "@types/react":
+        optional: true

@@ -155,7 +155,8 @@ Remove-Item Env:TEST_DATABASE_URL
    - 6 テーブルすべてで RLS が有効化されており、RLS ポリシーは定義されていない。Supabase に接続する `DATABASE_URL` には**テーブル所有ロール（`BYPASSRLS` 権限またはテーブルオーナー）**を使用すること。非所有ロール（`anon` / `authenticated` など）で接続すると API からのクエリが拒否される。
 3. **`SUPABASE_LOCAL_EMAIL_AUTH` の扱い**:
    - `SUPABASE_LOCAL_EMAIL_AUTH=true` はローカル開発のメールリンク認証テスト専用。本番・検証環境では必ず `false`（または未設定）にして HTTPS のみ許可する状態を保つこと。
-4. **全体ビルドの既知エラー**:
-   - リポジトリ直下の `pnpm build` には既存の Plasmic 依存エラーがある（議事録 019）。フロントエンドの検証には Web 単体ビルド・`pnpm typecheck`・`pnpm test` を使う。
+4. **全体ビルド（Plasmic 依存エラーは 2026-12-17 に解消）**:
+   - リポジトリ直下の `pnpm build` は、Plasmic の10パッケージを含めて成功する。変更を取り込んだら `pnpm install` を実行すること（Docker では `docker compose exec workspace corepack pnpm install`）。
+   - `plasmic/build.mjs` が使う `@microsoft/api-extractor` と `esbuild` はルートの `package.json` に置き、`plasmic/package.json` と同じ版にそろえる。`pnpm-workspace.yaml` の `packageExtensions` は `swr` が React 19 の型を拾うのを防ぐ設定なので消さない。
 5. **秘密情報の管理**:
    - `.env`、DB 接続文字列のパスワード、Supabase の秘密情報、発行した招待コードの実値は、コミット・GitHub Issue・議事録に一切記載しないこと。

@@ -1,34 +1,17 @@
-from collections.abc import Iterator
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import Connection, Engine, text
+from sqlalchemy import Connection, text
 
-from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, error_description
-from app.auth import get_authenticated_user_id
-from app.db import get_db_engine
+from app.access import Database, OrganizationId, UserId
+from app.api_errors import MEMBER_ERRORS, ApiError, error_description
 
-router = APIRouter(
-    prefix="/api/v1/posts",
-    tags=["posts"],
-    responses={
-        **AUTH_ERRORS,
-        **VALIDATION_ERRORS,
-        403: error_description("Organization membership required", "NOT_MEMBER", "団体に参加してください。"),
-    },
-)
+router = APIRouter(prefix="/api/v1/posts", tags=["posts"], responses=MEMBER_ERRORS)
 NOT_FOUND = {404: error_description("Post not found", "NOT_FOUND", "投稿が見つかりません。")}
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-
-
-class PostError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
-        self.status = status
-        self.code = code
-        self.message = message
 
 
 class PostInput(BaseModel):
@@ -68,27 +51,6 @@ class RelatedPost(BaseModel):
     reason: RelatedReason
 
 
-def get_connection(engine: Annotated[Engine, Depends(get_db_engine)]) -> Iterator[Connection]:
-    with engine.begin() as connection:
-        yield connection
-
-
-Database = Annotated[Connection, Depends(get_connection, scope="function")]
-UserId = Annotated[UUID, Depends(get_authenticated_user_id)]
-
-
-def get_organization_id(user_id: UserId, connection: Database) -> UUID:
-    organization_id = connection.execute(
-        text("SELECT organization_id FROM memberships WHERE user_id = :id AND status = 'active' FOR SHARE"),
-        {"id": user_id},
-    ).scalar_one_or_none()
-    if organization_id is None:
-        raise PostError(403, "NOT_MEMBER", "団体に参加してください。")
-    return organization_id
-
-
-OrganizationId = Annotated[UUID, Depends(get_organization_id)]
-
 POST_COLUMNS = """
     SELECT p.id, p.body, p.created_at AS "createdAt", p.reply_to_id AS "replyToId",
            p.root_post_id AS "rootPostId",
@@ -106,7 +68,7 @@ def find_post(connection: Connection, organization_id: UUID, post_id: UUID) -> P
         text(POST_SELECT + " AND p.id = :id"), {"org": organization_id, "id": post_id}
     ).mappings().one_or_none()
     if row is None:
-        raise PostError(404, "NOT_FOUND", "投稿が見つかりません。")
+        raise ApiError(404, "NOT_FOUND", "投稿が見つかりません。")
     return Post.model_validate(row)
 
 
@@ -135,7 +97,7 @@ def read_page(
     connection: Connection, organization_id: UUID, root_id: UUID | None, cursor: UUID | None, limit: int
 ) -> PostPage:
     if root_id is not None and find_post(connection, organization_id, root_id).rootPostId is not None:
-        raise PostError(404, "NOT_FOUND", "元投稿が見つかりません。")
+        raise ApiError(404, "NOT_FOUND", "元投稿が見つかりません。")
 
     scope = "p.root_post_id IS NULL" if root_id is None else "p.root_post_id = :root"
     order, comparator = ("DESC", "<") if root_id is None else ("ASC", ">")
@@ -144,7 +106,7 @@ def read_page(
     if cursor is not None:
         anchor = find_post(connection, organization_id, cursor)
         if anchor.rootPostId != root_id:
-            raise PostError(400, "VALIDATION_ERROR", "カーソルが無効です。")
+            raise ApiError(400, "VALIDATION_ERROR", "カーソルが無効です。")
         params.update({"cursor_time": anchor.createdAt, "cursor_id": anchor.id})
         cursor_clause = f"AND (p.created_at, p.id) {comparator} (:cursor_time, :cursor_id)"
     rows = connection.execute(

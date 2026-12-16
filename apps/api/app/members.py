@@ -8,8 +8,8 @@ from sqlalchemy import text
 
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import MEMBER_ERRORS, ApiError, error_description
-from app.me import ProfileTag, reject_nul
-from app.tags import normalize_tag
+from app.me import ProfileTag
+from app.tags import check_storable, normalize_tag
 
 router = APIRouter(prefix="/api/v1", tags=["members"], responses=MEMBER_ERRORS)
 NOT_FOUND = {404: error_description("Member not found", "NOT_FOUND", "メンバーが見つかりません。")}
@@ -58,7 +58,7 @@ PUBLIC_TAG_MATCHES = """
 """
 
 SearchText = Annotated[
-    str, StringConstraints(strip_whitespace=True, max_length=50), AfterValidator(reject_nul), Query()
+    str, StringConstraints(strip_whitespace=True, max_length=50), AfterValidator(check_storable), Query()
 ]
 
 

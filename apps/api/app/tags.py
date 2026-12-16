@@ -1,7 +1,15 @@
-"""Tag normalization shared by posts, profiles and activities."""
+"""Text checks and tag normalization shared by posts, profiles and activities."""
 
 from collections.abc import Iterable
 from unicodedata import normalize
+
+
+def check_storable(value: str) -> str:
+    """Reject text PostgreSQL cannot store: NUL characters and lone surrogates."""
+    value.encode()  # UnicodeEncodeError is a ValueError.
+    if "\x00" in value:
+        raise ValueError("NUL characters cannot be stored")
+    return value
 
 
 def normalize_tag(value: str) -> str:

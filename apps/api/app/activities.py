@@ -8,21 +8,13 @@ from sqlalchemy import Connection, RowMapping, text
 
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import MEMBER_ERRORS, ApiError, error_description
-from app.tags import unique_tags
+from app.tags import check_storable, unique_tags
 
 router = APIRouter(prefix="/api/v1/activities", tags=["activities"], responses=MEMBER_ERRORS)
 NOT_FOUND = {404: error_description("Activity not found", "NOT_FOUND", "活動が見つかりません。")}
 
 ActivityStatus = Literal["open", "in_progress", "completed", "cancelled"]
 TRANSITIONS = {"open": {"in_progress", "cancelled"}, "in_progress": {"completed", "cancelled"}}
-
-
-def validate_storable(value: str) -> str:
-    """Reject text PostgreSQL cannot store: NUL characters and lone surrogates."""
-    value.encode()  # UnicodeEncodeError is a ValueError.
-    if "\x00" in value:
-        raise ValueError("NUL characters cannot be stored")
-    return value
 
 
 def validate_tags(values: list[str]) -> list[str]:
@@ -32,7 +24,7 @@ def validate_tags(values: list[str]) -> list[str]:
     return tags
 
 
-STORABLE = AfterValidator(validate_storable)
+STORABLE = AfterValidator(check_storable)
 
 
 class ActivityInput(BaseModel):

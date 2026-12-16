@@ -11,7 +11,7 @@ from app.api_errors import AUTH_ERRORS, MEMBER_ERRORS, VALIDATION_ERRORS, error_
 from app.auth import get_authenticated_user_id
 from app.db import get_db_engine
 from app.invitations import hash_invite_code
-from app.tags import normalize_tag, unique_tags
+from app.tags import check_storable, normalize_tag, unique_tags
 
 router = APIRouter(prefix="/api/v1", responses=AUTH_ERRORS)
 
@@ -98,14 +98,8 @@ class JoinOrganizationRequest(BaseModel):
     inviteCode: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
-def reject_nul(value: str) -> str:
-    if "\0" in value:
-        raise ValueError("PostgreSQL text cannot contain NUL")
-    return value
-
-
 def validate_tag_name(value: str) -> str:
-    name = normalize_tag(reject_nul(value))
+    name = normalize_tag(check_storable(value))
     if not 1 <= len(name) <= 20:
         raise ValueError("tag name must have 1 to 20 characters")
     return name
@@ -130,10 +124,10 @@ class ProfileUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid", json_schema_extra={"minProperties": 1})
     displayName: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30), AfterValidator(reject_nul)
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30), AfterValidator(check_storable)
     ] = Field(default_factory=lambda: None)
     bio: Annotated[
-        str, StringConstraints(strip_whitespace=True, max_length=500), AfterValidator(reject_nul)
+        str, StringConstraints(strip_whitespace=True, max_length=500), AfterValidator(check_storable)
     ] = Field(default_factory=lambda: None)
     tags: Annotated[list[TagInput], AfterValidator(limit_tags)] = Field(
         default_factory=lambda: None, description="指定時は全置換。同じ種類の重複をまとめて最大30件"

@@ -20,6 +20,7 @@
   "devDependencies": {
     "@mantine/core": "^8.3.4",
     "@mantine/hooks": "^8.3.4",
+    "@microsoft/api-extractor": "7.38.2",
     "@storybook/addon-essentials": "8.6.19",
     "@storybook/addon-interactions": "8.6.19",
     "@storybook/addon-links": "8.6.19",
@@ -33,6 +34,7 @@
     "@types/node": "^22.19.1",
     "@vitejs/plugin-react": "^5.1.2",
     "@vitest/coverage-v8": "^4.0.15",
+    "esbuild": "0.28.2",
     "jsdom": "^27.2.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.2",

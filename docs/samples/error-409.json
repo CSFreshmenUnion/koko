@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "ALREADY_JOINED",
+    "message": "団体への参加記録があります。"
+  }
+}

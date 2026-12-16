@@ -64,3 +64,12 @@ def test_unjoined_user_cannot_access_organization_api(world):
     world.organization()
     client = world.sign_in(world.user())
     assert client.get("/api/v1/posts").status_code == 403
+
+
+def test_unstorable_invite_code_is_rejected(world):
+    client = world.sign_in(world.user())
+    response = client.post(
+        "/api/v1/organizations/join",
+        content=b'{"inviteCode": "\\ud800"}', headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 400

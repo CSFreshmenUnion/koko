@@ -8,19 +8,12 @@ from sqlalchemy import Connection, text
 
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import MEMBER_ERRORS, ApiError, error_description
-from app.tags import normalize_tag, unique_tags
+from app.tags import check_storable, normalize_tag, unique_tags
 
 router = APIRouter(prefix="/api/v1/posts", tags=["posts"], responses=MEMBER_ERRORS)
 NOT_FOUND = {404: error_description("Post not found", "NOT_FOUND", "投稿が見つかりません。")}
 MAX_TAGS = 3
 MAX_TAG_LENGTH = 30
-
-
-def check_storable(value: str) -> str:
-    """Reject NUL, which PostgreSQL text cannot store."""
-    if "\x00" in value:
-        raise ValueError("NUL characters are not allowed")
-    return value
 
 
 def check_tag(value: str) -> str:

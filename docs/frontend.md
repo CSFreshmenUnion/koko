@@ -7,7 +7,7 @@
 | 画面 | 状況 | API・動作 |
 | --- | --- | --- |
 | ログイン | 実装済み。実アカウントでの疎通確認待ち | `/login` で Supabase Auth の Google ログインを開始し、復帰後に `GET /api/v1/me` で所属を確認する |
-| 団体参加 | 実装済み。検証環境での招待コード登録待ち | 未所属の場合は同じ画面で入力し、`POST /api/v1/organizations/join` を送信する |
+| 団体参加・初期プロフィール | 実装済み。検証環境での招待コード登録待ち | `/onboarding` で招待コードと表示名を順に登録する。`POST /api/v1/organizations/join` と `PATCH /api/v1/me` を使用する |
 | 共有フィールド・新規投稿 | 実APIへの接続が必要 | `GET /api/v1/posts` と `POST /api/v1/posts` |
 | 投稿詳細・返信 | 実APIへの接続が必要 | 投稿詳細、会話の返信一覧、返信の作成 |
 | 関連候補 | 実APIへの接続が必要 | `GET /api/v1/posts/{id}/related` の `reason.commonTags` を表示し、対象の投稿・返信へ移動する |

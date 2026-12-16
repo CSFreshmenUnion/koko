@@ -14,6 +14,7 @@ vi.mock('./supabase', () => ({ supabase: { auth } }));
 afterEach(() => {
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
 });
 
 it('starts Google OAuth with the app login URL as the return destination', async () => {
@@ -36,12 +37,19 @@ it('checks membership and submits the invite with the Supabase access token', as
     return { data: { subscription: { unsubscribe: vi.fn() } } };
   });
   const request = vi.fn()
-    .mockResolvedValueOnce(Response.json({ displayName: 'テスト', organization: null }))
-    .mockResolvedValueOnce(Response.json({ displayName: 'テスト', organization: { id: 'test', name: 'LoGeek' } }));
+    .mockResolvedValueOnce(Response.json({ displayName: 'メンバー', organization: null, profileCompleted: false }))
+    .mockResolvedValueOnce(Response.json({
+      displayName: 'メンバー', organization: { id: 'test', name: 'LoGeek' }, profileCompleted: false,
+    }))
+    .mockResolvedValueOnce(Response.json({
+      displayName: 'テスト', organization: { id: 'test', name: 'LoGeek' }, profileCompleted: true,
+    }));
   vi.stubGlobal('fetch', request);
   render(<LoginPage />);
   await userEvent.type(await screen.findByLabelText('招待コード'), ' test-code ');
   await userEvent.click(screen.getByRole('button', { name: '団体に参加' }));
+  await userEvent.type(await screen.findByLabelText('表示名'), 'テスト');
+  await userEvent.click(screen.getByRole('button', { name: 'プロフィールを保存' }));
   expect(await screen.findByText('テストさんはLoGeekに参加しています。')).toBeInTheDocument();
   expect(request).toHaveBeenCalledWith('/api/v1/me', expect.objectContaining({
     headers: { Authorization: 'Bearer test-access-token' },
@@ -49,5 +57,9 @@ it('checks membership and submits the invite with the Supabase access token', as
   expect(request).toHaveBeenCalledWith('/api/v1/organizations/join', expect.objectContaining({
     method: 'POST',
     body: JSON.stringify({ inviteCode: 'test-code' }),
+  }));
+  expect(request).toHaveBeenCalledWith('/api/v1/me', expect.objectContaining({
+    method: 'PATCH',
+    body: JSON.stringify({ displayName: 'テスト' }),
   }));
 });

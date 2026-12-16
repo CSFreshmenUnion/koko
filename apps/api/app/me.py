@@ -83,6 +83,40 @@ class JoinOrganizationRequest(BaseModel):
     inviteCode: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
+class InitialProfileRequest(BaseModel):
+    displayName: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+
+
+@router.patch(
+    "/me",
+    response_model=Me,
+    responses={
+        **VALIDATION_ERRORS,
+        403: error_description("Organization membership required", "NOT_MEMBER", "団体に参加してください。"),
+    },
+)
+def complete_profile(
+    payload: InitialProfileRequest,
+    user_id: Annotated[UUID, Depends(get_authenticated_user_id)],
+    engine: Annotated[Engine, Depends(get_db_engine)],
+) -> Me | JSONResponse:
+    with engine.begin() as connection:
+        membership = connection.execute(
+            text("SELECT organization_id FROM memberships WHERE user_id = :id AND status = 'active' FOR SHARE"),
+            {"id": user_id},
+        ).scalar_one_or_none()
+        if membership is None:
+            return JSONResponse(
+                status_code=403,
+                content={"error": {"code": "NOT_MEMBER", "message": "団体に参加してください。"}},
+            )
+        connection.execute(
+            text("UPDATE users SET display_name = :name, profile_completed = true WHERE id = :id"),
+            {"id": user_id, "name": payload.displayName},
+        )
+        return read_me(connection, user_id)
+
+
 def record_invite_attempt(connection: Connection, user_id: UUID) -> int | None:
     """Return seconds until retry when the current minute's limit is reached."""
     return connection.execute(

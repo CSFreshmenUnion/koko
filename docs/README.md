@@ -8,6 +8,7 @@
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |
 | [backend.md](backend.md) | バックエンド設計 |
+| [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
 | [frontend.md](frontend.md) | 画面・フロントエンド設計 |
 | [features/](features/) | 機能ごとの仕様と受入条件 |
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |
@@ -22,6 +23,7 @@
 | [decisions/decided.md](decisions/decided.md) | 決定事項 |
 | [decisions/open-questions.md](decisions/open-questions.md) | 未決事項と推奨案 |
 | [tasks.md](tasks.md) | タスクと日程 |
+| [issues-summary.md](issues-summary.md) | GitHub Issue 要約書（BE/FE 進捗・残作業・優先度一覧） |
 
 ## 文書の優先順位
 

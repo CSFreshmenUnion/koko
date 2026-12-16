@@ -135,7 +135,7 @@ type Notification = { id: string; type: 'invitation' | 'connection_request' | 'c
 | `PATCH /me` | `{ displayName }`。前後の空白を除き1〜30文字を保存し、`profileCompleted` を true にする | 200 `Me` | 400, 401, 403, 503 |
 | `POST /organizations/join` | `{ inviteCode }` | 200 `Me` | 404, 409, 429 |
 
-`POST /organizations/join` はSupabase AuthのBearerトークンで認証する。コードの前後の空白を除去し、大文字小文字を区別せず、正規化した文字列のSHA-256を照合する。空欄は400、無効なコードは404、所属記録がある場合は409。認証済みの利用者ごとに、入力検証を通った試行を毎分10回まで受け付け、超過時は429と `Retry-After` を返す。招待コードの発行・登録方法は別途確定する。
+`POST /organizations/join` はSupabase AuthのBearerトークンで認証する。コードの前後の空白を除去し、大文字小文字を区別せず、正規化した文字列のSHA-256を照合する。空欄は400、無効なコードは404、所属記録がある場合は409。認証済みの利用者ごとに、入力検証を通った試行を毎分10回まで受け付け、超過時は429と `Retry-After` を返す。コードの登録と再発行は [サーバー側のコマンド](seed-data.md) を使う。
 | `GET /tags` | ― | 200 `string[]` | |
 | `GET /members` | `?q=&tag=` | 200 `MemberSummary[]` | |
 | `GET /members/:id` | ― | 200 `Member` | 404 |

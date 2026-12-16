@@ -6,7 +6,7 @@
 
 - ベースパス `/api/v1`。`GET /api/health` と `GET /api` は実装済み
 - JSON、キーは camelCase。IDは UUID 文字列。日時は ISO 8601 UTC
-- 実装済みの `GET /me` は Supabase Auth の `Authorization: Bearer <access_token>` で認証する。初回アクセスで利用者を作成し、未所属なら `organization: null` を返す。プロフィールの初期表示名は「メンバー」、タグはプロフィール機能を実装するまで空配列。未認証は401、認証サービスの障害は503。
+- 実装済みの `GET /me` は Supabase Auth の `Authorization: Bearer <access_token>` で認証する。初回アクセスで利用者を作成し、未所属なら `organization: null` を返す。プロフィールの初期表示名は「メンバー」。未認証は401、認証サービスの障害は503。
 - 下記の未実装エンドポイントにあるセッションCookie方式の記述は、既存案として残している。
 - 所属前に使えるのは `/auth/*`, `GET /me`, `POST /organizations/join`
 - 一覧はページネーションなし（100人規模）。共有フィールドの投稿と返信はカーソル方式
@@ -144,16 +144,17 @@ FastAPI 標準の 422 は使わず、400 `VALIDATION_ERROR` に変換する。
 ```ts
 type TagKind = 'hobby' | 'interest' | 'skill' | 'learning';
 type Tag = { name: string; kind: TagKind; visibility: 'org' | 'private' };
+type UserSummary = { id: string; displayName: string; avatarUrl: string | null };
 type MemberSummary = { id: string; displayName: string; avatarUrl: string | null; tags: Tag[] };
 type Connection = { id: string; requesterId: string; recipientId: string; status: 'pending' | 'accepted' | 'rejected'; other: MemberSummary };
-type Member = MemberSummary & { bio: string; connection: Connection | null };
-type Me = { id: string; displayName: string; avatarUrl: string | null; bio: string; tags: Tag[];
+type Member = MemberSummary & { bio: string }; // connection は F03 の実装時に追加
+type Me = { id: string; displayName: string; avatarUrl: string | null; bio: string; tags: Tag[]; visibility: 'org' | 'private';
   organization: { id: string; name: string } | null; profileCompleted: boolean };
 type ActivityStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
-type Activity = { id: string; creator: MemberSummary; title: string; description: string; capacity: number;
+type Activity = { id: string; creator: UserSummary; title: string; description: string; capacity: number;
   durationMinutes: number; tags: string[]; status: ActivityStatus; startedAt: string | null;
-  members: { user: MemberSummary; status: 'invited' | 'joined' | 'declined' }[] };
-type Post = { id: string; author: MemberSummary; kind: 'result' | 'question' | 'impression'; content: string; createdAt: string };
+  members: { user: UserSummary; status: 'invited' | 'joined' | 'declined' }[] };
+type ActivityPost = { id: string; author: UserSummary; kind: 'result' | 'question' | 'impression'; content: string; createdAt: string };
 type Graph = { nodes: { id: string; displayName: string; avatarUrl: string | null }[];
   edges: { source: string; target: string; type: 'confirmed' }[] };
 type Suggestion = { title: string; description: string; reason: string; durationMinutes: number; capacity: number };
@@ -168,12 +169,14 @@ type Notification = { id: string; type: 'invitation' | 'connection_request' | 'c
 
 ## エンドポイント
 
+実装済み: `/me`、`/organizations/join`、`/tags`、`/members`、`/recommendations/members`、`/activities`（成果投稿を含む）と、上記の共有フィールド。いずれも Bearer トークンで認証し、`GET /me` と `POST /organizations/join` 以外は団体所属が必要（未所属は403 `NOT_MEMBER`）。`/auth/*`、`/graph`、`/connections`、`/recommendations/activities`、`/games`、`/notifications` は未実装の草案。
+
 | API | 入力 | 成功 | 主なエラー |
 | --- | --- | --- | --- |
 | `POST /auth/google` | `{ credential }` | 200 `Me` + Cookie | 401, 429 |
 | `POST /auth/logout` | ― | 204 | |
 | `GET /me` | ― | 200 `Me` | 401 |
-| `PATCH /me` | `{ displayName }`。前後の空白を除き1〜30文字を保存し、`profileCompleted` を true にする | 200 `Me` | 400, 401, 403, 503 |
+| `PATCH /me` | `{ displayName?, bio?, tags?: { name, kind, visibility? }[], visibility? }`。1項目以上。`tags` は全置換で最大30件 | 200 `Me` | 400, 403 |
 | `POST /organizations/join` | `{ inviteCode }` | 200 `Me` | 404, 409, 429 |
 
 `POST /organizations/join` はSupabase AuthのBearerトークンで認証する。コードの前後の空白を除去し、大文字小文字を区別せず、正規化した文字列のSHA-256を照合する。空欄は400、無効なコードは404、所属記録がある場合は409。認証済みの利用者ごとに、入力検証を通った試行を毎分10回まで受け付け、超過時は429と `Retry-After` を返す。コードの登録と再発行は [サーバー側のコマンド](seed-data.md) を使う。
@@ -186,13 +189,13 @@ type Notification = { id: string; type: 'invitation' | 'connection_request' | 'c
 | `POST /connections` | `{ recipientId }` | 201 `Connection` | 400, 404, 409 |
 | `PATCH /connections/:id` | `{ action: 'accept'\|'reject'\|'remove' }` | 200 `Connection`、remove は 204 | 403, 409 |
 | `GET /activities` | `?status=` | 200 `Activity[]`（ゲーム用を含まない） | |
-| `POST /activities` | `{ title, description, capacity, durationMinutes, tags }` | 201 `Activity` | 400 |
+| `POST /activities` | `{ title, description, capacity, durationMinutes, tags? }`。50字、1000字、2〜100人、5〜15分、タグ3件（各20字）まで | 201 `Activity` | 400 |
 | `GET /activities/:id` | ― | 200 `Activity` | 404 |
-| `PATCH /activities/:id` | `{ status }` | 200 `Activity` | 403, 409 |
-| `POST /activities/:id/invitations` | `{ userIds }` | 200 `Activity` | 403, 409 |
-| `PUT /activities/:id/participation` | `{ joined }` | 200 `Activity` | 409 |
-| `GET /activities/:id/posts` | ― | 200 `Post[]`（古い順） | 403 |
-| `POST /activities/:id/posts` | `{ kind, content }` | 201 `Post` | 403, 409 |
+| `PATCH /activities/:id` | `{ status }` | 200 `Activity` | 403 `FORBIDDEN`, 404, 409 `INVALID_STATE` |
+| `POST /activities/:id/invitations` | `{ userIds }`（1〜100件） | 200 `Activity` | 403 `FORBIDDEN`, 404, 409 `INVALID_STATE` |
+| `PUT /activities/:id/participation` | `{ joined }` | 200 `Activity` | 404, 409 `ACTIVITY_FULL` / `INVALID_STATE` |
+| `GET /activities/:id/posts` | ― | 200 `ActivityPost[]`（古い順） | 403 `NOT_PARTICIPANT`, 404 |
+| `POST /activities/:id/posts` | `{ kind, content }`（2000字まで） | 201 `ActivityPost` | 403 `NOT_PARTICIPANT`, 404, 409 `INVALID_STATE` |
 | `POST /recommendations/activities` | `{ userIds }`（1〜5人） | 200 `{ source: 'ai'\|'rule', suggestions: Suggestion[] }` | 400, 429 |
 | `GET /games` | ― | 200 `Game[]` | |
 | `POST /games` | `{ type, prompt, capacity }` | 201 `Game` | 400 |

@@ -2,6 +2,10 @@
 
 状態: 草案。PostgreSQL。Alembic のマイグレーションはこの定義に合わせる（SQL は未実行・未検証）。
 
+実装済みの `0002_user_memberships` では、`users.id` に Supabase Auth のユーザーUUIDを使い、`google_sub` と `sessions` は作成しない。`organizations` と `memberships` は以下の定義に沿う。
+
+`0004_feed_posts` は共有フィールドの投稿と返信を `feed_posts` に保存する。返信先と元投稿は団体IDを含む外部キーで制約する。`feed_post_tags` は投稿IDとタグ文字列の組を一意にする。
+
 ```sql
 create table users (
   id uuid primary key default gen_random_uuid(),

@@ -23,3 +23,18 @@ test('preview keeps bubbles during search and reset', async ({ page }) => {
   await expect(page.getByRole('button', { name: /夜の地図/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test('preview navigation, sidebar and local posting stay in preview', async ({ page }) => {
+  await page.goto('/preview/home');
+  await page.getByRole('button', { name: 'サイドバーを隠す' }).click();
+  await expect(page.locator('aside')).toBeHidden();
+  await page.getByText('サイドバーを表示').click();
+  await page.getByText('投稿作成', { exact: false }).click();
+  await page.getByText('ホームに戻る').click();
+  await expect(page).toHaveURL(/preview\/home$/);
+  await page.getByText('＋ 投稿する').click();
+  await page.getByLabel('本文').fill('プレビュー投稿の確認');
+  await page.getByRole('button', { name: '投稿する', exact: true }).click();
+  await expect(page.getByText('プレビュー投稿の確認')).toBeVisible();
+  await expect(page).toHaveURL(/preview\/home$/);
+});

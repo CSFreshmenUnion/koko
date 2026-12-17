@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
+import { createFeed } from './pages/feed';
 import HomePage from './pages/HomePage';
 
 vi.mock('./supabase', () => ({ supabase: null }));
@@ -22,7 +23,7 @@ function mount() {
   const request = vi.fn();
   vi.stubGlobal('fetch', request);
   request.mockResolvedValueOnce(Response.json({ items: [post], nextCursor: 'next' }));
-  render(<HomePage token="test" member="test" logout={vi.fn()} />);
+  render(<HomePage feed={createFeed((path, options) => fetch(path, { ...options, headers: { Authorization: 'Bearer test' } }))} member="test" logout={vi.fn()} />);
   return request;
 }
 

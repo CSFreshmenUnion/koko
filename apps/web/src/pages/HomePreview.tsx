@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import Layout from '../components/Layout';
-import { Timeline } from './HomePage';
+import HomePage from './HomePage';
 import type { Feed, Post } from './feed';
 
 
@@ -20,6 +19,13 @@ function mockFeed(): Feed {
     likeCount: 8 - i, likedByMe: false, replyCount: i,
   }));
   return {
+    async create(draft) {
+      const post = { ...draft, id: crypto.randomUUID(), title: draft.title ?? null,
+        author: { displayName: 'プレビュー' }, createdAt: new Date().toISOString(),
+        likeCount: 0, likedByMe: false, replyCount: 0 };
+      posts.unshift(post);
+      return post;
+    },
     async list(params) {
       const q = params.get('q')?.toLowerCase() ?? '';
       const tag = params.get('tag')?.normalize('NFKC').toLowerCase();
@@ -36,5 +42,5 @@ function mockFeed(): Feed {
 
 export default function HomePreview() {
   const [feed] = useState(mockFeed);
-  return <Layout member="架空データ · プレビュー"><Timeline feed={feed} /></Layout>;
+  return <HomePage member="架空データ · プレビュー" feed={feed} />;
 }

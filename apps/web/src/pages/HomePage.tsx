@@ -1,23 +1,40 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Layout from '../components/Layout';
-import { createFeed, elapsed, type Feed, type Post } from './feed';
+import { elapsed, type Feed, type Post } from './feed';
 
+import PostForm from './PostForm';
 import './bubbles.css';
 
-type Props = { token: string; member: string; logout: () => void; busy?: boolean; failure?: string };
+type Props = { feed: Feed; member: string; logout?: () => void; busy?: boolean; failure?: string };
 
-export default function HomePage({ token, failure, ...sidebar }: Props) {
-  const feed = useMemo(() => createFeed(token), [token]);
-  return <Layout {...sidebar}>
+export default function HomePage({ feed, failure, ...sidebar }: Props) {
+  const preview = import.meta.env.DEV && !sidebar.logout;
+  const home = preview ? '/preview/home' : '/';
+  const compose = preview ? '/preview/home?new' : '/posts/new';
+  const isNew = () => location.pathname + location.search === compose;
+  const [writing, setWriting] = useState(isNew);
+  const [created, setCreated] = useState<Post | null>(null);
+  useEffect(() => {
+    const sync = () => setWriting(isNew());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, [compose]);
+
+  function navigate(path: string, replace = false) {
+    if (replace) history.replaceState(null, '', path);
+    else history.pushState(null, '', path);
+    setWriting(path === compose);
+  }
+
+  return <Layout {...sidebar} writing={writing} home={home} compose={compose} navigate={navigate}>
     {failure && <p role="alert">{failure}</p>}
-    {location.pathname.startsWith('/posts/') ?
-      <section><h1>{location.pathname === '/posts/new' ? '新規投稿' : '投稿詳細'}</h1>
-        <p>この画面は準備中です。</p><a href="/">ホームへ戻る</a></section>
-      : <Timeline feed={feed} />}
+    {writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
+      done={post => { setCreated(post); navigate(home, true); }} />
+      : <Timeline feed={feed} created={created} compose={() => navigate(compose)} />}
   </Layout>;
 }
 
-export function Timeline({ feed }: { feed: Feed }) {
+function Timeline({ feed, created, compose }: { feed: Feed; created: Post | null; compose: () => void }) {
   const [paused, setPaused] = useState(false);
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('');
@@ -33,7 +50,7 @@ export function Timeline({ feed }: { feed: Feed }) {
     <header>
       <h1>ホーム</h1>
       <button onClick={() => setPaused(!paused)}>{paused ? '動きを再開' : '動きを止める'}</button>
-      <a href="/posts/new">＋ 投稿する</a>
+      <button className="compose" onClick={compose}>＋ 投稿する</button>
     </header>
     <form role="search" onSubmit={e => { e.preventDefault(); search(tag); }}>
       <input type="search" aria-label="キーワード" placeholder="投稿を検索" maxLength={50}
@@ -45,15 +62,15 @@ export function Timeline({ feed }: { feed: Feed }) {
     <div className="feed-label">{query ? '検索結果' : 'すべて'}
       {query && <button onClick={() => { setQ(''); setTag(''); setQuery(''); }}>検索を解除</button>}
     </div>
-    <Results key={query} query={query} feed={feed} paused={paused} search={search} />
+    <Results created={query ? null : created} key={query} query={query} feed={feed} paused={paused} search={search} />
   </>;
 }
 
-function Results({ query, feed, paused, search }: {
-  query: string; feed: Feed; paused: boolean; search: (tag: string) => void;
+function Results({ created, query, feed, paused, search }: {
+  created: Post | null; query: string; feed: Feed; paused: boolean; search: (tag: string) => void;
 }) {
   const [selected, select] = useState('');
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<Post[]>(created ? [created] : []);
   const [next, setNext] = useState<string | null>(null);
   const [page, setPage] = useState({ cursor: '' });
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
@@ -64,12 +81,15 @@ function Results({ query, feed, paused, search }: {
     setStatus('loading');
     feed.list(params, controller.signal).then(result => {
       if (controller.signal.aborted) return;
-      setPosts(old => page.cursor ? [...old, ...result.items] : result.items);
+      setPosts(old => {
+        const keep = page.cursor ? old : old.filter(p => p.id === created?.id && !result.items.some(item => item.id === p.id));
+        return [...keep, ...result.items.filter(item => !keep.some(p => p.id === item.id))];
+      });
       setNext(result.nextCursor);
       setStatus('ready');
     }).catch(() => { if (!controller.signal.aborted) setStatus('error'); });
     return () => controller.abort();
-  }, [feed, query, page]);
+  }, [feed, query, page, created]);
 
   function detail(post: Post) {
     return <article key={post.id}>
@@ -87,6 +107,7 @@ function Results({ query, feed, paused, search }: {
   }
   const current = posts.find(p => p.id === selected);
   const grouped = [...posts].sort((a, b) =>
+    Number(b.id === created?.id) - Number(a.id === created?.id) ||
     (a.tags[0] ?? '').localeCompare(b.tags[0] ?? '', 'ja', { sensitivity: 'base' }));
   return <>
     <div className="bubbles" data-paused={paused}>

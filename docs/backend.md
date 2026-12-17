@@ -1,5 +1,9 @@
 # バックエンド仕様書
 
+## 追加作業（2026-12-18）
+
+[F12](features/F12-account-social-management.md) のBE1（プロフィール別投稿・いいね一覧）、BE2（フォロー）、BE3（投稿編集/削除）を追加計画に含める。プロフィール取得/編集・返信・いいね追加解除の既存APIは再利用する。未決の一覧意味・公開範囲・フォロー方式・削除時の会話保持を確定し、OpenAPI/DB/受入テストを同期してから該当部分を実装する。FE/BEのIssue番号は [要約書](issues-summary.md) を参照。
+
 状態: 草案。技術の決定は [decisions/decided.md](decisions/decided.md)。
 
 ## 技術構成

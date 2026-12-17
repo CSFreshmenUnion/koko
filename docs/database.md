@@ -1,5 +1,9 @@
 # DB仕様書
 
+## 追加機能の設計待ち（2026-12-18）
+
+[F12](features/F12-account-social-management.md) の一覧・フォロー・投稿管理は追加計画で未実装。いいね一覧は既存 `feed_post_likes` の再利用と索引を検討する。フォローは方式・公開範囲決定後に団体分離/一意性/自己操作禁止/RLSを満たす設計を行う。投稿削除は既存FKのCASCADEをそのまま仕様とせず、返信・いいね・タグ・関連候補の保持方針を決めてから変更する。この段階で新規テーブルやマイグレーション番号は確定しない。
+
 状態: PostgreSQL。実テーブルは `apps/api/migrations/versions/` のマイグレーションを正とする。下のSQLは初期の設計案で、実テーブルとの差は次の節にまとめる。
 
 実装済みの `0002_user_memberships` では、`users.id` に Supabase Auth のユーザーUUIDを使い、`google_sub` と `sessions` は作成しない。`organizations` と `memberships` は以下の定義に沿う。

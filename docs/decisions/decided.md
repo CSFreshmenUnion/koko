@@ -4,6 +4,10 @@
 
 担当者が仮に決めた値はここに含めず、[未決事項](open-questions.md) の「担当者の暫定採用」に置く。
 
+## ユーザーの追加希望・管理方針（2026-12-18）
+
+アカウント周りの画面、返信、いいね一覧、フォロー、ログイン画面整備、投稿後の編集・削除を追加計画へ反映する指示を受けた。既存の理由付き関連表示も継続する。IssueをFE/BE別に更新/追加し、文書更新ブランチで文書のみmainへマージする。これは個別仕様や全機能の締切内必須化のチーム合意ではない。詳細は [F12](../features/F12-account-social-management.md)、未決条件は [open-questions.md](open-questions.md) を参照する。
+
 | # | 決定 | 影響 |
 | --- | --- | --- |
 | D1 | API は FastAPI（Python） | Hono・Hono RPC・Drizzle は使わない。OpenAPI を契約にする。`apps/api` は作り直し済み（土台のみ） |

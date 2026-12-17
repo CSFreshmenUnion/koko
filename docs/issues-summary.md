@@ -1,4 +1,21 @@
-# GitHub Issue 要約書（2026-12-17更新）
+# GitHub Issue 要約書（2026-12-18更新）
+
+## アカウント・交流・投稿管理の追加計画
+
+ユーザー承認済みの新規6件と既存7件への追記を反映した。詳細な作業・受入条件・仕様確定待ちは [F12](features/F12-account-social-management.md)。個人への割当・Issueのクローズはしていない。
+
+| 領域 | Issue | 対象 |
+| --- | --- | --- |
+| BE | [#43](https://github.com/CSFreshmenUnion/koko/issues/43) | プロフィール別投稿・いいね一覧API |
+| FE | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) | アカウント画面・いいね一覧 |
+| BE | [#45](https://github.com/CSFreshmenUnion/koko/issues/45) | フォローAPI・DB |
+| FE | [#46](https://github.com/CSFreshmenUnion/koko/issues/46) | フォロー操作・一覧 |
+| BE | [#47](https://github.com/CSFreshmenUnion/koko/issues/47) | 投稿編集・削除API |
+| FE | [#48](https://github.com/CSFreshmenUnion/koko/issues/48) | 投稿編集・削除画面 |
+
+既存 #7はログイン画面/実認証、#18は画面構成、#19はAPI/DB契約、#30は返信、#31は関連表示、#32は統合確認、#38は共通導線を拡張した。いいね一覧の意味/公開範囲、フォロー方式、返信付き投稿の削除方式は仕様確定待ち。追加機能全ての締切内必須化は未決。
+
+PR #41最新 `c25877d` は未マージ。認証状態保持/401復帰、新規投稿フォーム、サイドバー開閉、プレビュー導線は単体10件/E2E3件/型チェック/全体ビルドで確認済み。実Supabase/DB確認、返信一覧/送信と関連表示は残る。以下は12/17時点の履歴で、`a197f4d` への指摘を修正後も未対応と扱わない。
 
 ## 現在の優先作業
 

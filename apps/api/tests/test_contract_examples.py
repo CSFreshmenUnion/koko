@@ -9,7 +9,8 @@ from pydantic import TypeAdapter
 from app.api_errors import ErrorResponse
 from app.main import app
 from app.me import Me
-from app.posts import Post, PostInput, PostPage, RelatedPost
+from app.posts import Post, PostInput, PostPage, PostPatch, RelatedPost
+from app.social import FollowState, MemberPage
 
 SAMPLES = Path(__file__).parents[3] / "docs" / "samples"
 MODELS = {
@@ -20,6 +21,10 @@ MODELS = {
     "posts-page": PostPage,
     "replies-page": PostPage,
     "related": list[RelatedPost],
+    "post-deleted": Post,
+    "post-edit-request": PostPatch,
+    "follow-state": FollowState,
+    "member-page": MemberPage,
 }
 ERRORS = {
     "error-400": ("/api/v1/posts", "post"),

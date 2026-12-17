@@ -33,6 +33,8 @@ APIは表示名・自己紹介・タグ・公開範囲の編集と、他メン�
 - 公開範囲を `private` にした利用者は、検索・おすすめ・プロフィール取得で本人以外に出さない。
 
 ## API・データモデル
+
+2026-12-18: `GET /members/{id}/posts?kind=posts|replies` を追加。既定は元投稿、同団体の公開プロフィールのみ（本人は自身の非公開プロフィールも可）、未削除投稿を新しい順でカーソル取得する。本人用 `GET /me/likes` とフォローの契約は [F12](F12-account-social-management.md)。
 - `GET/PATCH /me`, `GET /members/:id`, `GET /tags`
 - `GET /me` は自分のタグを非公開も含めて返し、公開範囲 `visibility` も返す。
 - `PATCH /me` は `displayName`・`bio`・`tags`・`visibility` のうち指定した項目だけを更新する。1項目以上必須で、`null` と未知のキーは400。

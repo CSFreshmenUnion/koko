@@ -16,5 +16,7 @@
   ],
   "replyCount": 2,
   "likeCount": 1,
-  "likedByMe": false
+  "likedByMe": false,
+  "updatedAt": null,
+  "isDeleted": false
 }

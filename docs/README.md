@@ -15,7 +15,7 @@
 | [frontend.md](frontend.md) | 画面・フロントエンド設計 |
 | [features/](features/) | 機能ごとの仕様と受入条件 |
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |
-| [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | アカウント画面・いいね一覧・フォロー・編集削除の追加計画とIssue要約（仕様確認待ちを含む） |
+| [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | 一覧・フォロー・編集削除の確定BE仕様、実装状況とFE接続の残作業 |
 | [tests.md](tests.md) | 受入テスト |
 | [non-functional.md](non-functional.md) | 非機能要件と表現のルール |
 | [demo.md](demo.md) | デモシナリオ |

@@ -2,6 +2,8 @@
 
 ## 追加作業（2026-12-18）
 
+同日更新: ユーザーがF12バックエンド仕様を承認。BE1/BE2/BE3を本ブランチに実装し、テスト専用PostgreSQLで検証した。`app/social.py` と `0010_social_management` を追加、`app/posts.py` と `likes.py` は編集/削除後の会話と反応の整合を維持する。以下の追加前の記述のうち未決事項は [F12確定仕様](features/F12-account-social-management.md) で更新する。実Supabase・FE結合は未実施。
+
 [F12](features/F12-account-social-management.md) のBE1（プロフィール別投稿・いいね一覧）、BE2（フォロー）、BE3（投稿編集/削除）を追加計画に含める。プロフィール取得/編集・返信・いいね追加解除の既存APIは再利用する。未決の一覧意味・公開範囲・フォロー方式・削除時の会話保持を確定し、OpenAPI/DB/受入テストを同期してから該当部分を実装する。FE/BEのIssue番号は [要約書](issues-summary.md) を参照。
 
 状態: 草案。技術の決定は [decisions/decided.md](decisions/decided.md)。

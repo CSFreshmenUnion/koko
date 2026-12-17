@@ -1,8 +1,14 @@
 # DB仕様書
 
-## 追加機能の設計待ち（2026-12-18）
+## F12マイグレーション（2026-12-18）
 
-[F12](features/F12-account-social-management.md) の一覧・フォロー・投稿管理は追加計画で未実装。いいね一覧は既存 `feed_post_likes` の再利用と索引を検討する。フォローは方式・公開範囲決定後に団体分離/一意性/自己操作禁止/RLSを満たす設計を行う。投稿削除は既存FKのCASCADEをそのまま仕様とせず、返信・いいね・タグ・関連候補の保持方針を決めてから変更する。この段階で新規テーブルやマイグレーション番号は確定しない。
+`0010_social_management`（親: `0009_activity_posts`）を追加。適用はテスト専用DBのみで実施し、Supabase/既存開発DBには未適用。
+
+- `feed_posts.updated_at` / `deleted_at` を追加。削除済みは空本文・nullタイトル、未削除は非空本文というCHECKに変更。本文上限は既存どおり。削除時にAPIがタグといいねを除去し、ID/会話のFKは保持する。
+- プロフィール別投稿に `(organization_id, author_id, created_at DESC, id DESC)` の未削除部分索引。いいね一覧に `(user_id, created_at DESC, post_id DESC)` の索引。
+- `member_follows`: 団体ID・follower_id・followed_idの複合PK、自己フォロー禁止、両利用者の団体所属への複合FK、created_at、双方向一覧の索引。RLS有効、公開クライアントの直接アクセスを許すポリシーは作らない。
+- 有効所属・公開プロフィールはAPIで検証し、追加時は対象所属/利用者を共有ロック、編集・削除・いいね・直接返信は投稿行ロックで競合を制御する。
+- downgradeは新規テーブル/索引/列を除去し、既存の削除済み本文を「削除された投稿」という印へ変換して旧制約を復元する。消した本文/タグ/いいねは復元しない。
 
 状態: PostgreSQL。実テーブルは `apps/api/migrations/versions/` のマイグレーションを正とする。下のSQLは初期の設計案で、実テーブルとの差は次の節にまとめる。
 

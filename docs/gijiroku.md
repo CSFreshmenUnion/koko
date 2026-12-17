@@ -13,6 +13,75 @@
 
 ## 記録
 
+### 031 PR #41の確認結果を残作業・Issue・文書へ反映
+
+- 日付 — 2026-12-17
+- 区分・根拠 — ユーザーの文書/Issue更新と文書PRマージ指示。既存7件のIssue更新要約を提示し、ユーザーが承認。
+- 内容 — PR #41 `a197f4d` をGitHubへレビュー投稿せず調査。型チェック・既存テスト6件成功、トークン更新での検索リセットと401時の復帰不足を一時テスト2件で再現。ローカル `review/pr-41` を作り架空データプレビューを起動して確認した。
+- 残作業 — #7の認証復帰/状態保持、#38のプレビュー導線、#29の新規投稿、#30の詳細/返信、#31の理由付き関連、#32の実認証と複数ユーザー結合、#18のB案採用確認。アバターは先頭文字、返信は件数のみ、新規投稿は準備中というPRの実装範囲を明記。
+- 反映状況 — `docs/pr41-next-steps.md` を新設し、README・tasks・frontend・F01・F11・tests・issues-summary・open-questionsと本記録を更新。GitHubの既存Issue #7/#18/#29/#30/#31/#32/#38 に受入条件を追記済み。担当者変更・新規Issue・クローズなし。
+- ブランチ方針 — main基点の `docs/pr41-next-steps` で文書のみ更新。PR #41はOPENで実装ブランチのマージは今回の対象外。文書PRを確認後にマージする権限はユーザーから明示済み。B案正式採用や未決仕様を確定扱いにしない。
+- 検証・結果 — 文書PRのチェック・マージ結果は以下に追記する。既存のローカル議事録025〜030も合わせてコミット対象。
+
+### 030 Windowsローカルの依存・ビルド環境を修復
+
+- 日付 — 2026-12-17
+- 区分・根拠 — ユーザーのローカルエラー修正指示。main `4026f69` で実施。
+- 対応 — ワークスペース内13か所の既存node_modulesを、パスを確認してTEMPのバックアップへ退避し、`pnpm install --frozen-lockfile` で再構築。EACCESは解消した。削除・DB変更は行っていない。
+- Windows対応 — pnpmのユーザー設定でscript-shellを既存Git Bash (`C:/Program Files/Git/bin/bash.exe`) に設定し、Unix向けの `update_version.sh`・mkdir/cp等を実行可能にした。ユーザー設定なので同ユーザーの他pnpmプロジェクトにも適用される。共有.npmrcには設定を残していない。Corepackのpnpm起動コマンドを既存PATH上の `C:/Users/kouta/.local/bin` に作成し、通常の `pnpm` が利用可能（11.10.0）。
+- 検証 — Plasmic全対象・Web・Storybookを含む `pnpm build` が終了コード0。`pnpm typecheck` 成功、`pnpm test` 4件成功。`pnpm test:api` は46成功・137スキップ（TEST_DATABASE_URL未設定）。TypeScript/API Extractor差異・循環依存等の警告は残るがビルド失敗なし。
+- 再確認 — ユーザーの追加テスト依頼を受け、Corepackのフルパスではなく通常の `pnpm` で上記4コマンドを再実行。全体ビルド・型チェック・Web4テストが再度成功、APIは再度46成功・137スキップ。依存不足・EACCES・Unixシェル実行エラーは再発しなかった。
+- 範囲 — Dockerデーモンは停止状態で、起動・DB統合テスト・Studio本体の起動は実施していない。今回修復したのは依存インストールとワークスペースビルドのローカル障害。コード・共有設定・lockfileは変更せず、議事録のみ更新。コミット・pushなし。
+
+### 029 追加修正後にPlasmic依存不足の解消を確認
+
+- 日付 — 2026-12-17
+- 区分・根拠 — メンバーの追加修正をpullしたとのユーザー報告を受けて実行確認。
+- 対象 — main `4026f69`（PR #40マージ済み）。修正 `7b0aa68` でルートに `@microsoft/api-extractor` と `esbuild`、SWRのReact型に関するpackageExtensions、lockfile更新が追加された。
+- 結果 — 最新の追跡対象ソース・依存定義をTEMPにコピーし、新規node_modulesへの `pnpm install --frozen-lockfile` が成功。`pnpm build` でWebとPlasmicのauth-api/data-sources-context/loader-fetcher/queryのビルドが成功し、従来のapi-extractor不足は解消した。
+- 別の残課題 — Windows標準シェルで `@plasmicapp/host` の `./update_version.sh && rollup -c` が「'.' is not recognized」で失敗し、全体ビルドは未完走。元の依存不足とは別のUnixシェル依存。元の作業フォルダでのinstallは `plasmic/packages/query/node_modules/swr/package.json` のEACCESで失敗したため、既存node_modulesのアクセス問題も別途残る。Docker/Linuxまたは適切なシェルでの検証が必要。
+- 反映状況 — コード・設定・lockfileの変更なし。検証用一時フォルダを保持。本記録を追記。記録028の共有依存不足は修正7b0aa68で解消。
+
+### 028 Plasmic依存不足をクリーン環境で切り分け
+
+- 日付 — 2026-12-17
+- 区分・根拠 — ローカル固有かを調べるユーザー依頼。main `041c5c2` の依存定義・ロックファイル・共有ビルドスクリプトを一時フォルダにコピーし、既存node_modulesを使わず検証。
+- 検証 — Corepack pnpm 11.10.0で `install --offline --frozen-lockfile --ignore-scripts` が成功（13 workspace projects、768 packages）。その後 `plasmic/packages/auth-api` から `node ../../build.mjs ./src/index.ts` を実行し、同じ `ERR_MODULE_NOT_FOUND: @microsoft/api-extractor` を再現。完全なアプリビルドではなく、共有ビルドスクリプトの依存解決を検証した。
+- 原因 — `plasmic/build.mjs` がimportする `@microsoft/api-extractor` は `plasmic/package.json` に宣言されているが、外側の `pnpm-workspace.yaml` はPlasmic配下の10パッケージのみを含み、`plasmic` 本体は含めない。外側の `pnpm-lock.yaml` にも同依存と `plasmic` importerがない。そのためリポジトリルートの通常インストールでは同依存が供給されない。既存のnode_modulesの破損だけで起こる問題ではなく、外側ワークスペースからPlasmicをビルドする際の共有構成の不足。
+- 修正履歴の整理 — マージ済み `583878a` はCIをWeb単体ビルドに切り替えた対応、`00a73f6` は開発環境起動の対応であり、この依存を追加した修正ではない。別途Plasmicの環境を構築済みのメンバーでは発生しない可能性があるが、その環境は未確認。
+- 限界・次の対応 — 同じWindows/Node24上の隔離環境であり、別OS/Node22での完全ビルドは未検証。EACCESは別のローカル障害。Plasmic本体の依存を適切にセットアップするか、ルートで全体ビルドを提供するなら必要なビルド依存の配置を整理する。修正は未実施、追跡対象のコード・設定・lockfileは未変更。検証用フォルダはOSのTEMPに保持。
+
+### 027 Plasmicの既知エラーを実環境で再現
+
+- 日付 — 2026-12-17
+- 区分・根拠 — ユーザーの解消確認依頼に対する実行結果。main `041c5c2`。
+- 結果 — `plasmic/packages/auth-api` で既存ビルドコマンド `node ../../build.mjs ./src/index.ts` を実行し、`ERR_MODULE_NOT_FOUND: Cannot find package '@microsoft/api-extractor' imported from .../plasmic/build.mjs` を再現。現在のローカル環境では未解消。
+- 別の障害 — Corepack経由の `pnpm build` は依存インストールが自動実行され、`apps/web/node_modules/react/package.json` のEACCESで終了したため全体ビルド本体には未到達。Dockerデーモンにも接続できなかった。Nodeはv24.18.0、pnpmは11.10.0。上記Plasmicエラーはビルドスクリプトの直接実行で独立に確認した。
+- 反映状況 — 依存取得でローカルnode_modulesの更新が発生したが、追跡対象のコード・設定・ロックファイルに変更なし。修正やpushは行っていない。本記録のみ追記。
+
+### 026 GitHubの前回更新以降の変更を確認
+
+- 日付 — 2026-12-17
+- 区分・根拠 — ユーザー依頼。GitHub CLIによるPR・コミット・Issueの読み取り確認。
+- 比較基準 — ローカル最終コミット `7ce381c`（2026-12-16 16:34:52 JST）。記録025は未コミットのまま保持。
+- mainの変更 — PR #37が12/16 16:44 JSTにマージ済み。PR #39が18:24 JSTにマージされ、画面設計 `docs/frontend/04〜10` のA案・B案を追加。確認時のmain先端は `041c5c2`。
+- 未マージの変更 — kurimogoのPR #40（`feat/backend-mvp-kurimogo`）が新規作成されOPEN。投稿タイトル・いいね・返信数・検索、タグ照合の大小文字対応、プロフィール拡張・メンバー検索/推薦、活動/招待/参加/成果投稿、DB移行0006〜0009、デモデータ・API用Dockerfile・検証文書等を追加。CIのverify/apiは成功。PR本文ではPostgreSQLで183テスト成功・skipなしと報告されているが、この確認作業ではテストを再実行していない。
+- 注意・残作業 — PR #40の本文1000字・タグ3件/各30字・返信数の定義は暫定。旧機能 #3/#5/#6 の採用も判断待ち。Supabase実環境、Google認証、デプロイ、画面との結合確認は残る。全体 `pnpm build` は同PRでも未実行と記載。
+- Issue — #1/#2/#3/#5/#6/#11/#19/#23〜#27等にPR #40の進捗共有が追加されている。対象IssueはOPENのまま。
+- 反映状況 — リモートは読み取りのみ。pull・ブランチ切替・マージ・Issue更新は行っていない。本議事録に確認結果を追記。
+
+### 025 Plasmicビルドエラーの調査を中断・再開用メモ
+
+- 日付 — 2026-12-16
+- 区分・根拠 — ユーザーの調査依頼と、中断して記録のみ残す指示。以下はローカルファイルの確認結果。
+- 依頼内容 — Plasmicの既知のビルドエラーについて原因・影響範囲・対処方法を詳しくまとめる。調査途中で中断し、修正は行っていない。
+- 確認済み — ルートの `package.json` の `build` は `pnpm -r build`。`pnpm-workspace.yaml` に Plasmic の10パッケージが含まれるため、アプリ以外のビルドも対象になる。`plasmic/build.mjs` は冒頭で `@microsoft/api-extractor` を import し、同依存は `plasmic/package.json` の devDependencies に `7.38.2` として宣言されている。例として `plasmic/packages/auth-api/package.json` の `build:index` はこの共有スクリプトを呼ぶ。依存が実行時に解決できるかは未確認。
+- 過去記録 — 記録019と `docs/backend-handover.md` に全体ビルドのPlasmic依存エラーが残っている。過去の引継ぎでは `@microsoft/api-extractor` 不足とされているが、今回そのエラーの再現・完全なログ取得はできていない。
+- 今回の実行結果 — 現在のPowerShellで `pnpm build` を試したが、`pnpm` 自体が見つからず CommandNotFoundException となった。これは今回のシェルの実行環境の問題であり、Plasmicのエラーを再現した結果ではない。
+- 影響範囲 — 現行CIは `.github/workflows/ci.yml` で `pnpm --filter @karno/web build` を実行し、全体の `pnpm build` は実行しない。そのためCI成功だけではPlasmicを含む全体ビルドの成功を示さない。Webのビルドは `tsc --noEmit && vite build`。今回Web単体の実行・成功確認はしていない。
+- 次の作業 — 利用可能なNode/pnpmの場所、または既存Docker環境を確認して全体ビルドを再現し、最初に失敗するパッケージと完全なエラーログを取得する。外側のワークスペースと `plasmic/` 内の依存インストール範囲・モジュール解決を照合し、Web単体ビルドへの影響を分けて説明する。現時点で依存追加やワークスペース除外を確定した修正案として扱わない。
+- 制約・反映状況 — AGENTS.mdにより `plasmic/` は明示指示なしに変更しない。コード・設定・依存の変更、Issue更新、コミット、pushは行っていない。今回は本記録のみ追加。
+
 
 ### 024 フロントエンドIssue整理・Issue要約書と関連docsを更新
 

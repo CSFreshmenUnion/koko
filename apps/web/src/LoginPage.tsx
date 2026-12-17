@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
+import { createFeed } from './pages/feed';
+import HomePage from './pages/HomePage';
 
 type Me = {
   displayName: string;
@@ -18,6 +20,9 @@ export default function LoginPage() {
   const localEmailAuth = import.meta.env.DEV
     && import.meta.env.VITE_SUPABASE_LOCAL_EMAIL_AUTH === 'true';
   const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [identity, setIdentity] = useState('');
+  const activeUser = useRef('');
+  const activeToken = useRef<string | null>(null);
   const [account, setAccount] = useState<Me | null>(null);
   const [inviteCode, setInviteCode] = useState('');
   const [email, setEmail] = useState('');
@@ -30,31 +35,82 @@ export default function LoginPage() {
   useEffect(() => {
     if (!supabase) return;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setToken(session?.access_token ?? null);
+      const next = session?.access_token ?? null;
+      const id = session?.user?.id ?? '';
+      if (!next || activeUser.current !== id) {
+        setAccount(null);
+        setInviteCode('');
+        setDisplayName('');
+      }
+      activeUser.current = id;
+      setIdentity(id);
+      activeToken.current = next;
+      setToken(next);
     });
     return () => subscription.unsubscribe();
   }, []);
 
+  // Keep requests stable across token rotations, but isolate different accounts.
+  const api = useMemo(() => {
+    async function request(path: string, options: RequestInit = {}) {
+      const client = supabase;
+      const valid = () => activeUser.current === identity && !options.signal?.aborted;
+      if (!client || !valid() || !activeToken.current) throw new Error('ログインが必要です。');
+      const send = (token: string) => fetch(path, {
+        ...options, headers: { ...options.headers, Authorization: 'Bearer ' + token },
+      });
+      const original = activeToken.current;
+      let response = await send(original);
+      if (response.status === 401 && valid()) {
+        let next: string | null = activeToken.current;
+        if (next === original) {
+          const result = await client.auth.refreshSession().catch(() => null);
+          const session = result?.data.session;
+          next = session?.user?.id === identity ? session.access_token : null;
+        }
+        if (!valid()) throw new Error('ログイン状態が変わりました。');
+        if (next && next !== original) {
+          activeToken.current = next;
+          setToken(next);
+          response = await send(next);
+        }
+        if (response.status === 401 && valid()) {
+          activeToken.current = null;
+          setToken(null);
+          setAccount(null);
+          setFailure('認証の有効期限が切れました。もう一度ログインしてください。');
+          void client.auth.signOut({ scope: 'local' }).catch(() => {});
+          throw new Error('もう一度ログインしてください。');
+        }
+      }
+      if (response.status === 403 && valid() && path.startsWith('/api/v1/posts')
+        && (await response.clone().json().catch(() => null))?.error?.code === 'NOT_MEMBER' && valid()) {
+        setAccount(null);
+        setRetry(value => value + 1);
+      }
+      return response;
+    }
+    return { request, feed: createFeed(request) };
+  }, [identity]);
+
+  const signedIn = Boolean(token);
   useEffect(() => {
-    setAccount(null);
-    if (!token) return;
+    if (!signedIn) return;
     const controller = new AbortController();
     setFailure('');
-    fetch('/api/v1/me', {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    }).then(readMe).then((account) => {
+    api.request('/api/v1/me', { signal: controller.signal }).then(readMe).then(account => {
       if (!controller.signal.aborted) setAccount(account);
     }).catch(() => {
-      if (!controller.signal.aborted) setFailure('ログイン状態を確認できませんでした。');
+      if (!controller.signal.aborted && activeToken.current) setFailure('ログイン状態を確認できませんでした。');
     });
     return () => controller.abort();
-  }, [token, retry]);
+  }, [api, signedIn, retry]);
 
   useEffect(() => {
     if (token === undefined || (token && !account)) return;
     const needsOnboarding = account && (!account.organization || !account.profileCompleted);
-    const destination = token && needsOnboarding ? '/onboarding' : '/login';
+    const destination = !token ? '/login' : needsOnboarding ? '/onboarding'
+      : window.location.pathname.startsWith('/posts/') ? window.location.pathname : '/';
     if (window.location.pathname !== destination) window.history.replaceState(null, '', destination);
   }, [token, account]);
 
@@ -101,6 +157,7 @@ export default function LoginPage() {
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) throw error;
+      activeToken.current = null;
       setToken(null);
       setAccount(null);
       setInviteCode('');
@@ -118,12 +175,14 @@ export default function LoginPage() {
     setBusy(true);
     setFailure('');
     try {
-      const response = await fetch('/api/v1/me', {
+      const response = await api.request('/api/v1/me', {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ displayName: displayName.trim() }),
       });
-      setAccount(await readMe(response));
+      const updated = await readMe(response);
+      if (activeUser.current !== identity || !activeToken.current) return;
+      setAccount(updated);
     } catch (error) {
       setFailure(error instanceof Error ? error.message : 'プロフィールを保存できませんでした。');
     } finally {
@@ -137,18 +196,25 @@ export default function LoginPage() {
     setBusy(true);
     setFailure('');
     try {
-      const response = await fetch('/api/v1/organizations/join', {
+      const response = await api.request('/api/v1/organizations/join', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ inviteCode: inviteCode.trim() }),
       });
-      setAccount(await readMe(response));
+      const updated = await readMe(response);
+      if (activeUser.current !== identity || !activeToken.current) return;
+      setAccount(updated);
       setInviteCode('');
     } catch (error) {
       setFailure(error instanceof Error ? error.message : '団体に参加できませんでした。');
     } finally {
       setBusy(false);
     }
+  }
+
+  if (token && account?.organization && account.profileCompleted) {
+    return <HomePage key={identity + account.organization.id} feed={api.feed} member={account.displayName}
+      logout={signOut} busy={busy} failure={failure} />;
   }
 
   return (

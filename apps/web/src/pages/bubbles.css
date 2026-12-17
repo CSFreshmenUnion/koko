@@ -1,0 +1,17 @@
+.bubbles { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr)); gap:24px; padding:16px 0 }
+.timeline .bubbles button {
+  border-radius:50%; aspect-ratio:1; width:100%; display:grid; align-content:center; gap:8px;
+  overflow:hidden; overflow-wrap:anywhere; grid-template-columns:minmax(0,1fr); padding:14%; color:#183638; border:1px solid #fff;
+  background:radial-gradient(circle at 30% 16%,white,transparent 12%),radial-gradient(circle at 55% 60%,#fff9 25%,var(--tint,#b2eddc) 75%,white);
+  box-shadow:inset 0 -8px 14px #ffffffbf,0 8px 24px #28485d12;
+  animation:float-post 7s ease-in-out infinite alternate;
+}
+.bubbles button:nth-child(3n+2) { --tint:#dad3ff; animation-delay:-4s }
+.bubbles button:nth-child(3n) { --tint:#ffd9bd; animation-delay:-2s }
+.bubbles strong,.bubbles small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.bubbles span { font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.timeline .bubbles button:is(:hover,:focus),.timeline .bubbles[data-paused=true] button { animation-play-state:paused }
+@keyframes float-post { from {transform:translateY(-7px)} to {transform:translateY(7px)} }
+@media(prefers-reduced-motion:reduce){.timeline .bubbles button {animation:none}}
+.timeline dialog { margin:0 0 0 auto; height:100dvh; max-height:none; width:min(440px,100%); border:none; background:#f5f8f7 }
+.timeline dialog::backdrop { background:#11272855 }

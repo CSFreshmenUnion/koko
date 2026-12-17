@@ -5,3 +5,57 @@
 .login-card form { display: grid; gap: .5rem; }
 .login-card button, .login-card input { padding: .7rem 1rem; font: inherit; }
 .login-card h1, .login-card p { margin: 0; }
+.timeline { display:grid; grid-template-columns:240px minmax(0,1fr); min-height:100vh; background:#f4f7f6; color:#193532; font:15px/1.65 'DM Sans',sans-serif }
+.timeline a { color:inherit; text-decoration:none }
+.timeline button,.timeline input,.timeline header .compose { font:inherit; border:1px solid #dce6e3; border-radius:12px; padding:10px 16px; background:white; color:inherit; min-width:0 }
+.timeline button { cursor:pointer }
+.timeline button:hover { background:#e2f4ef }
+.timeline button:disabled { opacity:.6 }
+.timeline aside { position:sticky; top:0; height:100vh; background:#103a37; color:white; display:flex; flex-direction:column; gap:40px; padding:36px 22px; overflow-wrap:anywhere }
+.timeline aside strong { font:800 28px Manrope,sans-serif; letter-spacing:-1px }
+.timeline aside strong span { color:#bcf686 }
+.timeline aside div { margin-top:auto }
+.timeline aside button { background:transparent; border:none; color:#c4dbd6; padding:6px 0 }
+.timeline aside button:hover { background:transparent; text-decoration:underline }
+.timeline nav a { display:block; padding:12px 16px; border-radius:12px; margin:4px 0 }
+.timeline nav a:hover { background:#ffffff18 }
+.timeline nav a[aria-current] { color:#caff9f; background:#ffffff14; font-weight:bold }
+.timeline main { width:min(100%,890px); padding:32px clamp(16px,4vw,54px) 80px; margin:0 auto; min-width:0 }
+.timeline header,.feed-label,.byline,.tags,.reactions { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.timeline header,.feed-label { justify-content:space-between }
+.timeline h1 { font-size:28px; margin:14px 0 }
+.timeline header .compose,.timeline form button { background:#087960; color:white; border:none; font-weight:bold }
+.timeline header .compose:hover,.timeline form button:hover { background:#115545 }
+.timeline form { display:grid; grid-template-columns:2fr 1fr auto; gap:8px }
+.feed-label { margin:26px 0 14px; font-weight:bold; color:#087960 }
+.timeline article { position:relative; background:white; border:1px solid #e0e8e5; border-radius:20px; padding:22px 26px; margin:14px 0; box-shadow:0 4px 12px #153a3205; overflow-wrap:anywhere }
+.byline { font-weight:bold }
+.byline b { background:#cdf2df; width:36px; height:36px; display:grid; place-items:center; border-radius:50% }
+.timeline article:nth-of-type(even) b { background:#eae4ff }
+.byline time { margin-left:auto; font-size:13px; color:#627976; font-weight:400 }
+.timeline h2 { font-size:19px; margin:14px 0 0 }
+.timeline article p { white-space:pre-wrap; margin:8px 0 16px; color:#415652 }
+.tags button,.reactions button { position:relative; font-size:13px; padding:5px 10px; background:#edf8f4; color:#116954; border:0 }
+.reactions { margin-top:16px; padding-top:10px; border-top:1px solid #edf1ef; font-size:13px; color:#586d69 }
+.reactions button { background:none; color:inherit }
+.reactions button[aria-pressed=true],.timeline [role=alert] { color:#b2254b }
+.skeleton { height:190px; margin:14px 0; border:22px solid white; border-radius:20px; background:linear-gradient(#e6efec 22%,white 22% 38%,#edf2f0 38% 53%,white 53% 64%,#edf2f0 64% 79%,white 79%) }
+@media(max-width:760px){
+  .timeline { display:block }
+  .timeline aside { position:static; height:auto; display:flex; flex-direction:row; align-items:center; justify-content:space-between; padding:12px 16px; gap:8px; font-size:13px }
+  .timeline aside strong { font-size:20px }
+  .timeline nav a:not([aria-current]) { display:none }
+  .timeline nav a { padding:6px }
+  .timeline main { padding-top:12px }
+  .timeline form { grid-template-columns:1fr auto }
+  .timeline input:first-child { grid-column:1/-1 }
+  .timeline article { padding:16px }
+}
+
+.timeline.collapsed { grid-template-columns: minmax(0,1fr) }
+.timeline .menu-toggle { font-size:13px; padding:6px 10px }
+.timeline .post-form { display:grid; grid-template-columns:1fr; gap:16px; padding:clamp(16px,4vw,36px); border-radius:32px; background:linear-gradient(140deg,#e3f5ff,#f2edff 65%,white); box-shadow:inset 0 0 0 2px white }
+.post-form label { display:grid; min-width:0; gap:6px; font-weight:bold }
+.post-form textarea { resize:vertical; padding:14px; border:1px solid #dce6e3; border-radius:12px; font:inherit; width:100% }
+.post-form small { color:#566473; text-align:right }
+.timeline .post-form button:disabled { cursor:not-allowed }

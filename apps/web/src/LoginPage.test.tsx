@@ -62,14 +62,16 @@ it('checks membership and submits the invite with the Supabase access token', as
     }))
     .mockResolvedValueOnce(Response.json({
       displayName: 'テスト', organization: { id: 'test', name: 'LoGeek' }, profileCompleted: true,
-    }));
+    }))
+    .mockResolvedValueOnce(Response.json({ items: [], nextCursor: null }));
   vi.stubGlobal('fetch', request);
   render(<LoginPage />);
   await userEvent.type(await screen.findByLabelText('招待コード'), ' test-code ');
   await userEvent.click(screen.getByRole('button', { name: '団体に参加' }));
   await userEvent.type(await screen.findByLabelText('表示名'), 'テスト');
   await userEvent.click(screen.getByRole('button', { name: 'プロフィールを保存' }));
-  expect(await screen.findByText('テストさんはLoGeekに参加しています。')).toBeInTheDocument();
+  expect(await screen.findByText('まだ投稿がありません')).toBeInTheDocument();
+  expect(location.pathname).toBe('/');
   expect(request).toHaveBeenCalledWith('/api/v1/me', expect.objectContaining({
     headers: { Authorization: 'Bearer test-access-token' },
   }));

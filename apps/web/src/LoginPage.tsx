@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
+import HomePage from './pages/HomePage';
 
 type Me = {
   displayName: string;
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const localEmailAuth = import.meta.env.DEV
     && import.meta.env.VITE_SUPABASE_LOCAL_EMAIL_AUTH === 'true';
   const [token, setToken] = useState<string | null | undefined>(undefined);
+  const activeToken = useRef<string | null>(null);
   const [account, setAccount] = useState<Me | null>(null);
   const [inviteCode, setInviteCode] = useState('');
   const [email, setEmail] = useState('');
@@ -30,7 +32,10 @@ export default function LoginPage() {
   useEffect(() => {
     if (!supabase) return;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setToken(session?.access_token ?? null);
+      const next = session?.access_token ?? null;
+      if (activeToken.current !== next) setAccount(null);
+      activeToken.current = next;
+      setToken(next);
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -54,7 +59,8 @@ export default function LoginPage() {
   useEffect(() => {
     if (token === undefined || (token && !account)) return;
     const needsOnboarding = account && (!account.organization || !account.profileCompleted);
-    const destination = token && needsOnboarding ? '/onboarding' : '/login';
+    const destination = !token ? '/login' : needsOnboarding ? '/onboarding'
+      : window.location.pathname.startsWith('/posts/') ? window.location.pathname : '/';
     if (window.location.pathname !== destination) window.history.replaceState(null, '', destination);
   }, [token, account]);
 
@@ -123,7 +129,9 @@ export default function LoginPage() {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ displayName: displayName.trim() }),
       });
-      setAccount(await readMe(response));
+      const updated = await readMe(response);
+      if (activeToken.current !== token) return;
+      setAccount(updated);
     } catch (error) {
       setFailure(error instanceof Error ? error.message : 'プロフィールを保存できませんでした。');
     } finally {
@@ -142,13 +150,20 @@ export default function LoginPage() {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ inviteCode: inviteCode.trim() }),
       });
-      setAccount(await readMe(response));
+      const updated = await readMe(response);
+      if (activeToken.current !== token) return;
+      setAccount(updated);
       setInviteCode('');
     } catch (error) {
       setFailure(error instanceof Error ? error.message : '団体に参加できませんでした。');
     } finally {
       setBusy(false);
     }
+  }
+
+  if (token && account?.organization && account.profileCompleted) {
+    return <HomePage key={token} token={token} member={account.displayName}
+      logout={signOut} busy={busy} failure={failure} />;
   }
 
   return (

@@ -1,0 +1,22 @@
+{
+  "id": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+  "title": "写真の整理",
+  "body": "写真をまとめて整理したい",
+  "author": {
+    "id": "e1cf1100-ca85-4b47-abc7-3c54eb81a65e",
+    "displayName": "テストA",
+    "avatarUrl": null
+  },
+  "createdAt": "2026-12-15T12:00:00Z",
+  "replyToId": null,
+  "rootPostId": null,
+  "tags": [
+    "Python",
+    "写真"
+  ],
+  "replyCount": 2,
+  "likeCount": 1,
+  "likedByMe": false,
+  "updatedAt": null,
+  "isDeleted": false
+}

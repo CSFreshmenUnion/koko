@@ -2,6 +2,8 @@
 
 Node.js 22 と pnpm 11 を使う pnpm workspace です。Karno と Plasmic React Web の UI 開発 package は一つの lockfile と workspace install を共有します。
 
+アプリの実装・検証状況は [docs/status.md](docs/status.md)、仕様の入口は [docs/README.md](docs/README.md)。PR #41のホーム/新規投稿はmainにあり、F12の追加APIはまだローカル実装のみです。文書更新だけで新APIやDB移行が反映されたとは扱わないでください。
+
 ## 開発環境（Docker Compose）
 
 Docker Desktop または Docker Engine と Compose plugin が必要です。

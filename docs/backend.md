@@ -1,98 +1,40 @@
-# バックエンド仕様書
+# バックエンド仕様
 
-## 追加作業（2026-12-18）
+更新: 2026-12-18。現在地は [status.md](status.md)、契約は [api.md](api.md)、実テーブルはAlembicを参照する。
 
-[F12](features/F12-account-social-management.md) のBE1（プロフィール別投稿・いいね一覧）、BE2（フォロー）、BE3（投稿編集/削除）を追加計画に含める。プロフィール取得/編集・返信・いいね追加解除の既存APIは再利用する。未決の一覧意味・公開範囲・フォロー方式・削除時の会話保持を確定し、OpenAPI/DB/受入テストを同期してから該当部分を実装する。FE/BEのIssue番号は [要約書](issues-summary.md) を参照。
+## 構成
 
-状態: 草案。技術の決定は [decisions/decided.md](decisions/decided.md)。
+Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest、uv。独自Cookieセッションは作らずSupabase AuthのBearerトークンを検証する。
 
-## 技術構成
-
-FastAPI / Pydantic v2 / SQLAlchemy 2 / Alembic / PostgreSQL / pytest / uv。現在の作業ブランチでは、ヘルスチェック、Supabase Authのトークン検証、利用者・所属の取得、招待コードによる参加、共有フィールドの投稿・返信・関連候補を実装済み。APIの入出力は [API仕様書](api.md) を参照。
-
-```text
-apps/api/
-  app/
-    main.py        アプリ生成・ルーター登録・エラー処理
-    config.py      環境変数
-    deps.py        DB接続・認証ユーザー・所属団体
-    routers/       入力検証と応答
-    services/      業務ルール・状態遷移
-    models/        SQLAlchemy
-    schemas/       Pydantic
-  migrations/      Alembic
-  tests/
-```
-
-## 実装済みの認証・団体参加
-
-FastAPIは `Authorization: Bearer <access_token>` を受け取り、Supabase Authのユーザー取得APIで検証する。API実行環境に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。未認証は401、認証サービスの障害は503を返す。
-
-`GET /api/v1/me` は初回アクセスでアプリ内の利用者を作成し、有効な所属がある場合は団体情報を返す。`POST /api/v1/organizations/join` は登録済みの招待コードで所属を作成し、試行を利用者ごとに毎分10回までに制限する。サーバー側の [運用コマンド](seed-data.md) で招待コードを生成・登録できる。検証用Supabase環境での疎通確認と発行担当の確定が残っている。
-
-## 従来のセッションCookie設計（参考）
-
-1. 画面の Google ログインで ID トークンを受け取り、`POST /auth/google` に送る。
-2. サーバーが署名・`aud`・`iss`・期限を検証し、利用者を `google_sub` で特定する。
-3. ランダムなセッショントークンを発行し、DBにはハッシュだけを保存する。
-4. Cookie は `HttpOnly`, `Secure`（本番）, `SameSite=Lax`, 有効期限7日。
-5. 更新系リクエストは `Origin` を確認する。
-
-画面と API は同一オリジンにして、CORS は許可しない。
-
-## 認可
-
-- 現在の認証処理は `app/auth.py`、共有フィールドの所属確認は `app/posts.py` にある
-- すべてのクエリを所属団体で絞る。他団体のIDは 404
-- 非公開情報は API から返さない
-
-## 環境変数
-
-| 名前 | 用途 |
+| モジュール | mainでの責務 |
 | --- | --- |
-| `DATABASE_URL` | DB接続 |
-| `SUPABASE_URL` | SupabaseプロジェクトのURL |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase Authのユーザー取得に使う公開キー |
-| `SUPABASE_LOCAL_EMAIL_AUTH` | ローカル開発でメール認証を試す場合に `true`。FastAPIはこの設定時に限り、ローカルSupabaseへHTTPで接続できる |
-| `SUPABASE_BROWSER_URL` | Composeでブラウザー用のSupabase URLをAPI用と分けるときに設定する |
-| `GOOGLE_CLIENT_ID` | ID トークン検証 |
-| `APP_ORIGIN` | Origin 確認 |
-| `AI_API_KEY` | AI（選定後） |
+| auth.py | Supabase /auth/v1/userで認証。匿名/無効トークン401、設定/サービス障害503 |
+| access.py/db.py | 接続・トランザクション・有効所属。成功レスポンス前にcommit |
+| me.py/invitations.py | 初回利用者、プロフィール、招待参加、招待発行/再発行CLI |
+| posts.py/likes.py | 元投稿/返信、会話、タグ、関連候補、検索、いいね追加/解除 |
+| members.py/tags.py | 公開プロフィール・タグ、検索、理由付きルール推薦 |
+| activities.py/activity_posts.py | 活動作成/招待/参加/状態/成果投稿 |
+| main.py/api_errors.py | ルーターと共通エラー。422を400へ変換 |
 
-値はコミットせず、`.env.example` に名前だけ置く。
+## F12のローカル追加
 
-## DB接続とマイグレーション
+9ebd4f1でsocial.py、posts.py/likes.pyの拡張、0010を追加済み。まだmainにないため、文書だけを取り込んでもAPIは増えない。仕様は [F12](features/F12-account-social-management.md)。FEコード・Supabaseは変更していない。
 
-開発用SupabaseのPostgreSQL接続URLを、APIを実行する環境の `DATABASE_URL` に設定する。Supabaseで指定されたSSLオプションも含める。ローカルのCompose APIには開発用PostgreSQLのURLが設定される。
+## 接続とセキュリティ
 
-リポジトリ直下で次を実行する。
+- DATABASE_URLにはAPI用のDB所有ロール/BYPASSRLS権限を持つロールを使う。全アプリテーブルでRLS有効、公開クライアントから直接使うポリシーはない。
+- SUPABASE_URL / SUPABASE_PUBLISHABLE_KEYで認証を検証。SUPABASE_LOCAL_EMAIL_AUTH=trueの時だけ指定ローカルHTTPを許可。検証/本番はHTTPS。
+- 認証と所属は全非公開APIで検証。同団体の別人が本人専用更新をする場合403、他団体の個別対象は404。
+- 実値は.env/サービスの秘密設定へ置き、文書・Issue・コミットに残さない。
 
-```powershell
-uv run --directory apps/api python -m app.db
-uv run --directory apps/api alembic upgrade head
-uv run --directory apps/api alembic current
-```
-
-初期リビジョンはマイグレーション履歴の開始点。アプリ用テーブルは各機能の仕様を確定した後、Alembicのリビジョンとして追加する。
-
-`0005_protect_api_tables` は利用者、所属、招待コードの試行記録、投稿とタグのテーブルに行レベルセキュリティを有効にする。ブラウザーのSupabaseクライアントは認証を担当し、投稿データの操作はFastAPIを通す。現行構成では、FastAPIのDB接続にマイグレーションを適用したテーブル所有ロールを使用し、APIが団体ごとの認可を行う。
-
-### PostgreSQL統合テスト
-
-ローカルのテスト専用DBへ接続する `DATABASE_URL` を設定し、次をリポジトリ直下で実行する。テストは架空の利用者と投稿を作成し、終了時に削除する。
+## PostgreSQL統合テスト
 
 ```powershell
-uv run --locked --directory apps/api alembic upgrade head
+$env:DATABASE_URL = '<専用テストDBの接続文字列>'
 $env:TEST_DATABASE_URL = $env:DATABASE_URL
-uv run --locked --directory apps/api pytest
+uv run --frozen --directory apps/api alembic upgrade head
+uv run --frozen --directory apps/api pytest
 Remove-Item Env:TEST_DATABASE_URL
 ```
 
-`TEST_DATABASE_URL` を設定しない場合、DBを利用するテストはスキップされる。
-
-## 制限・エラー・ログ（提案）
-
-- レート制限: ログイン・招待コード 10回/分、AI提案 5回/分
-- AI のタイムアウト 10秒。失敗時はルールベースの候補を返す
-- トークン、招待コード、プロフィール本文はログに出さない
-- バッチ・非同期ジョブは使わない
+TEST_DATABASE_URLなしではDBテストがskipする。テストのfixtureは架空データを作成/削除するため、実利用者のいるDBを指定しない。mainは183件、F12コード9ebd4f1は223件という対象の違いを記録する。マイグレーションを自動で本番へ適用しない。

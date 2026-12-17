@@ -9,7 +9,7 @@
 | ログイン | `/login` 実装済み。実アカウントでの疎通確認待ち | Supabase Auth の Google ログイン（開発時はメールリンク）を開始し、復帰後に `GET /api/v1/me` で所属を確認する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
 | 団体参加・初期プロフィール | `/onboarding` 実装済み。検証環境での招待コード登録・ブラウザ通し確認待ち | 招待コード（`POST /api/v1/organizations/join`）と表示名（`PATCH /api/v1/me`）を順に登録する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
 | 共通レイアウト・ルート保護 | 実装済み・実環境確認待ち | 共通サイドバー・ルーティング、未ログイン→`/login`、未所属/未設定→`/onboarding`、設定済み→`/` 遷移、最小ログアウト導線 | [#7](https://github.com/CSFreshmenUnion/koko/issues/7), [#38](https://github.com/CSFreshmenUnion/koko/issues/38) |
-| 共有フィールド・新規投稿 | 泡表示・検索・いいねを実装。新規投稿は導線のみ、実環境確認待ち | `GET /api/v1/posts`（`nextCursor` ページ分割）と `POST /api/v1/posts`。[03-home.md](frontend/03-home.md)（③-B 泡の投稿を採用）・[04-post-new.md](frontend/04-post-new.md) | [#18](https://github.com/CSFreshmenUnion/koko/issues/18), [#29](https://github.com/CSFreshmenUnion/koko/issues/29) |
+| 共有フィールド・新規投稿 | 泡表示・検索・いいね・新規投稿を実装、実環境確認待ち | `GET /api/v1/posts`（`nextCursor` ページ分割）と `POST /api/v1/posts`。[03-home.md](frontend/03-home.md)（③-B 泡の投稿を採用）・[04-post-new.md](frontend/04-post-new.md) | [#18](https://github.com/CSFreshmenUnion/koko/issues/18), [#29](https://github.com/CSFreshmenUnion/koko/issues/29) |
 | 投稿詳細・返信 | 未実装・実API接続待ち | `GET /api/v1/posts/{id}`、`GET /api/v1/posts/{id}/replies`、`POST /api/v1/posts`（`replyToId` 指定）。[05-post-detail.md](frontend/05-post-detail.md) | [#30](https://github.com/CSFreshmenUnion/koko/issues/30) |
 | 関連候補 | 未実装・実API接続待ち | `GET /api/v1/posts/{id}/related` の `reason.commonTags` を表示し、対象の投稿・返信へ移動する（#26 関連度拡張があれば追従） | [#31](https://github.com/CSFreshmenUnion/koko/issues/31) |
 

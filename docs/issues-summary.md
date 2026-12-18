@@ -1,6 +1,9 @@
 # GitHub Issueの現在地
 
-F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PRレビュー・main反映・クラウド0011/0012移行・実OAuthは未実施でOPEN維持。承認済みの10件の進捗本文を反映済み。
+F13はPR #123マージ・クラウド0012適用・通常Web/API起動まで完了。#112〜#121はOPENのまま。次担当は現状の要約を承認後に本文/クローズを整理する。F14の新規Issueは未作成。[引継ぎ書](antigravity-handover.md)。
+
+
+F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PR #123マージ・クラウド0012移行済み。実OAuthは未確認、Issueの状態は次回要約承認までOPEN維持。承認済みの10件の進捗本文を反映済み。
 
 
 更新：2026-12-18。GitHubから再取得した状態を記録。CLOSEDは今回すべての受入条件を独立再検証した意味ではない。
@@ -23,7 +26,7 @@ F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API2
 
 ## F13 複数団体・ひな形プロフィール（機能ブランチ実装済み）
 
-体験とAPI/DB契約はユーザー承認済み。BE/FE実装とローカル検証は完了し、main/クラウド反映は未実施。[F13](features/F13-multi-organization.md)と[詳細な作業・受入条件](multi-organization-issues.md)。
+体験とAPI/DB契約はユーザー承認済み。BE/FE実装・main反映・クラウド0012移行・通常画面起動確認が完了。[F13](features/F13-multi-organization.md)と[詳細な作業・受入条件](multi-organization-issues.md)。
 
 | Issue | 状態 | 内容 | 依存・着手条件 |
 | --- | --- | --- | --- |

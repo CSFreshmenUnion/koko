@@ -1,6 +1,9 @@
 # 残作業と日程
 
-F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PRレビュー・main反映・クラウド0011/0012移行・実OAuthは未実施でOPEN維持。承認済みの10件の進捗本文を反映済み。
+現在の優先作業は[F14 団体作成・コード・管理者](features/F14-organization-administration.md)。ユーザー指示で先に引継ぎを記録し、追加開発は中断。F13は利用開始済み。詳細は[引継ぎ書](antigravity-handover.md)。
+
+
+F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PR #123マージ・クラウド0012移行済み。実OAuthは未確認、Issueの状態は次回要約承認までOPEN維持。承認済みの10件の進捗本文を反映済み。
 
 
 複数団体対応の追加計画は[F13](features/F13-multi-organization.md)と[Issue案10件](multi-organization-issues.md)。DB/契約レビュー→BE全体・参加→BE団体認可/プロフィール→FE全体・所属一覧・団体URL→状態分離→2タブ統合の順。今回の仕様作成では実装完了や提出必須への追加を意味しない。

@@ -1,5 +1,8 @@
 # SupabaseクラウドDBへの切り替え
 
+F13最新状態：PR #123/main e89c0faとクラウド0012_multiple_organizationsを反映済み。既存14テーブルの元列の件数/ハッシュ・profileコピー・RLS/TLSを確認。移行前バックアップとレポートは共有rootのGit対象外.env.cloud-backupに保持。以下の0010は過去の段階。[引継ぎ](antigravity-handover.md)を現在地の入口とする。
+
+
 ## 保存先
 
 Supabase Authへログイン情報、Supabase PostgreSQLへプロフィール・団体・所属・招待コードのハッシュ・投稿・返信・タグ・いいね・活動・成果を保存する。FastAPIを通す構成とRLSは維持し、ブラウザにDBパスワードを渡さない。

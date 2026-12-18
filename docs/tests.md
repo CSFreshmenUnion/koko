@@ -13,6 +13,7 @@
 | F12 9ebd4f1 | 専用ローカルPostgreSQL | API223件、0010巻戻し/再適用・権限/競合成功。現在はmain反映済み |
 | PR #79のmain統合版 | 0010対応の専用ローカルDB | API262件成功・skipなし |
 | 同じPRのWeb | 隔離worktree | 型、38テスト、Web本番ビルド成功。pnpmの自動再配置を避け既存ツールを直接実行 |
+| PR #105（feat/post-relevance-clustering） | GitHub Actions CI（PostgreSQL 17 / Web） | API268件成功・skipなし、verify（型・Webテスト・Webビルド）成功 |
 | 統合前の全体ビルド | ローカル | Plasmicを含むpnpm build成功。main統合後の再確認はWebビルド |
 | 実メール認証1人 | クラウドAuth＋アプリDB | 招待参加/表示名/投稿/再取得/いいねを確認 |
 | クラウドDB移行/0010 | Supabase PostgreSQL | 内容照合/RLS、限定API保存・編集削除確認。本人ID指定の制御呼び出しを含む |

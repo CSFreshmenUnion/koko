@@ -1,0 +1,68 @@
+# 実Supabase認証・招待・投稿の検証
+
+## 今回の環境
+
+- 作業ブランチ：`feat/backend-auth`。最新mainを取り込み済み。F12の追加コードは取り込まない。
+- Web：`http://127.0.0.1:47310/login`、API：`http://127.0.0.1:47311`。
+- Auth：既存`.env`に設定されたクラウドSupabase。公開設定取得はHTTP 200、Googleは無効・メールは有効だった。
+- アプリDB：`koko-social-test-db`内の新規`koko_auth_verification`。スキーマ`0009_activity_posts`。
+- 既存`karno` DBは`0005_protect_api_tables`だったため、変更せず分離した。クラウドSupabaseのDBも変更していない。認証をクラウド、アプリデータをローカルDBに置く検証であり、クラウドDB接続確認とは別。
+- 架空団体と招待コードを作成済み。値はGit対象外の`.env.auth-verification`のみへ保存。招待コード・トークンは文書やチャットに転載しない。
+
+## 起動方法
+
+Docker Desktopを起動し、リポジトリ直下のPowerShellで実行する。依存のインストールは既存環境を使う。
+
+```powershell
+docker start koko-social-test-db
+$env:DATABASE_URL='postgresql+psycopg://koko_test:koko_test@127.0.0.1:47324/koko_auth_verification'
+$envFile=(Join-Path (Get-Location) '.env').Replace('\','/')
+uv run --frozen --env-file $envFile --directory apps/api uvicorn app.main:app --host 127.0.0.1 --port 47311
+```
+
+上記DB認証情報は既存のローカル検証用固定値。実環境用の資格情報ではない。uvへ渡すパスはWindowsのバックスラッシュが起動環境で失われるため、スラッシュへ変換する。
+
+別のPowerShellで、`.env`のSupabase設定をプロセス内だけWebへ渡す。
+
+```powershell
+foreach ($line in Get-Content .env) {
+  if ($line -match '^SUPABASE_URL=(.*)$') {
+    $env:VITE_SUPABASE_URL=$matches[1].Trim().Trim('"').Trim("'")
+  }
+  if ($line -match '^SUPABASE_PUBLISHABLE_KEY=(.*)$') {
+    $env:VITE_SUPABASE_PUBLISHABLE_KEY=$matches[1].Trim().Trim('"').Trim("'")
+  }
+}
+node node_modules/vite/bin/vite.js --config apps/web/vite.config.ts apps/web --host 127.0.0.1 --strictPort
+```
+
+`.env`自身は変更しない。自動APIテストにはこの認証検証DBを指定しない。DBテストは架空データを作成・削除するため、別の専用DBを使う。
+
+## 残る認証設定と手動確認
+
+Google有効化か、先にメールで確認するかをユーザーへ確認中。認証方式はまだ変更していない。
+
+Googleを使う場合は、Google OAuthクライアントとSupabaseのGoogle provider設定が必要。Google側には当該Supabaseのcallback URLを設定し、Supabase側には実際に使うWebの`/login`を戻り先として許可する。今回のWebは`http://127.0.0.1:47310/login`であり、`localhost`とは別のURLなので一致を確認する。クライアント秘密値はチャットやリポジトリへ書かない。
+
+1. Google設定後、実際に使うブラウザからログインする。アカウント選択や同意は本人が行う。
+2. 未所属なら`.env.auth-verification`の招待コードで架空団体に参加する。
+3. 架空の表示名を登録し、ホームへ進む。
+4. 架空の本文・任意タグで投稿する。
+5. 再読み込み後も所属・表示名・投稿が残るか確認する。
+6. ログアウトしてログイン画面へ戻ることを確認する。
+
+メール方式を選ぶ場合も、既存の開発用機構とF01の範囲内で設定を確認してから進める。現時点ではメールの送信やテスト利用者の作成は行っていない。
+
+## 確認結果
+
+- Web経由の`GET /api/health`：200。
+- 未認証の`GET /api/v1/me`：401。
+- 実Supabaseに対する無効トークンでの`GET /api/v1/me`：401。
+- 型チェック・Web10テスト：成功。
+- Plasmicを含む`pnpm build`：成功。既存の循環依存等の警告はあるが、ビルド失敗なし。
+- main相当のAPI183件：別の専用DBで成功、skipなし。
+- F12 `9ebd4f1`：mainへ取り込まず隔離コピーでAPI223件を再実行、成功、skipなし。所有者/団体/非公開情報の制限、会話保持削除、同時操作を差分レビューした範囲で、新たな修正必須の不具合は発見していない。実認証・画面結合の成功を意味しない。
+- 追加BEはpush済み・未PR・main未マージ。今回の検証にF12の0010は不要で、認証検証DBには適用していない。
+- 実利用者のログイン・招待参加・投稿：Google無効のため未実施。
+
+Web/APIは確認を続けられるよう起動したまま。終了時は各ターミナルで`Ctrl+C`、DBは必要に応じて`docker stop koko-social-test-db`。データやvolumeは削除しない。

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
 import { createFeed } from './pages/feed';
 import HomePage from './pages/HomePage';
+import { createAccounts } from './pages/profileApi';
 
 type Me = {
+  id: string;
   displayName: string;
   organization: { id: string; name: string } | null;
   profileCompleted: boolean;
@@ -90,7 +92,7 @@ export default function LoginPage() {
       }
       return response;
     }
-    return { request, feed: createFeed(request) };
+    return { request, feed: createFeed(request), accounts: createAccounts(request) };
   }, [identity]);
 
   const signedIn = Boolean(token);
@@ -110,7 +112,7 @@ export default function LoginPage() {
     if (token === undefined || (token && !account)) return;
     const needsOnboarding = account && (!account.organization || !account.profileCompleted);
     const destination = !token ? '/login' : needsOnboarding ? '/onboarding'
-      : window.location.pathname.startsWith('/posts/') ? window.location.pathname : '/';
+      : /^\/(posts\/.*|me|settings|members\/[^/]+(?:\/following|\/followers)?)$/.test(window.location.pathname) ? window.location.pathname : '/';
     if (window.location.pathname !== destination) window.history.replaceState(null, '', destination);
   }, [token, account]);
 
@@ -214,6 +216,7 @@ export default function LoginPage() {
 
   if (token && account?.organization && account.profileCompleted) {
     return <HomePage key={identity + account.organization.id} feed={api.feed} member={account.displayName}
+      accounts={api.accounts} viewer={account.id}
       logout={signOut} busy={busy} failure={failure} />;
   }
 

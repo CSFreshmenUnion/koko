@@ -1,0 +1,29 @@
+.account { overflow-wrap:anywhere }
+.follow-links { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 }
+.timeline .follow-links button { color:#116954; padding:7px 12px; font-size:14px }
+.timeline .member-row { display:grid; width:100%; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; text-align:left; gap:14px; padding:16px; margin-bottom:10px; overflow-wrap:anywhere }
+.member-row b { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:#ddf3ea; color:#12604d }
+.member-row small { display:block; color:#526a65; margin-top:4px }
+.member-row small:empty { display:none }
+.account .tags { margin-top:12px }
+.account .tags span { background:#edf8f4; color:#116954; padding:6px 10px; border-radius:12px }
+.account [role=group] { display:flex; gap:8px; margin:22px 0 }
+.account > [role=group] > [aria-pressed=true] { background:#087960; color:white }
+.account > [role=group] { flex-wrap:wrap }
+.timeline .liked-content { display:grid; gap:6px; width:100%; text-align:left; margin-top:10px; padding:10px 0; border:0; white-space:pre-wrap; overflow-wrap:anywhere }
+.timeline .liked-content:hover { color:#116954 }
+.account fieldset { padding:0; border:0; margin:0; display:grid; gap:14px; min-width:0 }
+.account select { padding:10px; font:inherit; border-radius:12px; border:1px solid #dce6e3; min-width:0 }
+.profile-tag { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; gap:6px }
+.timeline form.account button[type=button] { background:white; color:#116954 }
+.timeline form.account button:disabled { opacity:.6 }
+.timeline .byline .author { padding:0; font-weight:bold; border:none; color:#116954; text-decoration:underline; text-underline-offset:3px }
+@media(max-width:760px) {
+  .timeline aside { flex-wrap:wrap; overflow-wrap:anywhere }
+  .timeline aside nav { display:flex; flex-wrap:wrap; gap:6px }
+  .timeline aside nav a.account-link { display:block }
+  .profile-tag { grid-template-columns:1fr 1fr }
+  .profile-tag input { grid-column:1/-1 }
+  .profile-tag button { grid-column:2 }
+  .timeline .account h1 { font-size:22px }
+}

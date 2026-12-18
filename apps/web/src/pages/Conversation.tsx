@@ -144,8 +144,8 @@ export default function Conversation({ feed, root: entry, update, search }: Prop
     {status === 'ready' && next && <button onClick={() => setPage({ cursor: next })}>返信をもっと見る</button>}
     <div ref={composer} hidden={selected.isDeleted}>
       {!selected.isDeleted && <>
-      <p>返信先　{selected.author.displayName}「{Array.from(selected.body).slice(0, 32).join('')}」</p>
-      <PostForm feed={feed} replyToId={selected.id} done={() => {
+      <p className="reply-target">返信先　{selected.author.displayName}「{Array.from(selected.body).slice(0, 32).join('')}」</p>
+      <PostForm key={selected.id} feed={feed} replyToId={selected.id} done={() => {
         setTarget(root.id);
         setPage({ cursor: null });
       }} />

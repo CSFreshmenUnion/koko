@@ -9,8 +9,10 @@ export type Profile = {
 export type Changes = Partial<Omit<Profile, 'id'>>;
 export type HistoryKind = 'posts' | 'replies';
 export type FollowKind = 'following' | 'followers';
+export type MemberSummary = Pick<Profile, 'id' | 'displayName' | 'tags' | 'visibility'>;
+export type Recommendation = { member: MemberSummary; reasons: string[] };
 export type FollowPage = {
-  items: Pick<Profile, 'id' | 'displayName' | 'tags'>[];
+  items: MemberSummary[];
   nextCursor: string | null;
 };
 export class InvalidFollowCursor extends Error {}
@@ -22,6 +24,14 @@ export function createAccounts(send: (path: string, options: RequestInit) => Pro
     return response.json();
   }
   return {
+    members(q: string, tag: string, signal: AbortSignal) {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set('q', q.trim());
+      if (tag.trim()) params.set('tag', tag.trim());
+      return request<MemberSummary[]>('members' + (params.size ? '?' + params : ''), { signal });
+    },
+    recommendations: (signal: AbortSignal) =>
+      request<Recommendation[]>('recommendations/members', { signal }),
     follow(id: string, method: 'GET' | 'PUT' | 'DELETE', signal?: AbortSignal) {
       return request<{ following: boolean }>('members/' + encodeURIComponent(id) + '/follow', { method, signal });
     },

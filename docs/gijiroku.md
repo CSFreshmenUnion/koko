@@ -13,6 +13,106 @@
 
 ## 記録
 
+### 046 文書全体・承認済みIssue10件を現状へ同期
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーの各種文書/Issue更新指示と、10件更新・3件クローズの要約への明示承認。その後PRのマージまで明示指示。
+- 文書 — status、tasks、tests、handover、API/DB/F12、画面/サンプル/デプロイ/デモ/開発手順を同期。F12/9ebd4f1はmain反映済み、クラウド0010適用済み、認証差分はPR #79として区別。古い「ローカルのみ」「画面未接続」を現在版から除き、実装済みと未確認の実OAuth/複数人/公開デプロイを分けた。
+- Issue — #1/#2/#7/#19/#23/#27/#43/#45/#47/#57の本文を更新。#43/#45/#47はmain反映・DB適用・API検証済みとしてクローズ。#57の題名/受入条件は採用5方式へ変更し、Apple/Azure保留、X/Spotify削除を明記。対象の担当/ラベルと他Issueの状態は保持した。元の受入条件は採用範囲変更分を除き保持。
+- 確認 — 更新後の全Issueを再取得し、承認した3件以外の状態変更なし、対象の担当/ラベル不変を確認。変更Markdownのファイルリンクとdiffを確認。コード変更なしのため直前のAPI262/Web38/型/Webビルド結果を引き継ぎ、重複実行しない。
+- 反映方針 — 作業中にPR #79が別操作でマージ済み（dfba3d0、CI成功）になったため、今回の文書整理はdocs/current-state-syncで別PRにする。文書と対象Issueも#79反映済みへ同期。CI成功後にユーザー指示どおり文書PRをマージする。未追跡frontend-tasks.mdは保持し、DB操作/削除や秘密値コミットはしない。
+
+### 045 認証・クラウド接続ブランチを最新mainへ追従してPR準備
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーのPR作成指示。push/PR作成まででmainマージは行わない。
+- 統合 — feat/backend-authへorigin/mainをマージ。LoginPage.test.tsxはメールリンク追加テストとmainの認証失敗テストを両方維持し、frontend.mdはmainの追加画面構成を残して通常メール認証の説明を統合した。共有mainと未追跡frontend-tasks.mdは変更しない。
+- 検証 — 統合後のAPI262件が0010対応の専用ローカルDBで成功・skipなし。Web38件・TypeScript型・Web本番ビルドも成功。pnpmは隔離worktreeの依存自動再配置をTTYなしで中止したため再インストールせず、同じ既存TypeScript/Vitest/Viteを直接実行した。Plasmic全体ビルドは先行記録で成功済み、今回統合後は変更したWebのビルドを確認。
+- 収録範囲 — 以前依頼された通常メールリンク画面、クラウド用Compose上書き、管理用Auth設定CLI、API認証/設定テスト、仕様・実行記録。新しいOAuthログインボタンは作っていない。秘密ファイル・管理トークン・バックアップは含めない。
+- 制約 — DB削除禁止を維持。クラウドへのpytest実行・DB変更・Issue変更は今回行わない。各OAuthの実ログインは未確認で、PRにも明記する。
+
+### 044 クラウドDB接続を再確認しGitHub/Slackを有効化
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーが現段階の設定でDBへつないで作業を継続するよう依頼。先行の認証設定全般の実施許可と保存された各社資格情報を利用。
+- DB — ルート.envのDATABASE_URLはクラウドSession pooler。読み取りで接続成功、0010_social_management、利用者/所属/投稿各1件を確認。DBの変更・削除は一切行っていない。
+- 認証 — Discordは既に有効。資格情報がそろったGitHub/Slack OIDCだけを管理APIへ反映し、Email/Discord/GitHub/Slackの4方式が有効であることを再取得確認。Googleは資格情報未準備で無効。Apple/Azure/X/旧Twitter/Spotifyは無効を維持。
+- 起動 — Web経由health200、未認証/me401を確認。実ユーザーでの新しいOAuthログイン完了や各社callbackの正しさは未確認。フロントコードは変更せず、ログインボタン接続はFE作業として残る。
+- 反映 — auth-providersを更新。今回も認証ブランチworktreeへ記録し、共有main・Issue・push/PR/mainマージは変更しない。
+
+### 043 ログイン方式を5方式に整理、Apple/Azure保留・X/Spotify削除
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーがApple/Azureを保留、X/Spotifyを削除と明示。
+- 反映 — 現在の対象はGoogle・メールリンク・Discord・GitHub・Slack。設定CLIの既定/指定可能方式をこの5つに限定し、保留/削除の4方式は有効化できない。ローカル.env.supabase-authからX/Spotifyの空入力欄を除去し、管理トークン・他サービス・保留欄は維持した。
+- 確認 — 管理API読み取りでApple/Azure/X/旧Twitter/Spotifyはすべて無効だったためクラウド変更なし。対象外方式の拒否を含むCLI19テスト成功。DBやテーブル/保存データの操作・削除は行っていない。API共通認証の過去のテスト/議事録は履歴として残す。
+- 文書 — F01、backend、auth-providers、決定事項を同期。フロントコード・Issue状態は変更せず、push/PR/mainマージも行わない。
+
+### 042 [重要] 認証管理APIの接続・戻り先設定、DB削除禁止
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーがSupabase各ログイン設定を可能な範囲で実施するよう依頼。管理用トークンをGit対象外ファイルへ保存し、「DB削除だけは絶対にしない」と明示した。今後もDB削除は行わない。
+- 実施 — 管理APIでAuth設定を読み取り、Email有効・Googleを含む全OAuthのClient ID/Secret未登録を確認。Emailを維持し、実Webの127.0.0.1/localhost:47310/loginをRedirect URLsへ追加して再確認。Site URL・メール確認方針・未準備のOAuth方式を保持し、DB操作は一切しなかった。秘密値は出力/コミットしない。
+- ツール — Browser UseとWindows Computer Useのhelperがパス不存在で起動不能。プラグインも調査したがAuth設定更新の専用ツールがなく管理APIを使用。ブラウザの認証情報を別手段で抽出することはしない。
+- 実装 — feat/backend-authのworktreeでapp.auth_setupを追加。既定は公開設定の読み取り、--apply時のみ準備済みproviderを有効化。各社資格情報は.env.supabase-auth、AzureはテナントURLも明示。戻り先は既存リストを保持して追加。SQL/DB操作の機能はない。
+- 検証 — 全API217件が専用ローカルDBで成功し、後続の戻り先追加3ケースを含むCLI19テストも成功。送信先固定・秘密値非表示・未準備provider保持・既定読み取り・URL検証を確認。フロントコードは変更しない。
+- 残作業 — 各社OAuthアプリ作成とClient ID/Secret取得が必要。PATはこれらの代わりにならない。値がそろった方式からAPI設定反映→フロント接続→実ログインを確認する。現時点で全OAuthを使える状態にはしていない。記録と設定手順はauth-providers.md。
+
+### 041 複数ログイン方式のバックエンド受入確認
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーがGoogleに加えメール・Discord・Twitter・Apple・Azure・GitHub・Slack・Spotifyを希望し、バックエンドだけ変更するよう指定。
+- 対応 — feat/backend-authの専用worktreeでAPIテストと仕様/設定手順のみ追加。既存auth.pyは方式に依存せずSupabase /auth/v1/userのUUIDを使うため、独自OAuth APIやDB列は追加しない。同じUUIDは同じプロフィール/所属、別UUIDは別利用者。APIでメール/名前から勝手に統合しない。
+- 検証範囲 — 9方式×2ケースで、外部IDや編集可能metadataを本人IDへ採用せず、metadataの団体ID/adminで招待を迂回できないことを確認。クラウドDBにpytestは実行せずローカル専用DBを使う。外部Auth応答はモックであり、各社の実ログイン完了を意味しない。
+- 結果 — 認証ブランチのAPIは既存183＋追加18の計201件成功・skipなし。共有mainのフロントは別検証として型チェック・36テスト・Plasmicを含む全体ビルド成功。インストール済みSDKはx/slack_oidcの型を持つことを確認した。
+- 設定状況 — 公開Auth設定の読み取りでEmail有効、Google/Discord/X/Apple/Azure/GitHub/Slack/Spotifyは無効。Client ID/Secret等は未取得・未設定。公式現行X providerはx、Slackはslack_oidc、Azureはemail scopeが必要と文書化。実際の各社設定とボタンは残る。
+- 反映 — auth-providers.md、F01、backend、README、決定事項を更新。フロントコード・Supabase provider設定・秘密値・Issue状態は変更しない。push/PR/mainマージもしない。
+
+### 040 クラウドDBへの実データ移行と最新main用0010を適用
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザー提供のSession pooler接続文字列、および「最新mainに合わせてクラウドDBも0010へ進める」の明示承認。
+- 移行 — SSL接続とRLSを迂回できるAPI用ロールを確認。クラウドpublicスキーマは空だった。ローカル認証検証DBのカスタムdumpと.envをGit対象外.env.cloud-backupへ保存し、0009をクラウドへ適用。13アプリテーブル・計6行をコピーし全テーブルの内容ハッシュを照合。利用者・所属・団体・投稿・タグ・招待ハッシュ等のID/関係を保持し、Auth/storage管理スキーマは未変更。
+- 切り替え — ルート.envのDATABASE_URLをクラウドへ変更。プロフィール取得と架空投稿の作成/独立DB読取/API再取得を確認し、検証用投稿のみ除去して既存データを維持。これは本人IDを指定した制御されたAPI呼び出しで、実ブラウザ認証の再実行ではない。
+- 同時作業への対応 — 別の操作で共有フォルダがmainへ切り替わりF12がマージされていたため、上書きせずfeat/backend-authのworktreeを.env.cloud-backup/auth-worktreeへ作成。ユーザーへ確認し、クラウドpublicスキーマを追加dump後0010_social_management(head)へ更新。APIは共有フォルダの最新mainでクラウドへ接続して再起動。
+- 0010確認 — プロフィール・本人いいね・プロフィール投稿・フォロー状態/双方一覧を取得し、架空投稿で作成/編集/いいね/会話保持削除を確認。検証行だけ除去して既存投稿1件を維持。全アプリテーブルのRLS有効、Web経由health200・未認証/me401・OpenAPI/F12ルートも確認した。実利用者のブラウザ再読み込み確認は残る。
+- 保持/未実施 — ローカルDB/volumeとバックアップを保持。クラウドにpytestは実行しない。認証ブランチのpush/PR/mainマージ、GitHub Issue変更、Web/APIの公開デプロイはしていない。未追跡frontend-tasks.mdも保持。詳細はcloud-database.md。
+
+### 039 アプリデータのクラウドDB集約を開始
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーが「クラウドDBに全情報を保存できるようにしたい」と指示。feat/backend-authで継続。
+- 方針 — Authだけでなく既存アプリテーブルをSupabase PostgreSQLへ集約し、FastAPI/RLSを維持する。ローカルの利用者・所属・投稿等はIDと関係を保持して移行する。クラウドの既存データやSupabase管理スキーマを上書きしない。
+- 実施 — 既存.envのDBパスワード有無を秘密値なしで確認。直接接続先はIPv6のみで、SSL接続はOperationalError。Session poolerのホストは推測せずユーザーへ確認中。クラウドDBに対するマイグレーション・データ移行・接続先変更はまだ行っていない。
+- 設定 — compose.supabase.yamlでDATABASE_URLを反映しローカルDB起動依存を外す。ダミー値のCompose configで上書き反映・依存解除・標準ローカル設定不変を検証。接続/バックアップ/移行/再起動はcloud-database.mdに記録した。
+- 残作業 — 実Session poolerホストの取得、読み取り接続、クラウドスキーマ確認、バックアップと0009適用、既存アプリデータ移行、API再起動後の照合。0010/F12は今回取り込まない。実データのあるクラウドにpytestを実行しない。
+
+### 038 メール認証から招待参加・投稿保存までの実接続を確認
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーのログイン成功報告とSupabase接続確認依頼。
+- 確認 — クラウドSupabaseの設定取得200、Email provider有効。APIログで認証済み/me200、招待参加200、プロフィール保存200、投稿作成201、一覧再取得200、いいね追加/解除200。ローカル専用検証DBの集計は利用者/有効所属/初期設定済み/投稿が各1件。個人情報・トークンは取得/表示していない。
+- 範囲 — Supabase AuthからFastAPIのBearer検証とアプリDB保存まで動作。アプリDBはローカルPostgreSQLであり、SupabaseクラウドDB接続を確認した意味ではない。Google認証・複数利用者/別団体・デプロイ環境は残る。詳細はauth-verification.md。
+
+### 037 通常ログイン画面にメールリンク認証を追加
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーの「メール認証も追加して」という指示。既存メールリンク機構をクラウドでも使えるよう拡張。
+- 実装 — feat/backend-authでGoogleとメール入力を併設。Supabase signInWithOtpのPKCEリンクを利用し、既存のBearer認証・招待参加・表示名設定へ接続する。送信中は入力/送信/Googleを無効化、空入力を防止、失敗時はアドレス保持。ローカルメール専用の案内も維持。パスワード方式や独自認証APIは追加しない。
+- 検証 — 型チェック・Web12テスト・Plasmicを含む全体ビルド成功。通常環境での併設・送信内容・失敗時保持・二重送信防止を検証。実ブラウザでメール入力/Google/空入力防止と375px幅の横溢れなしを確認。実メールの送受信・ログイン後の参加/投稿は本人操作待ちで未実施。
+- 文書 — F01、決定事項、frontend、auth-verificationを同期。Googleは現在のクラウド設定で無効、メールは有効。SMTP/送信制限と実際の/loginのRedirect URL許可は実送信時に確認が必要。
+- 反映 — 未追跡frontend-tasks.mdは今回のコミットへ含めない。push・PR・mainマージ・Issue変更はしない。
+
+### 036 実認証の検証準備と追加バックエンドの再レビュー
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーが実Supabaseでのログイン・招待参加・投稿の確認と追加BEレビューを依頼。コード変更先はfeat/backend-authを指定。
+- ブランチ — 古いfeat/backend-authへmainを取り込んだ。議事録のadd/add競合は旧版の全非空行がmain版に含まれることを比較して解消。未追跡のfrontend-tasks.mdは保持し、今回の変更へ混ぜない。
+- 環境 — クラウドSupabaseの設定取得200、Google無効・メール有効。認証方式の選択を質問中で、provider設定や秘密値は未変更。既存開発DBは0005だったため触らず、別コンテナ内の新規koko_auth_verificationへ0009を適用。架空団体と招待を用意し、値はGit対象外ファイルのみへ保存。
+- 検証 — Web/APIを起動し、health200・未認証/無効トークン401。型チェックとWeb10件、main API183件、Plasmicを含む全体ビルドが成功。F12の9ebd4f1は隔離コピーと専用DBで223件再成功・skipなし。差分レビュー範囲で新たな修正必須の指摘なし。実認証の成功とは区別する。
+- 残作業 — Google有効化またはメール方式の選択、本人のブラウザ認証、招待参加→表示名→投稿→再読み込み。クラウドDB適用、デプロイ、F12画面結合は未実施。
+- 反映 — 詳細と再起動手順はdocs/auth-verification.md。F12はユーザーの前の指示でpush済み・未マージ。今回PR作成・mainマージ・Issue更新は行っていない。
+
 ### 035 文書全体と開発Issue29件を現在の状態へ整理
 
 - 日付 — 2026-12-18

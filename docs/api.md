@@ -38,9 +38,9 @@ PostPageは `{ items: Post[], nextCursor: UUID or null }`。続きを同じ検�
 
 main用の厳密なJSON例は [samples/README.md](samples/README.md)。独自Cookie認証、/connections、/graph、AI活動提案、/games、/notificationsは未実装で、動くエンドポイントとして案内しない。
 
-## F12確定API（ローカル9ebd4f1のみ）
+## F12確定API（main反映済み）
 
-これらのコード/0010はmain未反映。文書のマージとAPI提供開始を混同しない。詳細な権限・並び順・受入条件は [F12](features/F12-account-social-management.md)。
+これらのコード/0010はmain cc640b1へ反映済み。クラウド検証DBも0010適用済み。認証・環境設定のPR #79とは別。詳細な権限・並び順・受入条件は [F12](features/F12-account-social-management.md)。
 
 | API | 契約 |
 | --- | --- |

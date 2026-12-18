@@ -1,6 +1,6 @@
-# F12用サンプル（main未対応）
+# F12反映前に分離したサンプル（履歴）
 
-対象はローカルfeat/backend-social-management / 9ebd4f1。該当コミットでモデルと照合済みのJSONをコピーしたもの。文書だけを取り込んでもmainのAPIは変わらない。
+9ebd4f1でモデル照合したサンプルを分離保存した履歴。現在F12コードはmain反映済み。通常は[直上のサンプル](../README.md)とmainの契約テストを使う。未対応という古い状態を現在のmainへ適用しない。
 
 post/posts-page/replies-page/relatedはupdatedAtとisDeletedを含む。post-deletedは会話内に残る空本文の印、post-edit-requestは本人部分編集、follow-stateは状態応答、member-pageはフォロー双方一覧の形式。
 

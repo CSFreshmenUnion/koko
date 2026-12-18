@@ -19,12 +19,12 @@ export default function Bubble({ post, open }: { post: Post; open: (post: Post) 
   const button = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState<Point>([0, 0]);
   const [dragging, setDragging] = useState(false);
-  const bind = useDrag(({ offset, active, tap, event }) => {
+  const handle = useRef<HTMLSpanElement>(null);
+  const canDrag = useRef(false);
+  const bind = useDrag(({ offset, active, tap }) => {
+    if (!canDrag.current || tap) return;
     setDragging(active);
-    if (tap) {
-      // A browser can omit the synthetic click immediately after a swipe.
-      if (event.type === 'pointerup' && 'pointerType' in event && event.pointerType === 'touch') open(post);
-    } else if (button.current) setPosition(constrain(button.current, offset));
+    if (button.current) setPosition(constrain(button.current, offset));
   }, {
     from: () => position,
     filterTaps: true,
@@ -45,10 +45,17 @@ export default function Bubble({ post, open }: { post: Post; open: (post: Post) 
     return () => observer.disconnect();
   }, []);
 
-  return <button {...bind()} ref={button} onClick={() => open(post)} aria-haspopup="dialog"
+  return <button {...bind()} ref={button} aria-haspopup="dialog"
+    onPointerDownCapture={event => {
+      canDrag.current = event.pointerType === 'mouse' || event.target === handle.current;
+    }}
+    onClick={event => {
+      if (event.target !== handle.current) open(post);
+    }}
     data-dragging={dragging} style={{ translate: position[0] + 'px ' + position[1] + 'px' }}>
     {post.title && <strong>{post.title}</strong>}
     <span>{post.body}</span>
     {post.tags.length > 0 && <small>{post.tags.map(t => '#' + t).join(' ')}</small>}
+    <span className="bubble-handle" ref={handle} aria-hidden="true" title="ドラッグして移動">✥</span>
   </button>;
 }

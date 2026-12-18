@@ -9,11 +9,12 @@ from sqlalchemy import Connection, Engine, text
 
 from app.api_errors import ApiError
 from app.auth import get_authenticated_user_id
-from app.db import get_db_engine
+from app.db import apply_request_timeouts, get_db_engine
 
 
 def get_connection(engine: Annotated[Engine, Depends(get_db_engine)]) -> Iterator[Connection]:
     with engine.begin() as connection:
+        apply_request_timeouts(connection)
         yield connection
 
 

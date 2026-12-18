@@ -9,7 +9,7 @@ from sqlalchemy import Connection, Engine, text
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import AUTH_ERRORS, MEMBER_ERRORS, VALIDATION_ERRORS, error_description
 from app.auth import get_authenticated_user_id
-from app.db import get_db_engine
+from app.db import apply_request_timeouts, get_db_engine
 from app.invitations import hash_invite_code
 from app.tags import check_storable, normalize_tag, unique_tags
 
@@ -242,6 +242,7 @@ def join_organization(
 ) -> Me | JSONResponse:
     code_hash = hash_invite_code(payload.inviteCode)
     with engine.begin() as connection:
+        apply_request_timeouts(connection)
         ensure_user(connection, user_id)
         retry_after = record_invite_attempt(connection, user_id)
         if retry_after is not None:

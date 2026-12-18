@@ -2,7 +2,6 @@
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from os import environ
 from threading import Thread
 from uuid import UUID, uuid4
 
@@ -14,6 +13,7 @@ from app.auth import get_authenticated_user_id
 from app.db import create_db_engine, get_db_engine
 from app.invitations import issue_invite
 from app.main import app
+from tests.db_guard import resolve_test_database_url_or_skip
 
 PUBLISHABLE_KEY = "test-publishable-key"
 POSTS = "/api/v1/posts"
@@ -96,9 +96,7 @@ class Mvp:
 
 @pytest.fixture
 def mvp(monkeypatch, auth_users):
-    if not environ.get("TEST_DATABASE_URL"):
-        pytest.skip("requires a migrated test database")
-    monkeypatch.setenv("DATABASE_URL", environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("DATABASE_URL", resolve_test_database_url_or_skip())
     assert get_authenticated_user_id not in app.dependency_overrides
     engine = create_db_engine()
     monkeypatch.setitem(app.dependency_overrides, get_db_engine, lambda: engine)

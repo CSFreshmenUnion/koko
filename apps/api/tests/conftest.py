@@ -10,6 +10,23 @@ from sqlalchemy import Engine, text
 from app.auth import get_authenticated_user_id
 from app.db import create_db_engine, get_db_engine
 from app.main import app
+from tests.db_guard import (
+    UnsafeTestDatabaseError,
+    is_truthy_env,
+    resolve_test_database_url_or_skip,
+    validate_test_database_url,
+)
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    try:
+        validate_test_database_url(
+            environ.get("TEST_DATABASE_URL"),
+            require_db=is_truthy_env(environ.get("REQUIRE_DB_TESTS")),
+            allow_remote=is_truthy_env(environ.get("ALLOW_REMOTE_TEST_DB")),
+        )
+    except UnsafeTestDatabaseError as error:
+        raise pytest.UsageError(str(error)) from None
 
 
 class World:
@@ -53,9 +70,8 @@ class World:
 
 @pytest.fixture
 def world(monkeypatch):
-    if not environ.get("TEST_DATABASE_URL"):
-        pytest.skip("requires a migrated test database")
-    monkeypatch.setenv("DATABASE_URL", environ["TEST_DATABASE_URL"])
+    test_database_url = resolve_test_database_url_or_skip()
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
     engine = create_db_engine()
     with TestClient(app) as client:
         state = World(engine, client)

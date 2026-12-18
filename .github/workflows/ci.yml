@@ -54,3 +54,4 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://karno:karno@127.0.0.1:${{ job.services.postgres.ports[5432] }}/karno
           TEST_DATABASE_URL: postgresql+psycopg://karno:karno@127.0.0.1:${{ job.services.postgres.ports[5432] }}/karno
+          REQUIRE_DB_TESTS: "1"

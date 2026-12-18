@@ -11,7 +11,8 @@
 | main | cc640b1でF12（9ebd4f1）を取り込み済み。プロフィール投稿・本人いいね一覧・フォロー・本人編集/会話保持削除、0001〜0010あり。F12の追加PRは不要 |
 | mainの画面 | 泡ホーム・検索・投稿・返信/関連・アカウント・本人いいね一覧・フォロー・編集削除を実装済み。UI改善Issue #56/#59〜#78は別途残る |
 | PR #79 | dfba3d0でmain反映済み。通常メールリンク、クラウドCompose、管理Auth設定CLI、追加テスト/文書。CI成功 |
-| PR #105 | feat/post-relevance-clusteringでOPEN・CI通過済み。外部AIなしの投稿関連度判定（/posts/{id}/related拡張）とコミュニティ自動集約API（GET /posts/field）。DB移行不要。FE接続は#106 |
+| PR #105 | mainへマージ済み（6d29b33）。外部AIなしの投稿関連度判定（/posts/{id}/related拡張）とコミュニティ自動集約API（GET /posts/field）。DB移行不要。FE接続は#106 |
+| BE P1運用信頼性（#88/#89/#93/#94/#96） | DB障害の共通JSON応答（503/500）、`GET /api/ready`、トランザクション局所SQL/ロックタイムアウト、テストDB誤接続ガード・`REQUIRE_DB_TESTS=1`、`X-Request-ID`構造化ログを実装 |
 | クラウドDB | Supabase PostgreSQLへ既存データを移行済み、0010適用・RLS有効。現在のローカルAPIはクラウドDBへ接続 |
 | 認証設定 | Email/Discord/GitHub/Slack OIDC有効。Googleは資格情報待ち。Apple/Azure保留、X/Spotify削除 |
 | 公開デプロイ | 未完了。ローカルWeb/APIとクラウドDBの接続成功は公開サービスの完成を意味しない |

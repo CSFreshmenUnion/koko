@@ -1,4 +1,3 @@
-from os import environ
 from uuid import uuid4
 
 import pytest
@@ -9,11 +8,11 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import get_authenticated_user_id
 from app.db import create_db_engine, get_db_engine
 from app.main import app
+from tests.db_guard import resolve_test_database_url_or_skip
 
 
-@pytest.mark.skipif(not environ.get("TEST_DATABASE_URL"), reason="requires a migrated test database")
 def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("DATABASE_URL", resolve_test_database_url_or_skip())
     engine = create_db_engine()
     first, second, outsider, unjoined = (uuid4() for _ in range(4))
     org, other_org = uuid4(), uuid4()

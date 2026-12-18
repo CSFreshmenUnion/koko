@@ -1,5 +1,8 @@
 # バックエンド引継ぎ
 
+F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PRレビュー・main反映・クラウド0011/0012移行・実OAuthは未実施でOPEN維持。承認済みの10件の進捗本文を反映済み。
+
+
 現在地は[status.md](status.md)。契約は[api.md](api.md)、[database.md](database.md)、[F12](features/F12-account-social-management.md)。
 
 ## 実装場所
@@ -18,7 +21,7 @@ PR #79統合版でAPI262件・skipなし、Web38件、型・Webビルド成功�
 
 ## 次の作業
 
-F13の追加は[仕様](features/F13-multi-organization.md)と[Issue #112〜#121](multi-organization-issues.md)を読む。全体プロフィールは団体参加時のひな形で、団体別の変更を独立保持する。未実装のため現在の単一所属APIと混同しない。最新ローカルAPI290/Web68件の検証結果と既知E2E停止は[tests.md](tests.md)を参照。
+F13の追加は[仕様](features/F13-multi-organization.md)と[Issue #112〜#121](multi-organization-issues.md)を読む。全体プロフィールは団体参加時のひな形で、団体別の変更を独立保持する。機能ブランチ実装済みだがmain未反映のため、現行の単一所属APIと混同しない。最新ローカルAPI290/Web68件の検証結果と既知E2E停止は[tests.md](tests.md)を参照。
 
 1. PR #79はdfba3d0でmain反映済み。チームの起動環境と秘密設定を最新mainに合わせる。
 2. #7/#57でログインボタンを接続し、実OAuthと実認証複数利用者の通しを確認する。

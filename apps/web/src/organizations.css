@@ -1,0 +1,9 @@
+.organization-shell { max-width: 56rem; margin: auto; padding: 1.25rem; }
+.organization-shell nav, .organization-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.5rem; }
+.organization-shell section { padding: 1.5rem; border: 1px solid #485260; border-radius: 1rem; }
+.organization-shell form { display: grid; gap: .75rem; }
+.organization-shell label { display: grid; gap: .4rem; }
+.organization-shell input, .organization-shell textarea { width: 100%; box-sizing: border-box; }
+.organization-shell li { margin: 1rem 0; }
+.profile-avatar { display: inline-flex; width: 4rem; height: 4rem; align-items: center; justify-content: center; object-fit: cover; border-radius: 50%; }
+.organization-bar { padding: .75rem; border-bottom: 1px solid #485260; }

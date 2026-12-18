@@ -78,7 +78,7 @@ class Activity(BaseModel):
 ACTIVITY_SELECT = """
     SELECT a.id, a.title, a.description, a.capacity, a.duration_minutes AS "durationMinutes",
            a.status, a.started_at AS "startedAt",
-           jsonb_build_object('id', c.id, 'displayName', c.display_name, 'avatarUrl', c.avatar_url) AS creator,
+           jsonb_build_object('id', c.user_id, 'displayName', c.display_name, 'avatarUrl', c.avatar_url) AS creator,
            ARRAY(
                SELECT t.name FROM activity_tags at JOIN tags t ON t.id = at.tag_id
                WHERE at.activity_id = a.id ORDER BY t.name
@@ -87,15 +87,15 @@ ACTIVITY_SELECT = """
                SELECT jsonb_agg(
                    jsonb_build_object(
                        'user', jsonb_build_object(
-                           'id', u.id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url
+                           'id', u.user_id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url
                        ),
                        'status', m.status
-                   ) ORDER BY u.id <> a.creator_id, m.joined_at NULLS LAST, u.id
+                   ) ORDER BY u.user_id <> a.creator_id, m.joined_at NULLS LAST, u.user_id
                )
-               FROM activity_members m JOIN users u ON u.id = m.user_id
+               FROM activity_members m JOIN organization_profiles u ON u.user_id = m.user_id AND u.organization_id = :org
                WHERE m.activity_id = a.id
            ) AS members
-    FROM activities a JOIN users c ON c.id = a.creator_id
+    FROM activities a JOIN organization_profiles c ON c.user_id = a.creator_id AND c.organization_id = :org
     WHERE a.organization_id = :org
 """
 

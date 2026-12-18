@@ -1,6 +1,8 @@
 # API契約
 
-将来の複数団体APIは[F13](features/F13-multi-organization.md)の設計案に分離した。/accountと/orgs/{organizationId}/...案は未実装・レビュー前で、この文書の現行APIとして呼び出さない。団体非指定APIの複数所属時の互換応答も実装前に合意する。
+
+
+F13の/accountと/orgs/{organization_id}/...は機能ブランチに実装済み。旧団体APIは1所属だけ互換、複数所属は409 ORGANIZATION_REQUIRED。GET /meの未所属200は維持。[詳細契約](features/F13-multi-organization.md)。
 
 更新: 2026-12-18。ベースパス `/api/v1`。実装の正は対象コードで生成するOpenAPI `/api/v1/openapi.json`、Swagger UIは `/api/docs`。[mainとF12の区別](status.md) を先に確認する。
 
@@ -69,3 +71,14 @@ F12 PostはupdatedAt（未編集null）とisDeletedを追加。削除時はbody=
 編集は会話構造/著者/所属を変更不可。投稿行ロックで編集/削除/いいね/直接返信を直列化。同時編集は後の更新を採用し、履歴は作らない。投稿カーソルは削除後も位置を保持。解除された関係のカーソルは400、他団体の投稿カーソル404。一覧の関係を変更した後は先頭から再取得する。
 
 例は [F12用サンプル](samples/f12-pending/README.md)。本人操作のUI判定は表示名でなくMe.idとauthor.idを使い、APIも権限を必ず検証する。
+
+## F13 API（機能ブランチで実装済み・main未反映）
+
+| API | 応答 |
+| --- | --- |
+| GET/PATCH /account | {id,displayName,avatarUrl,bio}。本人だけ、未所属可、PATCHは名前/自己紹介のみ |
+| GET /account/organizations | {items:[{id,name,joinedAt}]}。本人のactive所属だけ |
+| POST /account/organizations/join | 201 {organization:{id,name},profile:Me}。同団体/退会履歴409、無効404、本人単位毎分10回超429/Retry-After |
+| /orgs/{organization_id}/me・posts・members等 | 既存APIの末尾・メソッド・応答を維持。全団体ルーターに明示団体パスを追加 |
+
+UUID形式不正400、未所属の明示団体404。旧APIはactive所属が複数なら409 ORGANIZATION_REQUIRED、0件の団体限定操作403、GET /meは従来通り未所属200。旧joinは従来の単一所属互換として参加履歴があれば409。複数団体への追加は/account/organizations/joinを使う。

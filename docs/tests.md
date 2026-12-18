@@ -1,5 +1,13 @@
 # テストと受入確認
 
+## F13機能ブランチの実装確認
+
+- `pnpm typecheck`、`pnpm test`（Web73件）、`pnpm build`（Plasmic/Storybook含む）、`pnpm test:api`（専用ローカルDB299件・skipなし）成功。Node/pnpmのローカル一時設定は[開発環境](dev-environment.md)を参照。
+- 実API＋専用DB＋代役AuthのChromiumで、同一アカウントの2団体/2タブ、団体別名前・投稿・下書き、全タブログアウト、画面からの招待参加・初期コピー・団体別編集を確認。既存2ユーザー通し6件を含め、全E2E26件が1ワーカー・全有効・skipなしで成功。
+- 既知のE2E構文エラー/重複テスト名を修正し、認証導線を所属一覧/団体URLへ移行。検索は現在の一覧表示へ合わせて検証し、配置リセットは同一コミュニティ内の移動として検証する。
+- 0010の架空データから0012へ移行し非公開プロフィール/投稿を保持。単一所属のdowngrade/re-upgrade成功、複数所属のdowngradeはデータを消さず拒否。
+- クラウドは0010のまま。実OAuth・本番DB移行・公開環境は未検証。以下のmain fdee73bに関する未通過の記述は当時の履歴で、F13ブランチの結果とは区別する。
+
 ## 2026-12-18 main fdee73bのローカル再検証
 
 - 型チェック成功、Web68件成功（Node 24ではNODE_OPTIONS=--no-experimental-webstorageが必要）、API290件成功・skipなし。DBは専用ローカルkoko_latest_test、Alembic head適用。全体ビルド成功（Plasmicの既存警告あり）。
@@ -8,7 +16,7 @@
 - 最新APIを再起動し/api/readyでdatabase/schemaともok（200）。クラウド実データへpytestやDMLは行っていない。
 
 
-F13の追加受入条件（未実行）：既存単一所属からの保持移行、A/B両所属ユーザーでのID/カーソル混在拒否、全体→団体の初期コピーと独立編集、2タブのURL/下書き/遅延応答分離、全タブログアウト。[F13](features/F13-multi-organization.md)と[BE5/FE5](multi-organization-issues.md)。この仕様文書更新のみでは既存スイートを重複実行しない。
+F13の追加受入条件（機能ブランチで検証済み）：既存単一所属からの保持移行、A/B両所属ユーザーでのID/カーソル混在拒否、全体→団体の初期コピーと独立編集、2タブのURL/下書き/遅延応答分離、全タブログアウト。[F13](features/F13-multi-organization.md)と[BE5/FE5](multi-organization-issues.md)。実装と同時にAPI/Web/E2Eへ受入条件を追加し、上記の結果を確認した。
 
 ## 最新取り込みの確認
 

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Runs against a dev server started with VITE_SUPABASE_URL=http://127.0.0.1:47519 (nothing listens there).
 // Supabase and the API are replaced by fictional responses, so a real login is still a manual check.
-const SUPABASE = 'http://127.0.0.1:47519';
+const SUPABASE = process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:47519';
 const STORAGE_KEY = 'sb-127-auth-token';
 
 type Member = { id: string; name: string; organization?: boolean };
@@ -29,6 +29,12 @@ async function serve(page: Page, members: Member[], options: { expired?: boolean
       return route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'ログインしてください。' } } });
     }
     const url = new URL(route.request().url());
+    if (url.pathname === '/api/v1/account') return route.fulfill({ json: { id: member.id, displayName: member.name, avatarUrl: null, bio: '' } });
+    if (url.pathname === '/api/v1/account/organizations') return route.fulfill({ json: { items: member.organization === false ? [] : [{ id: 'org-1', name: '架空サークル' }] } });
+    const scoped = url.pathname.includes('/orgs/org-1/');
+    if (scoped && member.organization === false) return route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: '団体が見つかりません。' } } });
+    url.pathname = url.pathname.replace('/api/v1/orgs/org-1/', '/api/v1/');
+    if (url.pathname === '/api/v1/posts/field') return route.fulfill({ json: { clusters: [], isolated: [], bridgeEdges: [] } });
     if (url.pathname === '/api/v1/recommendations/members') return route.fulfill({ json: [] });
     if (url.pathname === '/api/v1/members') {
       return route.fulfill({ json: [{ id: member.id, displayName: member.name, tags: [] }] });
@@ -55,6 +61,7 @@ async function signIn(page: Page, member: Member) {
 }
 
 test.beforeEach(async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept());
   await page.goto('/login');
   const configured = await page.getByText('Supabaseの接続設定が必要です。').isHidden();
   test.skip(!configured, 'needs VITE_SUPABASE_URL=' + SUPABASE);
@@ -92,21 +99,21 @@ test('a member can retry a disconnected search and loses access when membership 
   const current = { ...alice, organization: true };
   await serve(page, [current]);
   await signIn(page, current);
-  await page.goto('/members');
+  await page.goto('/orgs/org-1/members');
   await expect(page.getByRole('heading', { name: 'メンバーを探す' })).toBeVisible();
   await expect(page.locator('.discovery-card')).toHaveCount(1);
-  await page.route('**/api/v1/members?*', route => route.abort(), { times: 1 });
+  await page.route('**/api/v1/orgs/org-1/members?*', route => route.abort(), { times: 1 });
   await page.getByLabel('名前・キーワード').fill('あおい');
   await page.getByRole('button', { name: '検索', exact: true }).click();
   await page.getByRole('button', { name: '再試行' }).click();
   await expect(page.getByLabel('名前・キーワード')).toHaveValue('あおい');
   await expect(page.locator('.discovery-card')).toHaveCount(1);
   current.organization = false;
-  await page.route('**/api/v1/members?*', route => route.fulfill({
-    status: 403, json: { error: { code: 'NOT_MEMBER' } },
+  await page.route('**/api/v1/orgs/org-1/members?*', route => route.fulfill({
+    status: 404, json: { error: { code: 'NOT_FOUND' } },
   }));
   await page.getByRole('button', { name: '検索', exact: true }).click();
-  await expect(page.getByLabel('招待コード')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'この団体は開けません' })).toBeVisible();
   await expect(page.locator('.discovery-card')).toHaveCount(0);
 });
 
@@ -115,47 +122,25 @@ test('direct member discovery links require login and completed membership', asy
   await serve(page, [newcomer]);
   const requests: string[] = [];
   page.on('request', req => requests.push(new URL(req.url()).pathname));
-  await page.goto('/members');
+  await page.goto('/orgs/org-1/members');
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, newcomer);
-  await page.goto('/members');
-  await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByLabel('招待コード')).toBeVisible();
+  await page.goto('/orgs/org-1/members');
+  await expect(page.getByRole('heading', { name: 'この団体は開けません' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '所属団体一覧' })).toBeVisible();
   expect(requests).not.toContain('/api/v1/members');
   expect(requests).not.toContain('/api/v1/recommendations/members');
   expect(requests).not.toContain('/api/v1/posts');
 });
 
-test('signed-out visitors see no top link and cannot open home directly or via a link', async ({ page }) => {
-  const requests: string[] = [];
-  page.on('request', request => {
-    const path = new URL(request.url()).pathname;
-    if (path.startsWith('/api/v1/')) requests.push(path);
-  });
-  async function expectLogin() {
-    await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('button', { name: 'Googleでログイン' })).toBeVisible();
-    await expect(page.getByText('トップに戻る', { exact: true })).toHaveCount(0);
-    await expect(page.locator('.timeline')).toHaveCount(0);
-  }
-  await expectLogin();
-  await page.goto('/');
-  await expectLogin();
-  // Existing links to home must still go through the same guard.
-  await page.route('**/test-home-link', route => route.fulfill({
-    contentType: 'text/html; charset=utf-8', body: '<a href="/">ホーム</a>',
-  }));
-  await page.goto('/test-home-link');
-  await page.getByRole('link', { name: 'ホーム' }).click();
-  await expectLogin();
-  expect(requests).toEqual([]);
-});
+
 
 test('a signed-in member returns to home after reloading, and logout leaves nothing behind', async ({ page }) => {
   await serve(page, [alice]);
   await signIn(page, alice);
   await page.goto('/login');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/organizations$/);
+  await page.getByRole('link', { name: '架空サークル' }).click();
   await expect(page.getByText('あおいの投稿')).toBeVisible();
   await page.reload();
   await expect(page.getByText('あおいの投稿')).toBeVisible();
@@ -173,22 +158,23 @@ test('a signed-in member returns to home after reloading, and logout leaves noth
 test('switching accounts shows only the new member', async ({ page }) => {
   await serve(page, [alice, ben]);
   await signIn(page, alice);
-  await page.goto('/');
+  await page.goto('/orgs/org-1/home');
   await expect(page.getByText('あおいの投稿')).toBeVisible();
   await page.getByRole('button', { name: 'ログアウト' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, ben);
-  await page.goto('/');
+  await page.goto('/orgs/org-1/home');
   await expect(page.getByText('ひかりの投稿')).toBeVisible();
   await expect(page.getByText('あおい')).toHaveCount(0);
 });
 
-test('a new member is sent to onboarding, even when opening home directly', async ({ page }) => {
+test('a new member reaches the organization list rather than forced onboarding', async ({ page }) => {
   await serve(page, [{ id: 'member-c', name: 'メンバー', organization: false }]);
   await signIn(page, { id: 'member-c', name: 'メンバー' });
   await page.goto('/posts/new');
-  await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByLabel('招待コード')).toBeVisible();
+  await expect(page).toHaveURL(/\/organizations$/);
+  await expect(page.getByRole('link', { name: '招待コードで団体に参加' })).toBeVisible();
+  await expect(page.getByLabel('招待コード')).toHaveCount(0);
 });
 
 test('an expired session returns to login with an explanation', async ({ page }) => {

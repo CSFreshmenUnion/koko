@@ -41,7 +41,7 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
   if (own && editing) return <Editor api={api} initial={profile} saved={saved} onDirtyChange={onDirtyChange} />;
   return <section className="account">
     <article>
-      <header><h1>{profile.displayName}</h1>
+      <header>{profile.avatarUrl && <img className="profile-avatar" src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />}<h1>{profile.displayName}</h1>
         {own && <button className="compose" onClick={edit}>プロフィールを編集</button>}
         {!own && <FollowButton api={api} id={profile.id} />}
       </header>

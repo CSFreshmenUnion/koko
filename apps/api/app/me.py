@@ -1,13 +1,13 @@
 from typing import Annotated, Literal, Self, get_args
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import Connection, Engine, text
 
-from app.access import Database, OrganizationId, UserId
-from app.api_errors import AUTH_ERRORS, MEMBER_ERRORS, VALIDATION_ERRORS, error_description
+from app.access import Database, OrganizationId, UserId, resolve_organization, request_organization
+from app.api_errors import ApiError, AUTH_ERRORS, MEMBER_ERRORS, VALIDATION_ERRORS, error_description
 from app.auth import get_authenticated_user_id
 from app.db import apply_request_timeouts, get_db_engine
 from app.invitations import hash_invite_code
@@ -49,7 +49,15 @@ def ensure_user(connection: Connection, user_id: UUID) -> None:
     )
 
 
-def read_me(connection: Connection, user_id: UUID) -> Me:
+def read_me(connection: Connection, user_id: UUID, organization_id: UUID | None = None) -> Me:
+    if organization_id is None:
+        memberships = connection.execute(text("SELECT organization_id FROM memberships WHERE user_id=:id AND status='active'"), {"id":user_id}).scalars().all()
+        if len(memberships)>1:
+            raise ApiError(409,"ORGANIZATION_REQUIRED","団体を選択してください。")
+        organization_id = memberships[0] if memberships else None
+    if organization_id is not None:
+        return read_org_me(connection,user_id,organization_id)
+
     row = connection.execute(
             text("""
                 SELECT u.display_name, u.avatar_url, u.bio, u.visibility, u.profile_completed,
@@ -88,10 +96,14 @@ def read_me(connection: Connection, user_id: UUID) -> Me:
 def get_me(
     user_id: Annotated[UUID, Depends(get_authenticated_user_id)],
     engine: Annotated[Engine, Depends(get_db_engine)],
+    request: Request,
 ) -> Me:
     with engine.begin() as connection:
         ensure_user(connection, user_id)
-        return read_me(connection, user_id)
+        explicit=request_organization(request)
+        if explicit is not None:
+            resolve_organization(connection,user_id,explicit)
+        return read_me(connection, user_id, explicit)
 
 
 class JoinOrganizationRequest(BaseModel):
@@ -182,18 +194,19 @@ def update_profile(
 ) -> Me:
     connection.execute(
         text("""
-            UPDATE users
+            UPDATE organization_profiles
             SET display_name = COALESCE(CAST(:name AS text), display_name),
                 bio = COALESCE(CAST(:bio AS text), bio),
                 visibility = COALESCE(CAST(:visibility AS text), visibility),
-                profile_completed = profile_completed OR CAST(:name AS text) IS NOT NULL
-            WHERE id = :id
+                profile_completed = profile_completed OR CAST(:name AS text) IS NOT NULL,
+                updated_at = now()
+            WHERE user_id = :id AND organization_id = :org
         """),
-        {"id": user_id, "name": payload.displayName, "bio": payload.bio, "visibility": payload.visibility},
+        {"org": organization_id, "id": user_id, "name": payload.displayName, "bio": payload.bio, "visibility": payload.visibility},
     )
     if payload.tags is not None:
         replace_tags(connection, organization_id, user_id, payload.tags)
-    return read_me(connection, user_id)
+    return read_me(connection, user_id, organization_id)
 
 
 def record_invite_attempt(connection: Connection, user_id: UUID) -> int | None:
@@ -244,6 +257,7 @@ def join_organization(
     with engine.begin() as connection:
         apply_request_timeouts(connection)
         ensure_user(connection, user_id)
+        connection.execute(text("SELECT id FROM users WHERE id=:id FOR UPDATE"), {"id": user_id})
         retry_after = record_invite_attempt(connection, user_id)
         if retry_after is not None:
             return JSONResponse(
@@ -262,11 +276,13 @@ def join_organization(
                 content={"error": {"code": "INVALID_INVITE_CODE", "message": "招待コードが無効です。"}},
             )
 
+        if connection.execute(text("SELECT 1 FROM memberships WHERE user_id=:id LIMIT 1"), {"id":user_id}).first():
+            return JSONResponse(status_code=409,content={"error":{"code":"ALREADY_JOINED","message":"団体への参加記録があります。"}})
         joined = connection.execute(
             text("""
                 INSERT INTO memberships (organization_id, user_id)
                 VALUES (:organization_id, :user_id)
-                ON CONFLICT (user_id) DO NOTHING
+                ON CONFLICT (organization_id,user_id) DO NOTHING
                 RETURNING user_id
             """),
             {"organization_id": organization_id, "user_id": user_id},
@@ -277,3 +293,15 @@ def join_organization(
                 content={"error": {"code": "ALREADY_JOINED", "message": "団体への参加記録があります。"}},
             )
         return read_me(connection, user_id)
+
+
+def read_org_me(connection: Connection, user_id: UUID, organization_id: UUID) -> Me:
+    row=connection.execute(text("""
+        SELECT p.user_id AS id,p.display_name AS "displayName",p.avatar_url AS "avatarUrl",p.bio,p.visibility,
+               p.profile_completed AS "profileCompleted",jsonb_build_object('id',o.id,'name',o.name) AS organization,
+               COALESCE((SELECT jsonb_agg(jsonb_build_object('name',t.name,'kind',ut.kind,'visibility',ut.visibility) ORDER BY ut.kind,t.name)
+                 FROM user_tags ut JOIN tags t ON t.id=ut.tag_id WHERE ut.organization_id=p.organization_id AND ut.user_id=p.user_id),'[]') AS tags
+        FROM organization_profiles p JOIN organizations o ON o.id=p.organization_id
+        WHERE p.organization_id=:org AND p.user_id=:id
+    """),{"org":organization_id,"id":user_id}).mappings().one()
+    return Me.model_validate(row)

@@ -5,10 +5,10 @@ from os import environ
 from typing import Annotated
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request as URLRequest, urlopen
 from uuid import UUID
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 bearer = HTTPBearer(auto_error=False)
@@ -21,6 +21,7 @@ class AuthError(Exception):
 
 def get_authenticated_user_id(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    request: Request = None,
 ) -> UUID:
     if credentials is None:
         raise AuthError(401)
@@ -36,16 +37,19 @@ def get_authenticated_user_id(
     if not key or not parsed.hostname or (parsed.scheme != "https" and not local_http):
         raise AuthError(503)
 
-    request = Request(
+    auth_request = URLRequest(
         f"{url}/auth/v1/user",
         headers={"apikey": key, "Authorization": f"Bearer {credentials.credentials}"},
     )
     try:
-        with urlopen(request, timeout=5) as response:
+        with urlopen(auth_request, timeout=5) as response:
             payload = json.load(response)
         if payload.get("is_anonymous") is True or payload.get("role") != "authenticated":
             raise AuthError(401)
-        return UUID(payload["id"])
+        user_id = UUID(payload["id"])
+        if request is not None:
+            request.state.auth_metadata = payload.get("user_metadata", {})
+        return user_id
     except HTTPError as error:
         raise AuthError(401 if error.code in {401, 403} else 503) from None
     except (URLError, TimeoutError, KeyError, AttributeError, ValueError, TypeError):

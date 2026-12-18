@@ -14,8 +14,8 @@ export type HomeMemory = {
 
 const viewKey = 'logeek.home.view';
 
-function savedView(): View {
-  try { return localStorage.getItem(viewKey) === 'list' ? 'list' : 'bubbles'; }
+function savedView(key = viewKey): View {
+  try { return localStorage.getItem(key) === 'list' ? 'list' : 'bubbles'; }
   catch { return 'bubbles'; }
 }
 
@@ -52,13 +52,14 @@ function Icon({ name }: { name: View }) {
 
 export type Motion = { paused: boolean; reduced: boolean; toggle: () => void };
 
-export default function Timeline({ feed, created, compose, initialTag, memory, motion }: {
+export default function Timeline({ feed, created, compose, initialTag, memory, motion, storageScope }: {
   feed: Feed; created: Post | null; compose: (topic?: string) => void; initialTag: string;
-  memory: RefObject<HomeMemory | null>; motion: Motion;
+  memory: RefObject<HomeMemory | null>; motion: Motion; storageScope?: string;
 }) {
   const remembered = initialTag ? null : memory.current;
   const { paused, reduced, toggle } = motion;
-  const [view, setView] = useState(savedView);
+  const scopedViewKey = storageScope ? viewKey + "." + storageScope : viewKey;
+  const [view, setView] = useState(() => savedView(scopedViewKey));
   const [q, setQ] = useState(remembered?.q ?? '');
   const normalizedInitialTag = normalizeTagSearch(initialTag);
   const [tag, setTag] = useState(remembered?.tag ?? normalizedInitialTag);
@@ -79,7 +80,7 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
   const search = (value: string) => apply(q, value);
   function choose(next: View) {
     setView(next);
-    try { localStorage.setItem(viewKey, next); }
+    try { localStorage.setItem(scopedViewKey, next); }
     catch { /* 保存できなくても切り替えは使える。 */ }
   }
   function clearAll() {

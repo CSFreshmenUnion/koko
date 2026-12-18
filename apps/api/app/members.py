@@ -34,25 +34,25 @@ class MemberRecommendation(BaseModel):
 
 
 MEMBER_COLUMNS = """
-    u.id, u.display_name AS "displayName", u.avatar_url AS "avatarUrl", u.bio,
+    u.user_id AS id, u.display_name AS "displayName", u.avatar_url AS "avatarUrl", u.bio,
     COALESCE((
         SELECT jsonb_agg(
             jsonb_build_object('name', t.name, 'kind', ut.kind, 'visibility', ut.visibility)
             ORDER BY ut.kind, t.name)
         FROM user_tags ut JOIN tags t ON t.id = ut.tag_id
-        WHERE ut.organization_id = m.organization_id AND ut.user_id = u.id AND ut.visibility = 'org'
+        WHERE ut.organization_id = m.organization_id AND ut.user_id = u.user_id AND ut.visibility = 'org'
     ), '[]') AS tags
 """
 # Private members are visible only to themselves.
 MEMBER_SELECT = f"""
     SELECT {MEMBER_COLUMNS}
-    FROM memberships m JOIN users u ON u.id = m.user_id
-    WHERE m.organization_id = :org AND m.status = 'active' AND (u.visibility = 'org' OR u.id = :viewer)
+    FROM memberships m JOIN organization_profiles u ON u.user_id = m.user_id AND u.organization_id = :org
+    WHERE m.organization_id = :org AND m.status = 'active' AND (u.visibility = 'org' OR u.user_id = :viewer)
 """
 PUBLIC_TAG_MATCHES = """
     EXISTS (
         SELECT 1 FROM user_tags ut JOIN tags t ON t.id = ut.tag_id
-        WHERE ut.organization_id = m.organization_id AND ut.user_id = u.id AND ut.visibility = 'org'
+        WHERE ut.organization_id = m.organization_id AND ut.user_id = u.user_id AND ut.visibility = 'org'
           AND strpos(lower(t.name), lower(:{})) > 0
     )
 """
@@ -70,7 +70,7 @@ def list_tags(organization_id: OrganizationId, connection: Database) -> list[str
             FROM user_tags ut
             JOIN tags t ON t.id = ut.tag_id
             JOIN memberships m ON m.organization_id = ut.organization_id AND m.user_id = ut.user_id
-            JOIN users u ON u.id = ut.user_id
+            JOIN organization_profiles u ON u.user_id = ut.user_id AND u.organization_id = :org
             WHERE ut.organization_id = :org AND ut.visibility = 'org'
               AND m.status = 'active' AND u.visibility = 'org'
             ORDER BY t.name
@@ -92,7 +92,7 @@ def list_members(
     if tag:
         conditions += f" AND {PUBLIC_TAG_MATCHES.format('tag')}"
     rows = connection.execute(
-        text(MEMBER_SELECT + conditions + " ORDER BY u.display_name, u.id"),
+        text(MEMBER_SELECT + conditions + " ORDER BY u.display_name, u.user_id"),
         {"org": organization_id, "viewer": user_id, "q": q, "q_tag": normalize_tag(q), "tag": normalize_tag(tag)},
     ).mappings()
     return [MemberSummary.model_validate(row) for row in rows]
@@ -101,7 +101,7 @@ def list_members(
 @router.get("/members/{member_id}", responses=NOT_FOUND)
 def get_member(member_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database) -> Member:
     row = connection.execute(
-        text(MEMBER_SELECT + " AND u.id = :id"), {"org": organization_id, "viewer": user_id, "id": member_id}
+        text(MEMBER_SELECT + " AND u.user_id = :id"), {"org": organization_id, "viewer": user_id, "id": member_id}
     ).mappings().one_or_none()
     if row is None:
         raise ApiError(404, "NOT_FOUND", "メンバーが見つかりません。")
@@ -140,9 +140,9 @@ def recommend_members(
             SELECT {MEMBER_COLUMNS}, scores.reasons
             FROM scores
             JOIN memberships m ON m.organization_id = :org AND m.user_id = scores.user_id
-            JOIN users u ON u.id = m.user_id
+            JOIN organization_profiles u ON u.user_id = m.user_id AND u.organization_id = :org
             WHERE m.status = 'active' AND u.visibility = 'org'
-            ORDER BY scores.score DESC, md5(concat(CAST(:day AS text), CAST(:viewer AS text), u.id)), u.id
+            ORDER BY scores.score DESC, md5(concat(CAST(:day AS text), CAST(:viewer AS text), u.user_id)), u.user_id
             LIMIT 5
         """),
         {"org": organization_id, "viewer": user_id, "day": today().isoformat()},

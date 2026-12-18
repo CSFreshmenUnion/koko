@@ -136,7 +136,7 @@ POST_COLUMNS = """
     SELECT p.id, p.title, p.body, p.created_at AS "createdAt", p.reply_to_id AS "replyToId",
            p.updated_at AS "updatedAt", (p.deleted_at IS NOT NULL) AS "isDeleted",
            p.root_post_id AS "rootPostId",
-           jsonb_build_object('id', u.id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url) AS author,
+           jsonb_build_object('id', u.user_id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url) AS author,
            ARRAY(SELECT t.tag FROM feed_post_tags t WHERE t.post_id = p.id ORDER BY t.tag) AS tags,
            CASE WHEN p.root_post_id IS NULL
                 THEN (SELECT count(*) FROM feed_posts r
@@ -147,7 +147,7 @@ POST_COLUMNS = """
            EXISTS (SELECT 1 FROM feed_post_likes l WHERE l.post_id = p.id AND l.user_id = :viewer) AS "likedByMe"
 """
 POST_SELECT = POST_COLUMNS + """
-    FROM feed_posts p JOIN users u ON u.id = p.author_id
+    FROM feed_posts p JOIN organization_profiles u ON u.user_id = p.author_id AND u.organization_id = :org
     WHERE p.organization_id = :org
 """
 

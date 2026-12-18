@@ -1,6 +1,8 @@
 # DB仕様
 
-変更予定：[F13](features/F13-multi-organization.md)の複数所属・organization_profiles追加案は未適用。memberships.user_id一意の変更と既存プロフィールの移行は、API認可/互換対応と合わせて実施する。新revisionは未採番で、保留中0011と調整する。今回DB操作はしない。
+
+
+F13の0011/0012は機能ブランチに追加済み。専用DBで保持移行を確認したがクラウドは0010。organization_profiles追加・バックフィル、memberships単独一意制約の変更は[移行契約](features/F13-multi-organization.md)を参照。
 
 更新: 2026-12-18。PostgreSQL。実スキーマの正は対象コードの `apps/api/migrations/versions/`。
 
@@ -38,3 +40,9 @@
 - downgradeはフォロー/日時列等を除去し、削除済み本文を「削除された投稿」の印へ置き換える。消した内容は復元しない。
 
 巻戻し/再適用は専用テストDBで確認済み。クラウドはバックアップ後0010へ更新しデータ保持を確認した。今後もDB削除禁止、別環境への反映は対象/バックアップ/コード版を確認する。
+
+## F13追加スキーマ（機能ブランチのみ）
+
+0011_validate_feed_limitsは既存の本文/タグ長制約をVALIDATEするだけ。0012_multiple_organizationsはorganization_profiles（団体/利用者の複合PK/FK、表示名/画像/自己紹介/公開範囲/完了状態/更新日時）、membershipのjoined_atと利用者検索索引を追加。既存ユーザーからプロフィールをバックフィルし、user_id単独UNIQUEを外す。新規membership時はトリガーで全体から初期コピー。全体の変更は同期しない。RLS有効。
+
+0012のdowngradeは複数所属があれば変更前に拒否。単一所属でも追加表/列/プロフィールは削除せず残すため、旧コードへの本番切り戻しは別の運用判断が必要。コードの巻戻しだけで更新内容を同期できるとは扱わない。クラウドへのpytestやDB削除は禁止。

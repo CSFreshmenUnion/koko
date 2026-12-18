@@ -1,5 +1,8 @@
 # GitHub Issueの現在地
 
+F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PRレビュー・main反映・クラウド0011/0012移行・実OAuthは未実施でOPEN維持。承認済みの10件の進捗本文を反映済み。
+
+
 更新：2026-12-18。GitHubから再取得した状態を記録。CLOSEDは今回すべての受入条件を独立再検証した意味ではない。
 
 ## 現行アプリの残作業
@@ -18,9 +21,9 @@
 | [#101](https://github.com/CSFreshmenUnion/koko/issues/101) | OPEN | [バックエンド] [P1] 公開環境でのAPI・DB接続を検証する | 公開先・URL決定後のAPI/DB検証。未デプロイ。 |
 | [#106](https://github.com/CSFreshmenUnion/koko/issues/106) | OPEN | [フロントエンド] 投稿関連度表示とコミュニティ泡フィールド（/posts/field・/related拡張対応） | PR #109はmain反映済み。全受入確認と未通過E2Eを残す。 |
 
-## F13 複数団体・ひな形プロフィール（未実装）
+## F13 複数団体・ひな形プロフィール（機能ブランチ実装済み）
 
-体験はユーザー合意済み、API/DBはレビュー用設計。[F13](features/F13-multi-organization.md)と[詳細な作業・受入条件](multi-organization-issues.md)。
+体験とAPI/DB契約はユーザー承認済み。BE/FE実装とローカル検証は完了し、main/クラウド反映は未実施。[F13](features/F13-multi-organization.md)と[詳細な作業・受入条件](multi-organization-issues.md)。
 
 | Issue | 状態 | 内容 | 依存・着手条件 |
 | --- | --- | --- | --- |

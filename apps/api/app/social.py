@@ -62,7 +62,7 @@ def my_likes(
         filters = " AND (l.created_at, l.post_id) < (:time, :cursor)"
     rows = connection.execute(text(POST_COLUMNS + """
         FROM feed_post_likes l JOIN feed_posts p ON p.id = l.post_id
-        JOIN users u ON u.id = p.author_id
+        JOIN organization_profiles u ON u.user_id = p.author_id AND u.organization_id = :org
         WHERE p.organization_id = :org AND p.deleted_at IS NULL AND l.user_id = :viewer
     """ + filters + " ORDER BY l.created_at DESC, p.id DESC LIMIT :limit"), params).mappings().all()
     items = [Post.model_validate(row) for row in rows[:limit]]
@@ -80,7 +80,7 @@ class MemberPage(BaseModel):
 
 def lock_follow_target(connection: Connection, organization_id: UUID, member_id: UUID, allow_hidden: bool = False) -> None:
     row = connection.execute(text("""
-        SELECT m.status, u.visibility FROM memberships m JOIN users u ON u.id = m.user_id
+        SELECT m.status, u.visibility FROM memberships m JOIN organization_profiles u ON u.user_id = m.user_id AND u.organization_id = :org
         WHERE m.organization_id = :org AND m.user_id = :target FOR SHARE OF m, u
     """), {"org": organization_id, "target": member_id}).mappings().one_or_none()
     if row is None or (not allow_hidden and (row["status"] != "active" or row["visibility"] != "org")):
@@ -129,21 +129,21 @@ def follow_page(
     base = f"""
         FROM member_follows f
         JOIN memberships m ON m.organization_id = f.organization_id AND m.user_id = f.{subject}
-        JOIN users u ON u.id = m.user_id
+        JOIN organization_profiles u ON u.user_id = m.user_id AND u.organization_id = :org
         WHERE f.organization_id = :org AND f.{owner} = :target
           AND m.status = 'active' AND u.visibility = 'org'
     """
     params = {"org": org, "target": target, "limit": limit + 1}
     filters = ""
     if cursor is not None:
-        anchor = connection.execute(text("SELECT f.created_at " + base + " AND u.id = :cursor"),
+        anchor = connection.execute(text("SELECT f.created_at " + base + " AND u.user_id = :cursor"),
                                     {**params, "cursor": cursor}).scalar_one_or_none()
         if anchor is None:
             invalid_cursor()
         params.update({"time": anchor, "cursor": cursor})
-        filters = " AND (f.created_at, u.id) < (:time, :cursor)"
+        filters = " AND (f.created_at, u.user_id) < (:time, :cursor)"
     rows = connection.execute(text("SELECT " + MEMBER_COLUMNS + base + filters
-                                   + " ORDER BY f.created_at DESC, u.id DESC LIMIT :limit"), params).mappings().all()
+                                   + " ORDER BY f.created_at DESC, u.user_id DESC LIMIT :limit"), params).mappings().all()
     items = [MemberSummary.model_validate(row) for row in rows[:limit]]
     return MemberPage(items=items, nextCursor=items[-1].id if len(rows) > limit else None)
 

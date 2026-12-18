@@ -4,9 +4,10 @@ import re
 import time
 from datetime import datetime, timezone
 from typing import Annotated
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, APIRouter
+from app.account import router as account_router
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
@@ -42,6 +43,22 @@ app.include_router(members_router)
 app.include_router(activities_router)
 app.include_router(activity_posts_router)
 app.include_router(social_router)
+app.include_router(account_router)
+
+# Reuse the same endpoints and response contracts with explicit tenant context.
+def explicit_organization_path(organization_id: UUID) -> None:
+    """Declare and validate the tenant path in OpenAPI as well as at runtime."""
+
+organization_router = APIRouter(prefix='/api/v1/orgs/{organization_id}', dependencies=[Depends(explicit_organization_path)])
+for source in (me_router,posts_router,likes_router,members_router,activities_router,activity_posts_router,social_router):
+    for route in source.routes:
+        suffix=route.path.removeprefix('/api/v1')
+        if suffix=='/organizations/join':
+            continue
+        organization_router.add_api_route(suffix,route.endpoint,methods=list(route.methods),
+            response_model=route.response_model,status_code=route.status_code,
+            responses=route.responses,tags=route.tags,name='org_'+route.name)
+app.include_router(organization_router)
 
 
 def resolve_request_id(raw_value: str | None) -> str:

@@ -32,7 +32,9 @@ test.beforeAll(async () => {
 test.afterAll(() => new Promise<void>(done => server.close(() => done())));
 
 function invite(name: string) {
-  const out = execFileSync('uv', ['run', '--frozen', 'python', '-m', 'app.invitations', '--create', name],
+  if (!/127\.0\.0\.1:47324\/koko_latest_test$/.test(process.env.DATABASE_URL ?? '')) throw new Error('Use a dedicated local test database');
+  const python = process.env.E2E_PYTHON;
+  const out = execFileSync(python ?? 'uv', [...(python ? [] : ['run', '--frozen', 'python']), '-m', 'app.invitations', '--create', name],
     { cwd: 'apps/api', encoding: 'utf8' });
   return /Invite code:\s*(\S+)/.exec(out)![1];
 }
@@ -53,8 +55,10 @@ async function member(code: string, name: string) {
 async function signIn(page: Page, token: string) {
   const session = { access_token: token, refresh_token: 'stand-in', token_type: 'bearer', expires_in: 3600,
     expires_at: 4102444800, user: { id: users.get(token), aud: 'authenticated', role: 'authenticated' } };
-  await page.addInitScript(value => localStorage.setItem('sb-localhost-auth-token', value), JSON.stringify(session));
-  await page.goto('/');
+  await page.addInitScript(([key,value]) => localStorage.setItem(key, value), [process.env.E2E_STORAGE_KEY ?? 'sb-localhost-auth-token', JSON.stringify(session)]);
+  const response = await fetch(apiUrl + '/api/v1/account/organizations', { headers: { authorization: 'Bearer ' + token } });
+  const { items } = await response.json();
+  await page.goto('/orgs/' + items[0].id + '/home');
   await expect(page.getByRole('heading', { name: 'ホーム' })).toBeVisible();
 }
 
@@ -98,14 +102,14 @@ test('two members form a community and can compose from it', async ({ page }) =>
   await signIn(page, b);
   await page.getByRole('button', { name: '＋ 投稿する' }).click();
   await page.getByLabel(/タグ（任意/).fill('写真');
-  await page.getByLabel('本文').fill('写真のファイルを日付で整理しました');
+  await page.getByLabel(/^本文/).fill('写真のファイルを日付で整理しました');
   await page.getByRole('button', { name: '投稿する', exact: true }).click();
   const island = page.getByRole('region').filter({ hasText: '交流エリア' });
   await expect(island.getByText('参加 2人')).toBeVisible();
   await expect(island.getByText('投稿 2件')).toBeVisible();
   await island.getByRole('button', { name: 'この話題で投稿' }).click();
   await expect(page.getByLabel(/タグ（任意/)).toHaveValue('写真');
-  await page.getByLabel('本文').fill('写真の整理を自動化したい');
+  await page.getByLabel(/^本文/).fill('写真の整理を自動化したい');
   await page.getByRole('button', { name: '投稿する', exact: true }).click();
   await expect(island.getByText('投稿 3件')).toBeVisible();
   await island.getByRole('button', { name: /写真の整理を自動化したい/ }).press('Enter');
@@ -145,8 +149,8 @@ test('an empty organization and a failed request keep the screen usable', async 
   await signIn(page, empty);
   await expect(page.getByText('まだ投稿がありません')).toBeVisible();
   let fail = true;
-  await page.route('**/api/v1/posts?*', route => fail ? route.abort() : route.continue());
-  await page.route('**/api/v1/posts', route => fail ? route.abort() : route.continue());
+  await page.route('**/api/v1/orgs/*/posts?*', route => fail ? route.abort() : route.continue());
+  await page.route('**/api/v1/orgs/*/posts', route => fail ? route.abort() : route.continue());
   await page.reload();
   await expect(page.getByText('投稿を読み込めませんでした。')).toBeVisible();
   fail = false;

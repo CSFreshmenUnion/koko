@@ -18,7 +18,9 @@
       ],
       "replyCount": 0,
       "likeCount": 1,
-      "likedByMe": true
+      "likedByMe": true,
+      "updatedAt": null,
+      "isDeleted": false
     },
     "reason": {
       "commonTags": [

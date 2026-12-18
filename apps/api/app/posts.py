@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import Connection, text
 
@@ -68,10 +68,12 @@ class Post(BaseModel):
     body: str
     author: Author
     createdAt: datetime
+    updatedAt: datetime | None = Field(default=None, description="最後の編集/削除日時。未編集はnull。")
+    isDeleted: bool = Field(default=False, description="削除済みは空本文の印として会話内に残る。")
     replyToId: UUID | None
     rootPostId: UUID | None
     tags: list[str]
-    replyCount: int = Field(description="元投稿は会話全体の返信数、返信は直接の返信数。")
+    replyCount: int = Field(description="元投稿は会話全体、返信は直接の返信のうち削除されていない件数。")
     likeCount: int
     likedByMe: bool
 
@@ -92,13 +94,14 @@ class RelatedPost(BaseModel):
 
 POST_COLUMNS = """
     SELECT p.id, p.title, p.body, p.created_at AS "createdAt", p.reply_to_id AS "replyToId",
+           p.updated_at AS "updatedAt", (p.deleted_at IS NOT NULL) AS "isDeleted",
            p.root_post_id AS "rootPostId",
            jsonb_build_object('id', u.id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url) AS author,
            ARRAY(SELECT t.tag FROM feed_post_tags t WHERE t.post_id = p.id ORDER BY t.tag) AS tags,
            CASE WHEN p.root_post_id IS NULL
                 THEN (SELECT count(*) FROM feed_posts r
-                      WHERE r.organization_id = p.organization_id AND r.root_post_id = p.id)
-                ELSE (SELECT count(*) FROM feed_posts r WHERE r.reply_to_id = p.id)
+                      WHERE r.organization_id = p.organization_id AND r.root_post_id = p.id AND r.deleted_at IS NULL)
+                ELSE (SELECT count(*) FROM feed_posts r WHERE r.reply_to_id = p.id AND r.deleted_at IS NULL)
            END AS "replyCount",
            (SELECT count(*) FROM feed_post_likes l WHERE l.post_id = p.id) AS "likeCount",
            EXISTS (SELECT 1 FROM feed_post_likes l WHERE l.post_id = p.id AND l.user_id = :viewer) AS "likedByMe"
@@ -119,10 +122,23 @@ def find_post(connection: Connection, organization_id: UUID, post_id: UUID, view
     return Post.model_validate(row)
 
 
+def lock_post(connection: Connection, organization_id: UUID, post_id: UUID) -> dict:
+    row = connection.execute(text("""
+        SELECT author_id, reply_to_id, deleted_at FROM feed_posts
+        WHERE organization_id = :org AND id = :id FOR UPDATE
+    """), {"org": organization_id, "id": post_id}).mappings().one_or_none()
+    if row is None:
+        raise ApiError(404, "NOT_FOUND", "投稿が見つかりません。")
+    return dict(row)
+
+
 @router.post("", status_code=201, responses=NOT_FOUND)
 def create_post(payload: PostInput, user_id: UserId, organization_id: OrganizationId, connection: Database) -> Post:
     root_id = None
     if payload.replyToId is not None:
+        parent_row = lock_post(connection, organization_id, payload.replyToId)
+        if parent_row["deleted_at"] is not None:
+            raise ApiError(404, "NOT_FOUND", "投稿が見つかりません。")
         parent = find_post(connection, organization_id, payload.replyToId)
         root_id = parent.rootPostId or parent.id
     post_id = connection.execute(
@@ -153,7 +169,8 @@ def read_page(
     scope = "p.root_post_id IS NULL" if root_id is None else "p.root_post_id = :root"
     order, comparator = ("DESC", "<") if root_id is None else ("ASC", ">")
     params = {"org": organization_id, "viewer": viewer_id, "root": root_id, "limit": limit + 1}
-    filters = ""
+    # Conversation pages retain tombstones so replies still have their context.
+    filters = " AND p.deleted_at IS NULL" if root_id is None else ""
     if q is not None:
         # strpos keeps %, _ and \ literal.
         filters += " AND (strpos(lower(p.title), lower(:q)) > 0 OR strpos(lower(p.body), lower(:q)) > 0)"
@@ -209,7 +226,8 @@ def list_related_posts(
     post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database,
     limit: RelatedLimit = 3,
 ) -> list[RelatedPost]:
-    find_post(connection, organization_id, post_id)
+    if find_post(connection, organization_id, post_id).isDeleted:
+        return []
     rows = connection.execute(
         text(POST_COLUMNS + """
             , matching.common_tags
@@ -227,6 +245,7 @@ def list_related_posts(
                 GROUP BY candidate.post_id
             ) matching ON matching.post_id = p.id
             WHERE p.organization_id = :org AND p.id <> :source AND p.author_id <> :viewer
+              AND p.deleted_at IS NULL
             ORDER BY cardinality(matching.common_tags) DESC, p.created_at DESC, p.id DESC
             LIMIT :limit
         """),
@@ -236,3 +255,62 @@ def list_related_posts(
         RelatedPost(post=Post.model_validate(row), reason=RelatedReason(commonTags=row["common_tags"]))
         for row in rows
     ]
+
+
+class PostPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: TitleText | None = None
+    body: BodyText | None = None
+    tags: Annotated[list[TagText], AfterValidator(check_tags)] | None = None
+
+    @model_validator(mode="after")
+    def check_fields(self) -> "PostPatch":
+        if not self.model_fields_set:
+            raise ValueError("at least one field is required")
+        if any(getattr(self, key) is None for key in self.model_fields_set - {"title"}):
+            raise ValueError("body and tags cannot be null")
+        return self
+
+
+OWNER_ERRORS = {**NOT_FOUND, 403: error_description("Only the author may change a post", "FORBIDDEN", "本人の投稿のみ変更できます。")}
+
+
+@router.patch("/{post_id}", responses=OWNER_ERRORS)
+def edit_post(
+    post_id: UUID, payload: PostPatch, user_id: UserId, organization_id: OrganizationId, connection: Database,
+) -> Post:
+    row = lock_post(connection, organization_id, post_id)
+    if row["author_id"] != user_id:
+        raise ApiError(403, "FORBIDDEN", "本人の投稿のみ変更できます。")
+    if row["deleted_at"] is not None:
+        raise ApiError(404, "NOT_FOUND", "投稿が見つかりません。")
+    if row["reply_to_id"] is not None and "title" in payload.model_fields_set:
+        raise ApiError(400, "VALIDATION_ERROR", "返信にタイトルは付けられません。")
+    assignments = ["updated_at = clock_timestamp()"]
+    params = {"id": post_id}
+    for key in ("body", "title"):
+        if key in payload.model_fields_set:
+            assignments.append(f"{key} = :{key}")
+            params[key] = getattr(payload, key)
+    connection.execute(text("UPDATE feed_posts SET " + ", ".join(assignments) + " WHERE id = :id"), params)
+    if "tags" in payload.model_fields_set:
+        connection.execute(text("DELETE FROM feed_post_tags WHERE post_id = :id"), {"id": post_id})
+        if payload.tags:
+            connection.execute(text("INSERT INTO feed_post_tags (post_id, tag) VALUES (:id, :tag)"),
+                               [{"id": post_id, "tag": tag} for tag in payload.tags])
+    return find_post(connection, organization_id, post_id, user_id)
+
+
+@router.delete("/{post_id}", status_code=204, responses=OWNER_ERRORS)
+def delete_post(post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database) -> Response:
+    row = lock_post(connection, organization_id, post_id)
+    if row["author_id"] != user_id:
+        raise ApiError(403, "FORBIDDEN", "本人の投稿のみ変更できます。")
+    if row["deleted_at"] is None:
+        connection.execute(text("""
+            UPDATE feed_posts SET body = '', title = NULL, deleted_at = clock_timestamp(),
+                updated_at = clock_timestamp() WHERE id = :id
+        """), {"id": post_id})
+        connection.execute(text("DELETE FROM feed_post_tags WHERE post_id = :id"), {"id": post_id})
+        connection.execute(text("DELETE FROM feed_post_likes WHERE post_id = :id"), {"id": post_id})
+    return Response(status_code=204)

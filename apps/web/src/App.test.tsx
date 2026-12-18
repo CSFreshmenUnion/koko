@@ -34,6 +34,8 @@ it('appends pages and toggles likes in the bubble detail panel', async () => {
   await userEvent.click(screen.getByText('もっと見る'));
   expect(await screen.findByText('second')).toBeVisible();
   expect(request).toHaveBeenCalledWith('/api/v1/posts?cursor=next', expect.anything());
+  request.mockResolvedValueOnce(Response.json(post))
+    .mockResolvedValueOnce(Response.json({ items: [], nextCursor: null }));
   await userEvent.click(screen.getByText('hello'));
   for (const likedByMe of [true, false]) {
     request.mockResolvedValueOnce(Response.json({ likedByMe, likeCount: Number(likedByMe) }));
@@ -50,8 +52,10 @@ it('combines filters and retries the failed search', async () => {
   const request = mount();
   await screen.findByText('hello');
   await userEvent.type(screen.getByLabelText('キーワード'), 'hello');
-  request.mockRejectedValueOnce(new Error());
+  request.mockResolvedValueOnce(Response.json(post))
+    .mockResolvedValueOnce(Response.json({ items: [], nextCursor: null }));
   await userEvent.click(screen.getByText('hello'));
+  request.mockRejectedValueOnce(new Error());
   await userEvent.click(screen.getByRole('button', { name: '#UI' }));
   request.mockResolvedValueOnce(Response.json({ items: [], nextCursor: null }));
   await userEvent.click(await screen.findByText('再試行'));

@@ -6,6 +6,7 @@ from sqlalchemy import Connection, text
 
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import MEMBER_ERRORS, ApiError, error_description
+from app.posts import lock_post
 
 router = APIRouter(
     prefix="/api/v1/posts",
@@ -20,11 +21,7 @@ class LikeState(BaseModel):
 
 
 def require_post(connection: Connection, organization_id: UUID, post_id: UUID) -> None:
-    found = connection.execute(
-        text("SELECT 1 FROM feed_posts WHERE organization_id = :org AND id = :post"),
-        {"org": organization_id, "post": post_id},
-    ).scalar_one_or_none()
-    if found is None:
+    if lock_post(connection, organization_id, post_id)["deleted_at"] is not None:
         raise ApiError(404, "NOT_FOUND", "投稿が見つかりません。")
 
 

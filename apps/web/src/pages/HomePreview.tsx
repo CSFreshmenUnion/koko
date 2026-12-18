@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import HomePage from './HomePage';
-import type { Feed, Post } from './feed';
+import { deletedPost, type Feed, type Post } from './feed';
+import type { Accounts, Profile } from './profileApi';
 
 
 const samples: [string,string,string,string][] = [
@@ -12,35 +13,117 @@ const samples: [string,string,string,string][] = [
   ['灯','もくもく会','土曜日に図書館でデータ分析の続きをやります。一緒にどうですか？','Python'],
 ];
 
-function mockFeed(): Feed {
+function mockFeed() {
+  let me: Profile = { id: 'self', displayName: 'プレビュー', bio: '週末に写真を撮っています。',
+    visibility: 'org', tags: [{ name: '写真', kind: 'hobby', visibility: 'private' }] };
   const posts: Post[] = samples.map(([displayName,title,body,tag], i) => ({
-    id: String(i), author: { displayName }, title: title || null, body, tags: [tag],
+    id: String(i), author: { id: 'member-' + i, displayName }, title: title || null, body, tags: [tag],
     createdAt: new Date(Date.now() - (i * 21 + 3) * 60000).toISOString(),
-    likeCount: 8 - i, likedByMe: false, replyCount: i,
+    likeCount: 8 - i, likedByMe: false, replyCount: 0,
   }));
-  return {
+  const conversation: Post[] = [];
+  const liked = new Set<string>();
+  const following = new Set<string>();
+  const find = (id: string) => [...posts, ...conversation].find(p => p.id === id)!;
+  const accounts: Accounts = {
+    async follow(id, method) {
+      if (id === me.id || !posts.some(p => p.author.id === id)) throw new Error('not-found');
+      if (method === 'PUT') following.add(id);
+      if (method === 'DELETE') following.delete(id);
+      return { following: following.has(id) };
+    },
+    async follows(id, kind, _cursor, signal) {
+      const ids = kind === 'following' && id === me.id ? [...following].reverse()
+        : kind === 'followers' && following.has(id) && me.visibility === 'org' ? [me.id] : [];
+      const items = await Promise.all(ids.map(async target => {
+        const profile = await accounts.profile(target === me.id ? null : target, signal);
+        return { id: target, displayName: profile.displayName, tags: profile.tags.filter(t => t.visibility === 'org') };
+      }));
+      return { items, nextCursor: null };
+    },
+    async profile(id) {
+      if (id === null) return me;
+      const post = posts.find(item => item.author.id === id);
+      if (!post) throw new Error('not-found');
+      return { id, displayName: post.author.displayName, bio: '',
+        tags: post.tags.map(name => ({ name, kind: 'interest', visibility: 'org' })) };
+    },
+    async save(changes) {
+      me = { ...me, ...changes };
+      for (const post of [...posts, ...conversation]) {
+        if (post.author.id === me.id) post.author.displayName = me.displayName;
+      }
+      return me;
+    },
+    async history(id, kind) {
+      const source = kind === 'posts' ? posts : [...conversation].reverse();
+      return { items: source.filter(post => !post.isDeleted && post.author.id === id), nextCursor: null };
+    },
+  };
+  const feed: Feed = {
+    async likes() {
+      const items = [...liked].reverse().map(find).filter(post => !post.isDeleted);
+      return { items, nextCursor: null };
+    },
+    async edit(id, changes) {
+      const post = find(id);
+      if (post.author.id !== me.id || post.isDeleted) throw new Error();
+      Object.assign(post, changes, { updatedAt: new Date().toISOString() });
+      return { ...post };
+    },
+    async remove(id) {
+      const post = find(id);
+      if (post.author.id !== me.id) throw new Error();
+      if (post.isDeleted) return;
+      Object.assign(post, deletedPost(post));
+      liked.delete(id);
+      if (post.replyToId) find(post.replyToId).replyCount--;
+      if (post.rootPostId && post.rootPostId !== post.replyToId) find(post.rootPostId).replyCount--;
+    },
+    async related(id) {
+      // Fixed pairs for the preview only, in sample order.
+      const pairs = ['2', '4', '0', '5', '1', '3'];
+      const other = pairs[Number(id)];
+      return other ? [{ post: find(other), reason: { commonTags: find(id).tags } }] : [];
+    },
+    async detail(id) { return { ...find(id) }; },
+    async replies(id) {
+      return { items: conversation.filter(p => p.rootPostId === id), nextCursor: null };
+    },
     async create(draft) {
       const post = { ...draft, id: crypto.randomUUID(), title: draft.title ?? null,
-        author: { displayName: 'プレビュー' }, createdAt: new Date().toISOString(),
+        author: { id: me.id, displayName: me.displayName }, createdAt: new Date().toISOString(),
         likeCount: 0, likedByMe: false, replyCount: 0 };
+      if (draft.replyToId) {
+        const parent = find(draft.replyToId);
+        const rootPostId = parent.rootPostId ?? parent.id;
+        parent.replyCount++;
+        if (parent.id !== rootPostId) find(rootPostId).replyCount++;
+        const reply = { ...post, rootPostId };
+        conversation.push(reply);
+        return reply;
+      }
       posts.unshift(post);
       return post;
     },
     async list(params) {
       const q = params.get('q')?.toLowerCase() ?? '';
       const tag = params.get('tag')?.normalize('NFKC').toLowerCase();
-      return { items: posts.filter(p => ((p.title ?? '') + ' ' + p.body).toLowerCase().includes(q)
+      return { items: posts.filter(p => !p.isDeleted && ((p.title ?? '') + ' ' + p.body).toLowerCase().includes(q)
         && (!tag || p.tags.some(t => t.toLowerCase() === tag))), nextCursor: null };
     },
     async like(post) {
       const value = { likedByMe: !post.likedByMe, likeCount: post.likeCount + (post.likedByMe ? -1 : 1) };
-      Object.assign(posts.find(p => p.id === post.id)!, value);
+      if (value.likedByMe) liked.add(post.id);
+      else liked.delete(post.id);
+      Object.assign(find(post.id), value);
       return value;
     },
   };
+  return { accounts, feed };
 }
 
 export default function HomePreview() {
-  const [feed] = useState(mockFeed);
-  return <HomePage member="架空データ · プレビュー" feed={feed} />;
+  const [api] = useState(mockFeed);
+  return <HomePage member="架空データ · プレビュー" viewer="self" {...api} />;
 }

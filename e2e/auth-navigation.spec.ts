@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Runs against a dev server started with VITE_SUPABASE_URL=http://127.0.0.1:47519 (nothing listens there).
+// Supabase and the API are replaced by fictional responses, so a real login is still a manual check.
+const SUPABASE = 'http://127.0.0.1:47519';
+const STORAGE_KEY = 'sb-127-auth-token';
+
+type Member = { id: string; name: string; organization?: boolean };
+
+function session(member: Member) {
+  return {
+    access_token: 'token-' + member.id, refresh_token: 'refresh-' + member.id, token_type: 'bearer',
+    expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: member.id, aud: 'authenticated', role: 'authenticated', email: member.id + '@example.com',
+      app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' },
+  };
+}
+
+async function serve(page: Page, members: Member[], options: { expired?: boolean } = {}) {
+  await page.route(SUPABASE + '/**', route => {
+    const url = route.request().url();
+    if (url.includes('/logout')) return route.fulfill({ status: 204 });
+    return route.fulfill({ status: 400, json: { error: 'invalid_grant' } });
+  });
+  await page.route('**/api/v1/**', route => {
+    const token = route.request().headers().authorization?.replace('Bearer token-', '');
+    const member = members.find(m => m.id === token);
+    if (!member || options.expired) {
+      return route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'ログインしてください。' } } });
+    }
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/v1/me') {
+      return route.fulfill({ json: {
+        id: member.id, displayName: member.name, avatarUrl: null, bio: '', tags: [], visibility: 'org',
+        organization: member.organization === false ? null : { id: 'org-1', name: '架空サークル' },
+        profileCompleted: member.organization !== false,
+      } });
+    }
+    if (url.pathname === '/api/v1/posts') {
+      return route.fulfill({ json: { items: [{
+        id: 'post-' + member.id, title: member.name + 'の投稿', body: '本文', tags: [], author: { displayName: member.name },
+        createdAt: new Date().toISOString(), replyCount: 0, likeCount: 0, likedByMe: false,
+      }], nextCursor: null } });
+    }
+    return route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: '対象が見つかりません。' } } });
+  });
+}
+
+async function signIn(page: Page, member: Member) {
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(session(member))]);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/login');
+  const configured = await page.getByText('Supabaseの接続設定が必要です。').isHidden();
+  test.skip(!configured, 'needs VITE_SUPABASE_URL=' + SUPABASE);
+});
+
+const alice = { id: 'member-a', name: 'あおい' };
+const ben = { id: 'member-b', name: 'ひかり' };
+
+test('a signed-in member returns to home after reloading, and logout leaves nothing behind', async ({ page }) => {
+  await serve(page, [alice]);
+  await signIn(page, alice);
+  await page.goto('/login');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText('あおいの投稿')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('あおいの投稿')).toBeVisible();
+  await expect(page.getByRole('complementary')).toContainText('あおい');
+
+  await page.getByRole('button', { name: 'ログアウト' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button', { name: 'Googleでログイン' })).toBeEnabled();
+  await expect(page.getByText('あおい')).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+  await page.reload();
+  await expect(page.getByText('あおい')).toHaveCount(0);
+});
+
+test('switching accounts shows only the new member', async ({ page }) => {
+  await serve(page, [alice, ben]);
+  await signIn(page, alice);
+  await page.goto('/');
+  await expect(page.getByText('あおいの投稿')).toBeVisible();
+  await page.getByRole('button', { name: 'ログアウト' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await signIn(page, ben);
+  await page.goto('/');
+  await expect(page.getByText('ひかりの投稿')).toBeVisible();
+  await expect(page.getByText('あおい')).toHaveCount(0);
+});
+
+test('a new member is sent to onboarding, even when opening home directly', async ({ page }) => {
+  await serve(page, [{ id: 'member-c', name: 'メンバー', organization: false }]);
+  await signIn(page, { id: 'member-c', name: 'メンバー' });
+  await page.goto('/posts/new');
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByLabel('招待コード')).toBeVisible();
+});
+
+test('an expired session returns to login with an explanation', async ({ page }) => {
+  await serve(page, [alice], { expired: true });
+  await signIn(page, alice);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button', { name: 'Googleでログイン' })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('もう一度ログインしてください');
+});
+
+test('a cancelled Google sign-in explains what happened', async ({ page }) => {
+  await serve(page, []);
+  await page.goto('/login?error=access_denied&error_description=cancelled');
+  await expect(page.getByRole('alert')).toContainText('ログインできませんでした');
+  await expect(page.getByRole('button', { name: 'Googleでログイン' })).toBeEnabled();
+});

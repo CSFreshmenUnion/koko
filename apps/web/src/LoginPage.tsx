@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
 import { createFeed } from './pages/feed';
 import HomePage from './pages/HomePage';
+import { createAccounts } from './pages/profileApi';
 
 type Me = {
+  id: string;
   displayName: string;
   organization: { id: string; name: string } | null;
   profileCompleted: boolean;
@@ -14,6 +16,19 @@ async function readMe(response: Response): Promise<Me> {
   const payload = await response.json().catch(() => null);
   const message = payload?.error?.message;
   throw new Error(typeof message === 'string' ? message : 'APIに接続できませんでした。');
+}
+
+// fetch() rejects with a TypeError when the network fails; show the shared message, not the browser's.
+function failureMessage(error: unknown, fallback: string) {
+  if (error instanceof TypeError) return '接続を確認できませんでした。再試行してください';
+  return error instanceof Error ? error.message : fallback;
+}
+
+// Supabase returns a failed or cancelled sign-in as ?error=... or #error=...
+function signInError() {
+  const { search, hash } = window.location;
+  return [search, hash.replace(/^#/, '?')].some(part => new URLSearchParams(part).has('error'))
+    ? 'ログインできませんでした。もう一度お試しください。' : '';
 }
 
 export default function LoginPage() {
@@ -29,8 +44,15 @@ export default function LoginPage() {
   const [mailSent, setMailSent] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState('');
+  const [failure, setFailure] = useState(signInError);
   const [retry, setRetry] = useState(0);
+
+  // Going back from Google can restore this page from the cache with the button still disabled.
+  useEffect(() => {
+    const enable = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false); };
+    window.addEventListener('pageshow', enable);
+    return () => window.removeEventListener('pageshow', enable);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -90,7 +112,7 @@ export default function LoginPage() {
       }
       return response;
     }
-    return { request, feed: createFeed(request) };
+    return { request, feed: createFeed(request), accounts: createAccounts(request) };
   }, [identity]);
 
   const signedIn = Boolean(token);
@@ -110,7 +132,7 @@ export default function LoginPage() {
     if (token === undefined || (token && !account)) return;
     const needsOnboarding = account && (!account.organization || !account.profileCompleted);
     const destination = !token ? '/login' : needsOnboarding ? '/onboarding'
-      : window.location.pathname.startsWith('/posts/') ? window.location.pathname : '/';
+      : /^\/(posts\/.*|me|settings|members\/[^/]+(?:\/following|\/followers)?)$/.test(window.location.pathname) ? window.location.pathname : '/';
     if (window.location.pathname !== destination) window.history.replaceState(null, '', destination);
   }, [token, account]);
 
@@ -184,7 +206,7 @@ export default function LoginPage() {
       if (activeUser.current !== identity || !activeToken.current) return;
       setAccount(updated);
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : 'プロフィールを保存できませんでした。');
+      setFailure(failureMessage(error, 'プロフィールを保存できませんでした。'));
     } finally {
       setBusy(false);
     }
@@ -206,7 +228,7 @@ export default function LoginPage() {
       setAccount(updated);
       setInviteCode('');
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : '団体に参加できませんでした。');
+      setFailure(failureMessage(error, '団体に参加できませんでした。'));
     } finally {
       setBusy(false);
     }
@@ -214,6 +236,7 @@ export default function LoginPage() {
 
   if (token && account?.organization && account.profileCompleted) {
     return <HomePage key={identity + account.organization.id} feed={api.feed} member={account.displayName}
+      accounts={api.accounts} viewer={account.id}
       logout={signOut} busy={busy} failure={failure} />;
   }
 

@@ -1,44 +1,81 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { Management } from './PostActions';
 import Layout from '../components/Layout';
-import { elapsed, type Feed, type Post } from './feed';
+import Account from './Account';
+import { FollowList } from './Follow';
+import { OpenProfile } from './Author';
+import type { Accounts } from './profileApi';
+import Conversation from './Conversation';
+import { type Feed, type Post } from './feed';
 
 import PostForm from './PostForm';
 import './bubbles.css';
 
-type Props = { feed: Feed; member: string; logout?: () => void; busy?: boolean; failure?: string };
+type Props = { feed: Feed; accounts?: Accounts; viewer?: string; member: string; logout?: () => void; busy?: boolean; failure?: string };
 
-export default function HomePage({ feed, failure, ...sidebar }: Props) {
+export default function HomePage({ feed, failure, accounts, viewer, ...sidebar }: Props) {
   const preview = import.meta.env.DEV && !sidebar.logout;
   const home = preview ? '/preview/home' : '/';
   const compose = preview ? '/preview/home?new' : '/posts/new';
-  const isNew = () => location.pathname + location.search === compose;
-  const [writing, setWriting] = useState(isNew);
+  const url = (path: string) => preview ? home + '?account=' + path : path;
+  const currentPath = () => location.pathname + location.search;
+  const [path, setPath] = useState(currentPath);
+  const [name, setName] = useState(sidebar.member);
+  const route = preview ? new URLSearchParams(path.split('?')[1]).get('account') : path.split('?')[0];
+  const memberRoute = route?.match(/^\/members\/([^/]+)(?:\/(following|followers))?$/);
+  const memberId = memberRoute?.[1];
+  const list = memberRoute?.[2];
+  const editing = route === '/settings';
+  const viewing = Boolean(accounts && (route === '/me' || editing || memberId));
+  const writing = path === compose;
   const [created, setCreated] = useState<Post | null>(null);
+  const [lastChange, setLastChange] = useState<Post>();
+  const [initialTag, setInitialTag] = useState('');
+  function changed(post: Post) {
+    setLastChange(post);
+    setCreated(old => old?.id === post.id ? null : old);
+  }
   useEffect(() => {
-    const sync = () => setWriting(isNew());
+    const sync = () => { setInitialTag(''); setPath(currentPath()); };
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, [compose]);
 
   function navigate(path: string, replace = false) {
+    setInitialTag('');
     if (replace) history.replaceState(null, '', path);
     else history.pushState(null, '', path);
-    setWriting(path === compose);
+    setPath(path);
   }
 
-  return <Layout {...sidebar} writing={writing} home={home} compose={compose} navigate={navigate}>
+  return <Layout {...sidebar} member={name} writing={writing} home={home} compose={compose} navigate={navigate}
+    account={accounts && url('/me')} viewing={viewing}>
     {failure && <p role="alert">{failure}</p>}
-    {writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
+    <Management.Provider value={{ viewer, feed, lastChange, changed }}>
+    <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
+    {accounts && memberId && (list === 'following' || list === 'followers') ? <>
+      <button onClick={() => navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
+      <FollowList key={path} api={accounts} id={memberId} kind={list} />
+    </> : accounts && viewing ? <>
+      <button onClick={() => navigate(editing ? url('/me') : home)}>{editing ? 'マイページに戻る' : 'ホームに戻る'}</button>
+      {preview && <p>架空データの変更は再読み込みで消えます。</p>}
+      <Account key={path} api={accounts} editing={editing} memberId={memberId && memberId !== viewer ? memberId : null}
+        openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
+        likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
+        edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />
+    </> : writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
-      : <Timeline feed={feed} created={created} compose={() => navigate(compose)} />}
+      : <Timeline initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} />}
+    </OpenProfile.Provider>
+    </Management.Provider>
   </Layout>;
 }
 
-function Timeline({ feed, created, compose }: { feed: Feed; created: Post | null; compose: () => void }) {
+function Timeline({ feed, created, compose, initialTag }: { feed: Feed; created: Post | null; compose: () => void; initialTag: string }) {
   const [paused, setPaused] = useState(false);
   const [q, setQ] = useState('');
-  const [tag, setTag] = useState('');
-  const [query, setQuery] = useState('');
+  const [tag, setTag] = useState(initialTag);
+  const [query, setQuery] = useState(() => initialTag ? new URLSearchParams({ tag: initialTag }).toString() : '');
   function search(value: string) {
     const params = new URLSearchParams();
     if (q.trim()) params.set('q', q.trim());
@@ -69,8 +106,16 @@ function Timeline({ feed, created, compose }: { feed: Feed; created: Post | null
 function Results({ created, query, feed, paused, search }: {
   created: Post | null; query: string; feed: Feed; paused: boolean; search: (tag: string) => void;
 }) {
-  const [selected, select] = useState('');
+  const [selected, select] = useState<Post | null>(null);
+  const change = useContext(Management)?.lastChange;
   const [posts, setPosts] = useState<Post[]>(created ? [created] : []);
+  const previous = useRef(change);
+  useEffect(() => {
+    if (!change || previous.current === change) return;
+    previous.current = change;
+    setPosts(old => old.map(p => p.id === change.id ? change : p));
+    if (query && !change.rootPostId) setPage({ cursor: '' });
+  }, [change, query]);
   const [next, setNext] = useState<string | null>(null);
   const [page, setPage] = useState({ cursor: '' });
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
@@ -91,28 +136,14 @@ function Results({ created, query, feed, paused, search }: {
     return () => controller.abort();
   }, [feed, query, page, created]);
 
-  function detail(post: Post) {
-    return <article key={post.id}>
-      <div className="byline"><b>{Array.from(post.author.displayName)[0]}</b>{post.author.displayName}
-        <time dateTime={post.createdAt}>{elapsed(post.createdAt)}</time></div>
-      {post.title && <h2>{post.title}</h2>}<p>{post.body}</p>
-      <div className="tags">{post.tags.map(t =>
-        <button key={t} onClick={() => { select(''); search(t); }}>#{t}</button>)}</div>
-      <div className="reactions">
-        <Like post={post} feed={feed} update={reaction =>
-          setPosts(old => old.map(item => item.id === post.id ? { ...item, ...reaction } : item))} />
-        <span>返信 {post.replyCount}</span>
-      </div>
-    </article>;
-  }
-  const current = posts.find(p => p.id === selected);
-  const grouped = [...posts].sort((a, b) =>
+  const current = selected && (posts.find(p => p.id === selected.id) ?? selected);
+  const grouped = posts.filter(p => !p.isDeleted && !(change?.id === p.id && change.isDeleted)).sort((a, b) =>
     Number(b.id === created?.id) - Number(a.id === created?.id) ||
     (a.tags[0] ?? '').localeCompare(b.tags[0] ?? '', 'ja', { sensitivity: 'base' }));
   return <>
     <div className="bubbles" data-paused={paused}>
       {grouped.map(p => (
-        <button key={p.id} onClick={() => select(p.id)} aria-haspopup="dialog">
+        <button key={p.id} onClick={() => select(p)} aria-haspopup="dialog">
           {p.title && <strong>{p.title}</strong>}
           <span>{p.body}</span>
           {p.tags.length > 0 && <small>{p.tags.map(t => '#' + t).join(' ')}</small>}
@@ -121,30 +152,15 @@ function Results({ created, query, feed, paused, search }: {
     </div>
     {current && <dialog aria-label="投稿詳細" ref={node => {
       if (node && !node.open) node.showModal();
-    }} onClose={() => select('')}>
+    }} onClose={() => select(null)}>
       <button autoFocus onClick={e => e.currentTarget.closest('dialog')?.close()}>閉じる</button>
-      {detail(current)}
+      <Conversation key={current.id} root={current} feed={feed}
+        search={tag => { select(null); search(tag); }}
+        update={post => setPosts(old => old.map(p => p.id === post.id ? post : p))} />
     </dialog>}
     {status === 'loading' && <div role="status" aria-label="投稿を読み込み中"><div className="skeleton" /><div className="skeleton" /></div>}
     {status === 'error' && <p role="alert">投稿を読み込めませんでした。<button onClick={() => setPage({ ...page })}>再試行</button></p>}
-    {status === 'ready' && !posts.length && <p role="status">{query ? '条件に一致する投稿がありません' : 'まだ投稿がありません'}</p>}
+    {status === 'ready' && !grouped.length && !next && <p role="status">{query ? '条件に一致する投稿がありません' : 'まだ投稿がありません'}</p>}
     {status === 'ready' && next && <button onClick={() => setPage({ cursor: next })}>もっと見る</button>}
-  </>;
-}
-
-function Like({ post, feed, update }: { post: Post; feed: Feed; update: (value: Awaited<ReturnType<Feed['like']>>) => void }) {
-  const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
-  async function toggle() {
-    setStatus('saving');
-    try {
-      update(await feed.like(post));
-      setStatus('idle');
-    } catch { setStatus('error'); }
-  }
-  return <>
-    <button aria-pressed={post.likedByMe} disabled={status === 'saving'} onClick={toggle}>
-      {post.likedByMe ? '♥' : '♡'} いいね {post.likeCount}
-    </button>
-    {status === 'error' && <span role="alert">更新できませんでした。もう一度お試しください。</span>}
   </>;
 }

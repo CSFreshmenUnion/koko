@@ -12,6 +12,7 @@ from app.likes import router as likes_router
 from app.me import router as me_router
 from app.members import router as members_router
 from app.posts import router as posts_router
+from app.social import router as social_router
 
 APP_NAME = "karno-api"
 
@@ -22,6 +23,7 @@ app.include_router(likes_router)
 app.include_router(members_router)
 app.include_router(activities_router)
 app.include_router(activity_posts_router)
+app.include_router(social_router)
 
 
 @app.exception_handler(ApiError)

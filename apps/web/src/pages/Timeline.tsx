@@ -1,0 +1,258 @@
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Management } from './PostActions';
+import Conversation from './Conversation';
+import Bubble from './Bubble';
+import { elapsed, type Feed, type Post } from './feed';
+
+export type View = 'bubbles' | 'list';
+
+// ホームを離れても残す閲覧状態。HomePage が持ち、Timeline の再表示時に戻す。
+export type HomeMemory = {
+  q: string; tag: string; query: string;
+  posts: Post[]; next: string | null; scroll: number;
+};
+
+const viewKey = 'logeek.home.view';
+
+function savedView(): View {
+  try { return localStorage.getItem(viewKey) === 'list' ? 'list' : 'bubbles'; }
+  catch { return 'bubbles'; }
+}
+
+export function normalizeTagSearch(value: string) {
+  return value.normalize('NFKC').trim().replace(/^#/, '').trim();
+}
+
+// 開いている投稿は現在の履歴項目にだけ記録し、戻る・進むで同じ会話を開き直す。
+function openInHistory(id: string | null) {
+  const state: unknown = history.state;
+  const base = state && typeof state === 'object' ? state : {};
+  history.replaceState({ ...base, open: id }, '');
+}
+
+function openFromHistory(): string | null {
+  const state: unknown = history.state;
+  if (!state || typeof state !== 'object' || !('open' in state)) return null;
+  return typeof state.open === 'string' ? state.open : null;
+}
+
+function Icon({ name }: { name: View }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === 'bubbles'
+      ? <><circle cx="8" cy="9" r="5" /><circle cx="17" cy="15" r="4" /><circle cx="7.5" cy="19" r="2" /></>
+      : <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />}
+  </svg>;
+}
+
+export default function Timeline({ feed, created, compose, initialTag, memory }: {
+  feed: Feed; created: Post | null; compose: () => void; initialTag: string;
+  memory: RefObject<HomeMemory | null>;
+}) {
+  const remembered = initialTag ? null : memory.current;
+  const [paused, setPaused] = useState(false);
+  const [view, setView] = useState(savedView);
+  const [q, setQ] = useState(remembered?.q ?? '');
+  const normalizedInitialTag = normalizeTagSearch(initialTag);
+  const [tag, setTag] = useState(remembered?.tag ?? normalizedInitialTag);
+  const [query, setQuery] = useState(() => remembered?.query ?? (normalizedInitialTag
+    ? new URLSearchParams({ tag: normalizedInitialTag }).toString() : ''));
+  const applied = new URLSearchParams(query);
+  const appliedQ = applied.get('q') ?? '';
+  const appliedTag = applied.get('tag') ?? '';
+
+  function apply(keyword: string, value: string) {
+    const params = new URLSearchParams();
+    if (keyword.trim()) params.set('q', keyword.trim());
+    const normalizedTag = normalizeTagSearch(value);
+    if (normalizedTag) params.set('tag', normalizedTag);
+    setTag(normalizedTag);
+    setQuery(params.toString());
+  }
+  const search = (value: string) => apply(q, value);
+  function choose(next: View) {
+    setView(next);
+    try { localStorage.setItem(viewKey, next); }
+    catch { /* 保存できなくても切り替えは使える。 */ }
+  }
+  function clearAll() {
+    setQ('');
+    setTag('');
+    setQuery('');
+  }
+
+  return <>
+    <header>
+      <h1>ホーム</h1>
+      <div className="home-tools">
+        <div className="view-switch" role="group" aria-label="表示形式">
+          {(['bubbles', 'list'] as const).map(name => {
+            const label = name === 'bubbles' ? 'バブル表示' : 'リスト表示';
+            return <button key={name} type="button" aria-pressed={view === name} title={label} aria-label={label}
+              onClick={() => choose(name)}><Icon name={name} /><span>{name === 'bubbles' ? 'バブル' : 'リスト'}</span></button>;
+          })}
+        </div>
+        {view === 'bubbles' && <button onClick={() => setPaused(!paused)}>{paused ? '動きを再開' : '動きを止める'}</button>}
+        <button className="compose" onClick={compose}>＋ 投稿する</button>
+      </div>
+    </header>
+    <form role="search" onSubmit={e => { e.preventDefault(); search(tag); }}>
+      <input type="search" aria-label="キーワード" placeholder="投稿を検索" maxLength={50}
+        value={q} onChange={e => setQ(e.target.value)} />
+      <input type="search" aria-label="タグ" placeholder="# タグ" maxLength={30}
+        value={tag} onChange={e => setTag(e.target.value)} />
+      <button>検索</button>
+    </form>
+    <div className="feed-label">
+      <span>{query ? '検索結果' : 'すべて'}</span>
+      {query && <div className="search-chips" role="group" aria-label="適用中の検索条件">
+        {appliedQ && <button className="chip" onClick={() => { setQ(''); apply('', appliedTag); }}
+          aria-label={`キーワード「${appliedQ}」を解除`}>キーワード「{appliedQ}」<span aria-hidden="true">×</span></button>}
+        {appliedTag && <button className="chip" onClick={() => { setTag(''); apply(appliedQ, ''); }}
+          aria-label={`タグ「${appliedTag}」を解除`}>#{appliedTag}<span aria-hidden="true">×</span></button>}
+        <button className="chip-clear" onClick={clearAll}>検索を解除</button>
+      </div>}
+    </div>
+    <Results key={query} created={query ? null : created} query={query} feed={feed} paused={paused}
+      view={view} search={search} clear={clearAll} memory={memory} q={q} tag={tag} />
+  </>;
+}
+
+function Results({ created, query, feed, paused, view, search, clear, memory, q, tag }: {
+  created: Post | null; query: string; feed: Feed; paused: boolean; view: View;
+  search: (tag: string) => void; clear: () => void;
+  memory: RefObject<HomeMemory | null>; q: string; tag: string;
+}) {
+  const restore = useRef(memory.current?.query === query && !created && memory.current.posts.length > 0
+    ? memory.current : null);
+  const [selected, setSelected] = useState<Post | null>(null);
+  const [missing, setMissing] = useState(false);
+  const change = useContext(Management)?.lastChange;
+  const [posts, setPosts] = useState<Post[]>(restore.current?.posts ?? (created ? [created] : []));
+  const previous = useRef(change);
+  const [next, setNext] = useState<string | null>(restore.current?.next ?? null);
+  const [page, setPage] = useState({ cursor: '' });
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>(restore.current ? 'ready' : 'loading');
+  const skipFirstLoad = useRef(Boolean(restore.current));
+
+  useEffect(() => {
+    if (!change || previous.current === change) return;
+    previous.current = change;
+    setPosts(old => old.map(p => p.id === change.id ? change : p));
+    if (query && !change.rootPostId) setPage({ cursor: '' });
+  }, [change, query]);
+
+  useEffect(() => {
+    if (skipFirstLoad.current) {
+      skipFirstLoad.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    const params = new URLSearchParams(query);
+    if (page.cursor) params.set('cursor', page.cursor);
+    setStatus('loading');
+    feed.list(params, controller.signal).then(result => {
+      if (controller.signal.aborted) return;
+      setPosts(old => {
+        const keep = page.cursor ? old : old.filter(p => p.id === created?.id && !result.items.some(item => item.id === p.id));
+        return [...keep, ...result.items.filter(item => !keep.some(p => p.id === item.id))];
+      });
+      setNext(result.nextCursor);
+      setStatus('ready');
+    }).catch(() => { if (!controller.signal.aborted) setStatus('error'); });
+    return () => controller.abort();
+  }, [feed, query, page, created]);
+
+  // 画面を離れても戻れるよう、条件・読み込み済みの投稿・スクロール位置を覚えておく。
+  useEffect(() => {
+    const save = () => {
+      memory.current = { q, tag, query, posts, next, scroll: window.scrollY };
+    };
+    save();
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, [memory, q, tag, query, posts, next]);
+
+  useLayoutEffect(() => {
+    if (restore.current) window.scrollTo(0, restore.current.scroll);
+  }, []);
+
+  // 戻る・進むで来たときは、その履歴で開いていた会話を開き直す。
+  useEffect(() => {
+    const id = openFromHistory();
+    if (!id) return;
+    const known = posts.find(p => p.id === id);
+    if (known && !known.isDeleted) return setSelected(known);
+    const controller = new AbortController();
+    feed.detail(id, controller.signal).then(post => {
+      if (controller.signal.aborted) return;
+      if (post.isDeleted) throw new Error('deleted');
+      setSelected(post);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      openInHistory(null);
+      setMissing(true);
+    });
+    return () => controller.abort();
+    // 表示時に一度だけ確認する。
+  }, []);
+
+  function select(post: Post | null) {
+    setMissing(false);
+    setSelected(post);
+    openInHistory(post?.id ?? null);
+  }
+
+  const current = selected && (posts.find(p => p.id === selected.id) ?? selected);
+  const grouped = posts.filter(p => !p.isDeleted && !(change?.id === p.id && change.isDeleted)).sort((a, b) =>
+    Number(b.id === created?.id) - Number(a.id === created?.id) ||
+    (a.tags[0] ?? '').localeCompare(b.tags[0] ?? '', 'ja', { sensitivity: 'base' }));
+  const listed = view === 'list'
+    ? [...grouped].sort((a, b) => Number(b.id === created?.id) - Number(a.id === created?.id) || b.createdAt.localeCompare(a.createdAt))
+    : grouped;
+  return <>
+    {missing && <p role="alert" className="notice">開いていた投稿は削除されたか、表示できなくなりました。
+      <button onClick={() => setMissing(false)}>閉じる</button></p>}
+    {view === 'bubbles'
+      ? <div className="bubbles" data-paused={paused}>
+        {listed.map(p => <Bubble key={p.id} post={p} open={select} />)}
+      </div>
+      : <ul className="post-list" aria-label="投稿一覧">
+        {listed.map(p => <li key={p.id}><PostRow post={p} open={() => select(p)} /></li>)}
+      </ul>}
+    {current && <dialog aria-label="投稿詳細" ref={node => {
+      if (node && !node.open) node.showModal();
+    }} onClose={() => select(null)}>
+      <button autoFocus onClick={e => e.currentTarget.closest('dialog')?.close()}>閉じる</button>
+      <Conversation key={current.id} root={current} feed={feed}
+        search={tag => { select(null); search(tag); }}
+        update={post => setPosts(old => old.map(p => p.id === post.id ? post : p))} />
+    </dialog>}
+    {status === 'loading' && <div role="status" aria-label={query ? '検索中' : '投稿を読み込み中'}>
+      <div className="skeleton" /><div className="skeleton" /></div>}
+    {status === 'error' && <p role="alert">投稿を読み込めませんでした。<button onClick={() => setPage({ ...page })}>再試行</button></p>}
+    {status === 'ready' && !grouped.length && !next && (query
+      ? <div className="empty-state" role="status"><p>条件に一致する投稿がありません</p>
+        <p>キーワードを短くするか、タグを外して探してみてください。</p>
+        <button onClick={clear}>条件をすべて解除</button></div>
+      : <p role="status">まだ投稿がありません</p>)}
+    {status === 'ready' && next && <button onClick={() => setPage({ cursor: next })}>もっと見る</button>}
+  </>;
+}
+
+function PostRow({ post, open }: { post: Post; open: () => void }) {
+  return <button className="post-row" aria-haspopup="dialog" onClick={open}>
+    <span className="post-row-head">
+      <b className="avatar" aria-hidden="true">{Array.from(post.author.displayName)[0]}</b>
+      <span className="post-row-author">{post.author.displayName}</span>
+      <time dateTime={post.createdAt}>{elapsed(post.createdAt)}</time>
+    </span>
+    {post.title && <strong>{post.title}</strong>}
+    <span className="post-row-body">{post.body}</span>
+    <span className="post-row-foot">
+      {post.tags.length > 0 && <span className="post-row-tags">{post.tags.map(t => '#' + t).join(' ')}</span>}
+      <span>{post.likedByMe ? '♥' : '♡'} {post.likeCount}</span>
+      <span>返信 {post.replyCount}</span>
+    </span>
+  </button>;
+}

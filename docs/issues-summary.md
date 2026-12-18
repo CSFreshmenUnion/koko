@@ -59,6 +59,11 @@
 | [#76](https://github.com/CSFreshmenUnion/koko/issues/76) | OPEN | [フロントエンド] ログイン画面のリンクが暗い背景に埋もれて読みにくい | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#77](https://github.com/CSFreshmenUnion/koko/issues/77) | OPEN | [フロントエンド] タブのタイトルでログイン・ホーム・投稿作成を区別できるようにする | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#78](https://github.com/CSFreshmenUnion/koko/issues/78) | OPEN | [フロントエンド] サイドバーのリンクで新しいタブを開く操作を維持する | 既存UI改善Issueの受入条件に沿って対応。 |
-| [#106](https://github.com/CSFreshmenUnion/koko/issues/106) | OPEN | [フロントエンド] 投稿関連度表示とコミュニティ泡フィールド（/posts/field・/related拡張対応） | PR #105 の /posts/field と /related 拡張を泡ホーム・詳細パネルへ接続する。 |
+| [#106](https://github.com/CSFreshmenUnion/koko/issues/106) | OPEN | [フロントエンド] 投稿関連度表示とコミュニティ泡フィールド（/posts/field・/related拡張対応） | PR #105（main反映済み）の /posts/field と /related 拡張を泡ホーム・詳細パネルへ接続する。 |
+| [#88](https://github.com/CSFreshmenUnion/koko/issues/88) | CLOSED見込 | [バックエンド] [P1] DB接続障害を共通JSONエラーで返す | OperationalError/TimeoutError/設定不備を503 DATABASE_UNAVAILABLE、その他SQLAlchemyError/想定外例外を500 INTERNAL_ERRORのJSON応答へ統一・検証済み。 |
+| [#89](https://github.com/CSFreshmenUnion/koko/issues/89) | CLOSED見込 | [バックエンド] [P1] DB疎通とスキーマ状態を確認するreadinessを用意する | `GET /api/ready` と `python -m app.db --check-schema` を追加し、DB疎通とAlembic head一致（503 `SCHEMA_NOT_READY`/`DATABASE_UNAVAILABLE`）を検証済み。 |
+| [#93](https://github.com/CSFreshmenUnion/koko/issues/93) | CLOSED見込 | [バックエンド] [P1] 実行中SQL・ロック待ちのタイムアウトを設計する | トランザクションごとに `SET LOCAL statement_timeout` / `lock_timeout` と接続・プールタイムアウトを実装し、ロック競合タイムアウト→rollback→後続回復を検証済み。 |
+| [#94](https://github.com/CSFreshmenUnion/koko/issues/94) | CLOSED見込 | [バックエンド] [P1] DBテストの誤接続と無実行成功を防止する | `tests/db_guard.py`（Supabase常時拒否・ローカル専用検査）とCIの `REQUIRE_DB_TESTS=1` を導入・検証済み。 |
+| [#96](https://github.com/CSFreshmenUnion/koko/issues/96) | CLOSED見込 | [バックエンド] リクエスト単位で障害を追跡できるようにする | `X-Request-ID` サニタイズ付与と秘匿済みのJSON構造化リクエストログ（`karno.request`）を実装・検証済み。 |
 
 各OAuthの有効化と実ログインは別。DB削除禁止。既存担当/ラベルを保持し、開発以外の相談・テストIssueは変更しない。

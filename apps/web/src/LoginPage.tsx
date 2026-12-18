@@ -3,6 +3,11 @@ import { supabase } from './supabase';
 import { createFeed } from './pages/feed';
 import HomePage from './pages/HomePage';
 import { createAccounts } from './pages/profileApi';
+import { enabledProviders, type AuthProvider } from './authProviders';
+import { usePageTitle } from './pageTitle';
+import { clearDrafts } from './pages/drafts';
+
+const providers = enabledProviders();
 
 type Me = {
   id: string;
@@ -44,12 +49,17 @@ export default function LoginPage() {
   const [mailSent, setMailSent] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState<AuthProvider | null>(null);
   const [failure, setFailure] = useState(signInError);
   const [retry, setRetry] = useState(0);
 
   // Going back from Google can restore this page from the cache with the button still disabled.
   useEffect(() => {
-    const enable = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false); };
+    const enable = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setBusy(false);
+      setStarting(null);
+    };
     window.addEventListener('pageshow', enable);
     return () => window.removeEventListener('pageshow', enable);
   }, []);
@@ -137,19 +147,21 @@ export default function LoginPage() {
     if (window.location.pathname !== destination) window.history.replaceState(null, '', destination);
   }, [token, account]);
 
-  async function signIn() {
-    if (!supabase) return;
+  async function signIn(provider: AuthProvider) {
+    if (!supabase || busy) return;
     setBusy(true);
+    setStarting(provider);
     setFailure('');
     try {
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+        provider: provider.id,
         options: { redirectTo: new URL('/login', window.location.origin).href },
       });
       if (error) throw error;
     } catch {
-      setFailure('Googleログインを開始できませんでした。');
+      setFailure(provider.label + 'ログインを開始できませんでした。');
       setBusy(false);
+      setStarting(null);
     }
   }
 
@@ -180,6 +192,7 @@ export default function LoginPage() {
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) throw error;
+      clearDrafts();
       activeToken.current = null;
       setToken(null);
       setAccount(null);
@@ -235,9 +248,12 @@ export default function LoginPage() {
     }
   }
 
+  usePageTitle(token && account?.organization && account.profileCompleted ? null
+    : account && !account.profileCompleted ? '初期設定' : 'ログイン');
+
   if (token && account?.organization && account.profileCompleted) {
     return <HomePage key={identity + account.organization.id} feed={api.feed} member={account.displayName}
-      accounts={api.accounts} viewer={account.id}
+      accounts={api.accounts} viewer={account.id} draftScope={identity + ':' + account.organization.id}
       logout={signOut} busy={busy} failure={failure} />;
   }
 
@@ -248,7 +264,13 @@ export default function LoginPage() {
         {!supabase && <p role="status">Supabaseの接続設定が必要です。</p>}
         {supabase && token === undefined && <p role="status">ログイン状態を確認しています…</p>}
         {supabase && token === null && <>
-          {!localEmailAuth && <button type="button" onClick={signIn} disabled={busy}>Googleでログイン</button>}
+          {!localEmailAuth && providers.length > 0 && <div className="login-providers" role="group" aria-label="外部アカウントでログイン">
+            {providers.map(provider => <button key={provider.id} type="button" onClick={() => signIn(provider)}
+              disabled={busy} aria-busy={starting === provider}>
+              {starting === provider ? provider.label + 'に移動しています…' : provider.label + 'でログイン'}
+            </button>)}
+          </div>}
+          {!localEmailAuth && providers.length > 0 && <p className="login-divider">またはメールで受け取る</p>}
           <form onSubmit={sendLoginLink}>
             <label htmlFor="login-email">{localEmailAuth ? 'テスト用メールアドレス' : 'メールアドレス'}</label>
             <input id="login-email" type="email" autoComplete="email" value={email} onChange={(event) => {

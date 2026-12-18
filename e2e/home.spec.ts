@@ -54,6 +54,45 @@ test('touch scrolls over a bubble, drags by its handle and taps for details', as
   await bubble.tap();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.close();
+test('bubble pause and resume survive navigation and reload in this tab only', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/preview/home');
+  const bubble = page.locator('.bubbles button').first();
+  await page.getByText('動きを止める').click();
+  await page.getByRole('link', { name: /マイページ/ }).click();
+  await page.getByText('ホームに戻る').click();
+  await expect(page.getByText('動きを再開')).toBeVisible();
+  await expect(bubble).toHaveCSS('animation-play-state', 'paused');
+  await page.reload();
+  await expect(bubble).toHaveCSS('animation-play-state', 'paused');
+  const other = await context.newPage();
+  await other.emulateMedia({ reducedMotion: 'no-preference' });
+  await other.goto('/preview/home');
+  await expect(other.getByText('動きを止める')).toBeVisible();
+  await other.close();
+  await page.getByText('動きを再開').click();
+  await page.getByText('＋ 投稿する').click();
+  await page.goBack();
+  await expect(page.getByText('動きを止める')).toBeVisible();
+  await expect(bubble).toHaveCSS('animation-play-state', 'running');
+  await page.reload();
+  await expect(bubble).toHaveCSS('animation-play-state', 'running');
+});
+
+test('bubble motion follows OS changes without losing a manual pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/preview/home');
+  const bubble = page.locator('.bubbles button').first();
+  await expect(bubble).toHaveCSS('animation-name', 'none');
+  await expect(page.getByText('OS設定で停止中')).toBeDisabled();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(bubble).toHaveCSS('animation-play-state', 'running');
+  await page.getByText('動きを止める').click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByText('OS設定で停止中')).toBeDisabled();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.getByText('動きを再開')).toBeEnabled();
+  await expect(bubble).toHaveCSS('animation-play-state', 'paused');
 });
 
 test('home protects member posts', async ({ page }) => {

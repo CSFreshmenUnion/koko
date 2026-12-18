@@ -80,7 +80,7 @@ test('A posts and B reads and likes it, and it survives a reload', async ({ brow
   await signIn(pageB, b);
   await pageB.getByRole('button', { name: new RegExp(body) }).press('Enter');
   const dialog = pageB.getByRole('dialog', { name: '投稿詳細' });
-  await expect(dialog.getByText('検証A')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '検証A', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: /いいね 0/ }).click();
   await expect(dialog.getByRole('button', { name: /いいね 1/ })).toHaveAttribute('aria-pressed', 'true');
 

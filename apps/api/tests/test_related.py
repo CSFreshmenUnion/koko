@@ -67,3 +67,31 @@ def test_related_posts_are_empty_without_a_match(feed):
     post(other, ["Python"])
     assert related(post(viewer, [])) == []
     assert related(post(viewer, ["写真"])) == []
+
+
+def test_related_and_field_clusters_support_untagged_topics_and_org_isolation(world, feed):
+    viewer, other, post, _ = feed
+    outsider = world.user(world.organization("別団体"))
+    game_id = post(
+        viewer, [], title="文化祭ゲームの敵移動", body="迷路で敵の最短経路を求めるアルゴリズムを作りたい"
+    )
+    bfs_id = post(
+        other, ["AtCoder"], title="BFSの練習", body="幅優先探索で最短経路を求める実装をした"
+    )
+    cooking_id = post(other, ["料理"], title="カレー", body="スパイスでカレーを作った")
+    post(outsider, ["AtCoder"], title="他団体BFS", body="最短経路の練習")
+
+    related_res = world.sign_in(viewer).get(f"{BASE}/{game_id}/related")
+    assert related_res.status_code == 200
+    items = related_res.json()
+    assert [item["post"]["id"] for item in items] == [bfs_id]
+    assert items[0]["score"] >= 35
+    assert items[0]["reason"]["summary"]
+
+    field_res = world.sign_in(viewer).get(f"{BASE}/field")
+    assert field_res.status_code == 200
+    field = field_res.json()
+    assert len(field["clusters"]) == 1
+    assert set(p["id"] for p in field["clusters"][0]["posts"]) == {game_id, bfs_id}
+    assert [p["id"] for p in field["isolated"]] == [cooking_id]
+    assert all(p["id"] != outsider for c in field["clusters"] for p in c["posts"])

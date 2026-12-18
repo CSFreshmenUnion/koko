@@ -13,7 +13,7 @@ test('preview keeps bubbles during search and reset', async ({ page }) => {
   await page.getByRole('button', { name: /夜の地図/ }).press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByLabel('タグ').fill('写真');
+  await page.getByRole('searchbox', { name: 'タグ' }).fill('写真');
   await page.getByRole('button', { name: '検索', exact: true }).click();
   await expect(page.locator('.bubbles button')).toHaveCount(2);
   await expect(page.getByText('一覧表示')).toHaveCount(0);
@@ -26,9 +26,14 @@ test('preview keeps bubbles during search and reset', async ({ page }) => {
 
 test('preview navigation, sidebar and local posting stay in preview', async ({ page }) => {
   await page.goto('/preview/home');
-  await page.getByRole('button', { name: 'サイドバーを隠す' }).click();
-  await expect(page.locator('aside')).toBeHidden();
-  await page.getByText('サイドバーを表示').click();
+  await page.getByRole('button', { name: 'サイドバーを折りたたむ' }).click();
+  await expect(page.locator('aside')).toBeVisible();
+  await expect(page.getByRole('link', { name: '投稿作成' })).toBeVisible();
+  await expect(page.locator('aside')).toHaveCSS('width', '76px');
+  await page.reload();
+  await expect(page.locator('aside')).toHaveCSS('width', '76px');
+  await page.getByRole('button', { name: 'サイドバーを展開' }).click();
+  await expect(page.locator('aside')).toHaveCSS('width', '240px');
   await page.getByText('投稿作成', { exact: false }).click();
   await page.getByText('ホームに戻る').click();
   await expect(page).toHaveURL(/preview\/home$/);
@@ -37,4 +42,40 @@ test('preview navigation, sidebar and local posting stay in preview', async ({ p
   await page.getByRole('button', { name: '投稿する', exact: true }).click();
   await expect(page.getByText('プレビュー投稿の確認')).toBeVisible();
   await expect(page).toHaveURL(/preview\/home$/);
+});
+
+test('mobile drawer closes on backdrop, swipe, Escape and navigation', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 375, height: 740 } });
+  await page.goto('/preview/home');
+  const menu = page.getByRole('button', { name: 'メニューを開く' });
+  const drawer = page.getByRole('dialog', { name: 'メニュー' });
+  await expect(page.locator('aside')).toBeHidden();
+  const open = async () => {
+    await menu.tap();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.locator('aside')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  };
+  await open();
+  await page.touchscreen.tap(365, 320);
+  await expect(drawer).toBeHidden();
+  await open();
+  const client = await page.context().newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 230, y: 330 }] });
+  await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 40, y: 340 }] });
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(drawer).toBeHidden();
+  await open();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await open();
+  await drawer.getByRole('link', { name: 'マイページ' }).tap();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText('プロフィールを編集')).toBeVisible();
+  await open();
+  await page.setViewportSize({ width: 1100, height: 740 });
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator('aside')).toHaveCSS('width', '240px');
+  await page.setViewportSize({ width: 375, height: 740 });
+  await expect(page.locator('aside')).toBeHidden();
+  await page.close();
 });

@@ -185,9 +185,9 @@ def test_two_members_talk_and_another_organization_cannot_see_it(mvp):
         assert_error(c.get(f"{path}/related", 404), "NOT_FOUND")
         assert_error(c.post(POSTS, {"body": "他団体からの返信", "replyToId": post["id"]}, 404), "NOT_FOUND")
     outsider_post = c.post(POSTS, {"body": "他団体の投稿", "tags": ["写真", "Python"]})
-    after_related = a.get(f"{POSTS}/{root['id']}/related")
-    assert after_related[0]["post"]["id"] == candidate["id"]
-    assert all(item["post"]["id"] != outsider_post["id"] for item in after_related)
+    after_ids = [item["post"]["id"] for item in a.get(f"{POSTS}/{root['id']}/related")]
+    assert set(after_ids) == {candidate["id"], reply["id"]}
+    assert outsider_post["id"] not in after_ids
     assert ids(a.get(f"{POSTS}/{root['id']}/replies")) == [reply["id"], nested["id"]]
 
     invalid = Session(mvp.client, "unknown-token")

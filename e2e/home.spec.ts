@@ -1,8 +1,65 @@
 import { expect, test } from '@playwright/test';
 
+test('dragging a bubble moves it without opening it, then clicking opens it', async ({ page }) => {
+  await page.goto('/preview/home');
+  await page.getByText('動きを止める').click();
+  const bubble = page.locator('.bubbles button').first();
+  await expect(bubble).toBeVisible();
+  const before = (await bubble.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 + 100, before.y + before.height / 2 + 70, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const after = (await bubble.boundingBox())!;
+  expect(after.x - before.x).toBeGreaterThan(80);
+  expect(after.y - before.y).toBeGreaterThan(50);
+  await bubble.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('touch scrolls over a bubble, drags by its handle and taps for details', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 800 } });
+  await page.goto('/preview/home');
+  await page.getByText('動きを止める').tap();
+  const bubble = page.locator('.bubbles button').nth(2);
+  await bubble.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  const client = await page.context().newCDPSession(page);
+  async function swipe(target: typeof bubble, dy: number) {
+    const box = (await target.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 8; i++) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * i / 8 }] });
+    }
+    // Release at rest so momentum does not affect the next gesture.
+    await page.waitForTimeout(150);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  const scroll = () => page.evaluate(() => window.scrollY);
+  const start = await scroll();
+  await swipe(bubble, -120);
+  await expect.poll(scroll).toBeGreaterThan(start + 50);
+  const down = await scroll();
+  await swipe(bubble, 120);
+  await expect.poll(scroll).toBeLessThan(down - 50);
+  await expect(bubble).toHaveCSS('translate', '0px');
+  const before = await scroll();
+  const top = (await bubble.boundingBox())!.y;
+  await swipe(bubble.locator('.bubble-handle'), 90);
+  expect(await scroll()).toBe(before);
+  expect((await bubble.boundingBox())!.y - top).toBeGreaterThan(70);
+  await bubble.tap();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.close();
+});
+
 test('home protects member posts', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
+  await expect(page.getByText('トップに戻る', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(0);
 });
 
@@ -13,7 +70,8 @@ test('preview keeps bubbles during search and reset', async ({ page }) => {
   await page.getByRole('button', { name: /夜の地図/ }).press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByLabel('タグ').fill('写真');
+  await expect(page.getByRole('dialog', { name: '投稿詳細' })).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'タグ' }).fill('写真');
   await page.getByRole('button', { name: '検索', exact: true }).click();
   await expect(page.locator('.bubbles button')).toHaveCount(2);
   await expect(page.getByText('一覧表示')).toHaveCount(0);

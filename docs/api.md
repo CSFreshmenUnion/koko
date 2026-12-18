@@ -31,7 +31,7 @@ Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招�
 
 プロフィールは表示名1〜30字、自己紹介500字、タグ最大30件/各20字、kind=hobby/interest/skill/learning、visibility=org/private。本人の編集はGET /meを元にし、公開メンバー応答だけで非公開タグを上書きしない。表示名保存でprofileCompleted=true。
 
-投稿は本文1〜1000字、任意タイトル1〜100字（返信には不可）、任意タグ最大3件/各1〜30字。タグはNFKC/trim・大小文字で重複除去。qは前後空白除去後1〜50字のタイトル/本文部分一致、tagは正規化完全一致。両指定はAND。本文/タグの入力上限は既存実装値として維持し、変更は別途合意する。
+投稿は本文1〜1000字、任意タイトル1〜100字（返信には不可）、任意タグ最大3件/各1〜30字。タグはNFKC/trim・大小文字で重複除去。qは前後空白除去後1〜50字のタイトル/本文部分一致、tagは正規化完全一致。両指定はAND。ホーム画面は検索前にタグ名先頭の `#` / `＃` を除くが、APIの `tag` は正規化後のタグ名を受け取る（`C#` の末尾記号は保持）。本文/タグの入力上限は既存実装値として維持し、変更は別途合意する。
 
 Postはid/title/body/author{id,displayName,avatarUrl}/createdAt/replyToId/rootPostId/tags/replyCount/likeCount/likedByMe。rootでは返信先/起点はnull、返信は直接の返信先とrootのIDを持つ。replyCountはrootでは会話全体、返信では直接の返信件数。
 

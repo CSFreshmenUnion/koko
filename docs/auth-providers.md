@@ -34,7 +34,7 @@ Client SecretやApple署名鍵はSupabaseの秘密設定へ登録し、VITE_変�
 
 ## フロント担当へ渡す接続条件
 
-ログイン開始・PKCE復帰はSupabase SDKで扱い、その後は従来と同じ`Authorization: Bearer <Supabase access_token>`で`GET /api/v1/me`へ進む。メールはsignInWithOtp、OAuthは選んだproviderでsignInWithOAuthを使う。ボタン実装は今回の対象外。
+ログイン開始・PKCE復帰はSupabase SDKで扱い、その後は従来と同じ`Authorization: Bearer <Supabase access_token>`で`GET /api/v1/me`へ進む。メールはsignInWithOtp、OAuthは選んだproviderでsignInWithOAuthを使う。ログイン画面のボタンは #57 で接続した（次節）。
 
 Twitterの現行公式例は`x`、Slackは`slack_oidc`。現在インストール済みのSupabase Auth SDK 2.120.0は両方のProvider型を持つことを確認した。別環境や旧SDKでは対応を確認し、型キャストだけで対応済みと扱わない。Slackは新規設定ではOIDCを使い、古い`slack`設定と混同しない。
 
@@ -74,3 +74,15 @@ Supabase Management APIの認証設定を読み取り、Email有効・全OAuth�
 CLIは設定ファイルを自動探索しないため、実行時にルート.envと.env.supabase-authを環境へ読み込む。`python -m app.auth_setup`の既定は読み取りのみ。`--apply`で資格情報がそろった方式だけを有効化する。`--providers discord github`のように対象を絞れる。`--allow-redirect <正確なURL>`は既存リストを残して追加する。メール確認を無効化したり、DBの作成/削除/SQLを実行する機能は持たない。
 
 設定CLI19テスト成功。全API217件は戻り先追加前の版で成功し、その後の追加3ケースは戻り先保持/拒否の単体テストとして確認済み。フロントコードは今回変更していない。
+
+## ログイン画面のボタン（#57）
+
+ログイン画面は `VITE_AUTH_PROVIDERS` に並べた方式だけボタンを出す。値は `google`・`discord`・`github`・`slack_oidc` のカンマ区切り。未指定ならGoogleだけ（従来どおり）、空文字なら外部ログインのボタンを出さずメールリンクだけにする。未知の値は無視する。方式名は公開して問題ない値で、Client Secretは引き続きSupabaseの管理画面にだけ置く。
+
+- 例: Googleの資格情報が未登録の現状では `VITE_AUTH_PROVIDERS=discord,github,slack_oidc` とし、Googleのボタンを出さない。
+- 戻り先は従来どおり実際のWebの `/login`。PKCEを維持する。開始中は全ボタンを無効にし「〇〇に移動しています…」と表示する。開始失敗は「〇〇ログインを開始できませんでした。」、キャンセル・失敗の戻り（`?error=`）は既存の表示を使う。ブラウザの戻るで復帰した場合はボタンを再び押せる。
+- 管理画面側で必要な設定: 各社アプリのcallbackに `https://<project-ref>.supabase.co/auth/v1/callback`、SupabaseのRedirect URLsに実際のWebの `/login` を登録し、方式を有効化する。
+
+Googleを並べていないときは「Googleログインは準備中です。ほかの方法でログインしてください。」と理由を表示する。
+
+確認状況: 4方式それぞれのSDK呼び出し（provider名・戻り先）、開始失敗時の表示、移動中の二重操作防止、Google未設定時の説明、設定値の解釈は単体テスト済み。メールリンクの送信はPR #79のテストを維持。Discord・GitHub・Slackの実ブラウザでのログイン成功は未確認（各社のcallback設定と実アカウントが必要）。Googleは資格情報待ちで未確認。

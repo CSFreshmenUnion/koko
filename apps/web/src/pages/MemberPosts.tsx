@@ -2,8 +2,13 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import PostActions, { Management } from './PostActions';
 import type { Accounts, HistoryKind } from './profileApi';
 import { elapsed, type Post } from './feed';
+import Conversation from './Conversation';
 
-export default function MemberPosts({ api, id, kind }: { api: Accounts; id: string; kind: HistoryKind }) {
+export default function MemberPosts({ api, id, kind, search }: {
+  api: Accounts; id: string; kind: HistoryKind; search?: (tag: string) => void;
+}) {
+  const feed = useContext(Management)?.feed;
+  const [selected, setSelected] = useState<Post | null>(null);
   const [page, setPage] = useState<{ cursor: string | null }>({ cursor: null });
   const change = useContext(Management)?.lastChange;
   const previous = useRef(change);
@@ -37,7 +42,17 @@ export default function MemberPosts({ api, id, kind }: { api: Accounts; id: stri
       <p>{post.body}</p>
       <div className="tags">{post.tags.map(tag => <span key={tag}>#{tag}</span>)}</div>
       <PostActions post={post} />
+      {feed && <button className="open-conversation" aria-haspopup="dialog" onClick={() => setSelected(post)}>
+        {post.rootPostId ? 'この返信を会話で見る' : '会話を開く'}</button>}
     </article>)}
+    {feed && selected && <dialog aria-label="投稿詳細" ref={node => {
+      if (node && !node.open) node.showModal();
+    }} onClose={() => setSelected(null)}>
+      <button autoFocus onClick={event => event.currentTarget.closest('dialog')?.close()}>閉じる</button>
+      <Conversation key={selected.id} root={selected} feed={feed}
+        search={tag => { setSelected(null); search?.(tag); }}
+        update={post => setItems(old => old.map(p => p.id === post.id ? post : p))} />
+    </dialog>}
     {status === 'loading' && <p role="status">一覧を読み込み中…</p>}
     {status === 'error' && <p role="alert">一覧を読み込めませんでした。
       <button onClick={() => setPage({ ...page })}>再試行</button></p>}

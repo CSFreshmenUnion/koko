@@ -1,0 +1,25 @@
+.discovery { margin:24px 0; min-width:0 }
+.discovery-heading,.member-name,.member-tags { display:flex; align-items:center; gap:10px }
+.discovery-heading { justify-content:space-between; flex-wrap:wrap; margin:18px 0 12px }
+.timeline .discovery-heading h2 { margin:0; font-size:18px }
+.timeline .discovery-heading button,.timeline .discovery-empty button { padding:6px 12px; color:#10624d; font-size:14px }
+.timeline .discovery form { grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; align-items:end }
+.discovery label { display:grid; gap:6px; font-weight:bold; min-width:0 }
+.discovery input { width:100%; font-weight:normal }
+.member-grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(225px,100%),1fr)) }
+.suggested .member-grid { display:flex; overflow-x:auto; padding:4px; scroll-snap-type:x proximity }
+.timeline .discovery-card { text-align:left; padding:16px; border-radius:18px; overflow-wrap:anywhere; align-content:start; display:grid; gap:10px; background:white; flex:0 0 min(235px,90%); scroll-snap-align:start }
+.timeline .discovery-card:hover { background:#edf9f4; border-color:#86c9b1 }
+.member-name b { display:grid; place-items:center; width:38px; height:38px; flex:none; background:#cdf2df; border-radius:50% }
+.discovery-card:nth-child(3n+2) b { background:#eae4ff }
+.discovery-card:nth-child(3n) b { background:#ffead7 }
+.member-name span { margin-left:auto; color:#087960; font-size:22px }
+.member-tags { flex-wrap:wrap; gap:6px }
+.member-tags small { background:#edf8f4; border-radius:10px; padding:3px 9px }
+.discovery-card small { color:#116954; font-size:13px }
+.discovery-empty { color:#526a65; font-size:14px }
+@media (max-width:600px) {
+  .timeline .discovery form { grid-template-columns:minmax(0,1fr) auto }
+  .discovery form label:first-child { grid-column:1/-1 }
+  .timeline .discovery-heading h2 { font-size:16px }
+}

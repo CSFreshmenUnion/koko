@@ -3,11 +3,11 @@ import Bubble from './Bubble';
 import type { Feed, FieldResponse, Post } from './feed';
 
 type Props = {
-  feed: Feed; posts: Post[]; paused: boolean; change?: Post;
+  feed: Feed; posts: Post[]; paused: boolean; change?: Post; layout: number;
   open: (post: Post) => void; compose: (topic?: string) => void;
 };
 
-export default function CommunityField({ feed, posts, paused, open, compose, change }: Props) {
+export default function CommunityField({ feed, posts, paused, open, compose, change, layout }: Props) {
   const [field, setField] = useState<FieldResponse | null>();
   const hasPosts = posts.length > 0;
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function CommunityField({ feed, posts, paused, open, compose, cha
 
   function bubbles(items: Post[]) {
     return <div className="bubbles" data-paused={paused}>
-      {items.map(post => <Bubble key={post.id} post={post} open={open} />)}
+      {items.map(post => <Bubble key={post.id} post={post} open={open} layout={layout} />)}
     </div>;
   }
   // Only the paginated feed owns post state. Never revive removed posts from a field snapshot.

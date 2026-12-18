@@ -31,7 +31,7 @@ mainは0010/F12まで反映済み。クラウド検証DBへも0010適用済み�
    docker run --rm -e DATABASE_URL karno-api uv run --no-sync alembic upgrade head
    ```
 
-4. APIを起動し、`GET /api/health` が200を返すことを確認する。このAPIはDB接続を確認しないため、`docker run --rm -e DATABASE_URL karno-api uv run --no-sync python -m app.db` も実行する。
+4. APIを起動し、`GET /api/health`（プロセス生存）と `GET /api/ready`（DB疎通・Alembic head一致確認）の両方が200を返すことを確認する。CLI単体で確認する場合は `docker run --rm -e DATABASE_URL karno-api uv run --no-sync python -m app.db --check-schema` を実行する。
 5. Webをビルドし、`/api` をAPIへ転送し、それ以外のパスは `index.html` を返すように設定する。
 6. 同じイメージで `python -m app.invitations --create "<団体名>"` を実行し、招待コードを必要な人にだけ渡す。
 7. [デモ台本](demo.md) の手順で通し確認し、結果を記録する。

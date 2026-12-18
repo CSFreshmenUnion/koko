@@ -72,3 +72,4 @@
 @media(prefers-reduced-motion:reduce){ .post-list,.bubbles { animation:none } .timeline .view-switch button { transition:none } }
 @media(max-width:480px){ .view-switch span { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) } }
 @media(max-width:480px){ .home-tools { width:100%; gap:8px } .home-tools .compose { margin-left:auto } .timeline .home-tools > button:not(.compose) { padding:8px 12px } }
+.bubble-tools { display:flex; justify-content:flex-end; margin-top:-6px } .timeline .bubble-tools button { font-size:13px; padding:6px 12px }

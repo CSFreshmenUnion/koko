@@ -1,12 +1,16 @@
 # 複数ログイン方式のバックエンド対応
 
+## 2026-12-18 Google認証の設定反映
+
+ユーザーがGoogle Cloudで発行しローカルの秘密ファイルへ保存したClient ID/Secretを、管理APIでGoogle providerだけに反映した。管理設定の有効状態・Client ID一致と、公開Auth設定のGoogle有効状態を再取得して確認。他providerの公開有効状態に変更なし。直後の公開設定には反映遅延があったが、再確認では有効。実ブラウザでのGoogleログイン完了は未確認。以下の「Google資格情報未準備・無効」は今回より前の状態を示す。DB・フロントコードは変更していない。
+
 ## 対象と完了範囲
 
 ユーザーの最新指示：Apple・Azureは保留、X/Twitter・Spotifyは採用対象から削除。設定CLIではこの4方式を指定して有効化することもできない。Apple/Azureのローカル入力欄は将来用に保持し、X/Spotifyの入力欄は削除する。過去の受入テストや議事録は履歴として保持する。
 
 現在の対象はGoogle、メールリンク、Discord、GitHub、Slack。フロントエンドのコードやログイン画面は変更しない。
 
-最新の設定状況：メール・Discord・GitHub・Slack OIDCはSupabase管理APIで有効状態を確認済み。GitHub/Slackは保存された資格情報を反映した。Googleは資格情報未準備で無効。Apple/Azureは保留、X/Spotifyは削除として無効を維持。各社側のcallback設定と実ブラウザでのOAuth完了は別途確認が必要。
+最新の設定状況：メール・Discord・GitHub・Slack OIDCはSupabase管理APIで有効状態を確認済み。GitHub/Slackは保存された資格情報を反映した。Googleも資格情報を反映し有効化済み。Apple/Azureは保留、X/Spotifyは削除として無効を維持。各社側のcallback設定と実ブラウザでのOAuth完了は別途確認が必要。
 
 FastAPIは既存の`GET {SUPABASE_URL}/auth/v1/user`でBearerトークンを検証し、応答の`id`（Supabase UUID）を利用者IDとする。プロバイダーごとのAPI・コールバック・DB列は追加不要。各社のアクセストークン、IDトークン、Discord ID等を直接FastAPIへ渡さず、Supabaseのaccess_tokenを使う。
 
@@ -46,7 +50,7 @@ Twitterの現行公式例は`x`、Slackは`slack_oidc`。現在インストー�
 - 実設定後は各方式でログイン→/me→招待→初期設定→投稿を通す。匿名/無効/期限切れ拒否は既存テストも実行する。
 - API単体テスト成功と、各社OAuth設定・実ブラウザ成功を区別する。
 
-調査時点でクラウドSupabaseのEmailは有効。Googleと追加OAuth方式の有効化・資格情報登録、各方式の実ログインは未完了。APIの対応確認だけで「全方式ログイン可能」と表示しない。
+現在はクラウドSupabaseの採用5方式の設定が有効。各OAuth方式の実ログインは未確認。APIの対応確認だけで「全方式ログイン可能」と表示しない。
 
 認証ブランチのAPIテストは既存183件＋追加18件の計201件が専用ローカルDBで成功、skipなし。外部Auth応答を代役にするテストであり、各社の実OAuth接続確認ではない。
 
@@ -54,7 +58,7 @@ Twitterの現行公式例は`x`、Slackは`slack_oidc`。現在インストー�
 
 Supabase Management APIの認証設定を読み取り、Email有効・全OAuthの資格情報未登録を確認した。Emailを維持し、`http://127.0.0.1:47310/login`と`http://localhost:47310/login`を許可済み戻り先へ追加して再取得で検証した。既存のSite URL・メール確認方針・未準備のOAuth方式を変更していない。DB操作・削除は行っていない。
 
-管理用トークンと各社OAuth資格情報は別物。現在はGoogle・Discord・X・Apple・Azure・GitHub・Slack・SpotifyのClient ID/Secretがすべて未登録なので、有効化は保留している。補助ツール起動エラーでブラウザ操作も使えず、各社アプリの作成は本人操作待ち。Supabaseプラグインも調べたが認証設定更新の専用ツールがなく、管理APIを使用した。
+管理用トークンと各社OAuth資格情報は別物。管理用トークン受領直後は各方式の資格情報が未登録だったが、その後採用OAuth4方式の資格情報を反映した。補助ツール起動エラーでブラウザ操作も使えず、各社アプリの作成は本人操作待ち。Supabaseプラグインも調べたが認証設定更新の専用ツールがなく、管理APIを使用した。
 
 ### 資格情報を入れる場所
 
@@ -79,10 +83,10 @@ CLIは設定ファイルを自動探索しないため、実行時にルート.e
 
 ログイン画面は `VITE_AUTH_PROVIDERS` に並べた方式だけボタンを出す。値は `google`・`discord`・`github`・`slack_oidc` のカンマ区切り。未指定ならGoogleだけ（従来どおり）、空文字なら外部ログインのボタンを出さずメールリンクだけにする。未知の値は無視する。方式名は公開して問題ない値で、Client Secretは引き続きSupabaseの管理画面にだけ置く。
 
-- 例: Googleの資格情報が未登録の現状では `VITE_AUTH_PROVIDERS=discord,github,slack_oidc` とし、Googleのボタンを出さない。
+- 例: 現在はGoogleも有効化済みのため、5方式を表示するには `VITE_AUTH_PROVIDERS=google,discord,github,slack_oidc` を使う（メールは別表示）。環境変数の変更後はWebを再起動する。
 - 戻り先は従来どおり実際のWebの `/login`。PKCEを維持する。開始中は全ボタンを無効にし「〇〇に移動しています…」と表示する。開始失敗は「〇〇ログインを開始できませんでした。」、キャンセル・失敗の戻り（`?error=`）は既存の表示を使う。ブラウザの戻るで復帰した場合はボタンを再び押せる。
 - 管理画面側で必要な設定: 各社アプリのcallbackに `https://<project-ref>.supabase.co/auth/v1/callback`、SupabaseのRedirect URLsに実際のWebの `/login` を登録し、方式を有効化する。
 
 Googleを並べていないときは「Googleログインは準備中です。ほかの方法でログインしてください。」と理由を表示する。
 
-確認状況: 4方式それぞれのSDK呼び出し（provider名・戻り先）、開始失敗時の表示、移動中の二重操作防止、Google未設定時の説明、設定値の解釈は単体テスト済み。メールリンクの送信はPR #79のテストを維持。Discord・GitHub・Slackの実ブラウザでのログイン成功は未確認（各社のcallback設定と実アカウントが必要）。Googleは資格情報待ちで未確認。
+確認状況: 4方式それぞれのSDK呼び出し（provider名・戻り先）、開始失敗時の表示、移動中の二重操作防止、Google未設定時の説明、設定値の解釈は単体テスト済み。メールリンクの送信はPR #79のテストを維持。Discord・GitHub・Slackの実ブラウザでのログイン成功は未確認（各社のcallback設定と実アカウントが必要）。Googleは設定有効化済み・実ログイン未確認で未確認。

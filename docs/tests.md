@@ -1,5 +1,13 @@
 # テストと受入確認
 
+## 2026-12-18 main fdee73bのローカル再検証
+
+- 型チェック成功、Web68件成功（Node 24ではNODE_OPTIONS=--no-experimental-webstorageが必要）、API290件成功・skipなし。DBは専用ローカルkoko_latest_test、Alembic head適用。全体ビルド成功（Plasmicの既存警告あり）。
+- Chromiumのprofile-leave 1件成功。独立したプレビュー確認で表示・投稿成功、375pxで横はみ出しなし・pageerrorなし。
+- 未通過：home.spec.tsの構文エラー、auth-navigation.spec.tsの同名テスト重複により該当E2Eは実行前停止。製品の実行時エラーと混同しない。実OAuth・実認証複数ユーザーの確認は今回行っていない。
+- 最新APIを再起動し/api/readyでdatabase/schemaともok（200）。クラウド実データへpytestやDMLは行っていない。
+
+
 F13の追加受入条件（未実行）：既存単一所属からの保持移行、A/B両所属ユーザーでのID/カーソル混在拒否、全体→団体の初期コピーと独立編集、2タブのURL/下書き/遅延応答分離、全タブログアウト。[F13](features/F13-multi-organization.md)と[BE5/FE5](multi-organization-issues.md)。この仕様文書更新のみでは既存スイートを重複実行しない。
 
 ## 最新取り込みの確認

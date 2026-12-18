@@ -4,8 +4,8 @@
 
 ## 実装場所
 
-- 最新取り込み：main 1990205。PR #105で関連度・コミュニティ集約API、PR #110でDB障害JSON化・readiness・SQL/ロック期限・テストDB保護・追跡ログを追加。どちらもCI成功・マージ済み。
-- Google認証の設定も有効化済み。APIコード変更は不要で、実ブラウザでのOAuth成功は別途確認する。FEコミュニティ表示はPR #109がOPEN。
+- 最新確認：main fdee73b。PR #105で関連度・コミュニティ集約API、PR #110でDB障害JSON化・readiness・SQL/ロック期限・テストDB保護・追跡ログ、PR #109でコミュニティ画面を追加。いずれもマージ済み。
+- Google認証の設定も有効化済み。APIコード変更は不要で、実ブラウザでのOAuth成功は別途確認する。FEコミュニティ表示はPR #109でmain反映済み。#106の受入確認は残る。
 
 - main cc640b1：F12/9ebd4f1と0010を取り込み済み。プロフィール別投稿/本人いいね、フォロー、本人編集/会話保持削除の追加PRは不要。
 - PR #79（feat/backend-auth）：通常メールリンク、クラウド用Compose、app.auth_setup、追加テストと設定手順。main反映済み。
@@ -17,6 +17,8 @@
 PR #79統合版でAPI262件・skipなし、Web38件、型・Webビルド成功。DBテストは専用ローカルDB。メール認証1人の通しとクラウドへの限定保存確認は成功。Discord/GitHub/Slackは設定有効だが各社実ログインは未確認、Googleは設定有効化済み・実ログイン未確認。Apple/Azure保留、X/Spotify削除。
 
 ## 次の作業
+
+F13の追加は[仕様](features/F13-multi-organization.md)と[Issue #112〜#121](multi-organization-issues.md)を読む。全体プロフィールは団体参加時のひな形で、団体別の変更を独立保持する。未実装のため現在の単一所属APIと混同しない。最新ローカルAPI290/Web68件の検証結果と既知E2E停止は[tests.md](tests.md)を参照。
 
 1. PR #79はdfba3d0でmain反映済み。チームの起動環境と秘密設定を最新mainに合わせる。
 2. #7/#57でログインボタンを接続し、実OAuthと実認証複数利用者の通しを確認する。

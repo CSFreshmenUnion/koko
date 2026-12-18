@@ -135,6 +135,21 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
   const restore = useRef(memory.current?.query === query && !created && memory.current.posts.length > 0
     ? memory.current : null);
   const [selected, setSelected] = useState<Post | null>(null);
+  const field = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState(0);
+  useEffect(() => {
+    const node = field.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    let width = node.clientWidth;
+    const observer = new ResizeObserver(() => {
+      // Appending a page changes height only. Keep manual positions in that case.
+      if (width === node.clientWidth) return;
+      width = node.clientWidth;
+      setLayout(value => value + 1);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [view]);
   const [missing, setMissing] = useState(false);
   const change = useContext(Management)?.lastChange;
   const [posts, setPosts] = useState<Post[]>(restore.current?.posts ?? (created ? [created] : []));
@@ -223,9 +238,14 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
     {missing && <p role="alert" className="notice">開いていた投稿は削除されたか、表示できなくなりました。
       <button onClick={() => setMissing(false)}>閉じる</button></p>}
     {view === 'bubbles'
-      ? <div className="bubbles" data-paused={paused}>
-        {listed.map(p => <Bubble key={p.id} post={p} open={select} />)}
-      </div>
+      ? <>
+        <div className="bubble-tools">
+          <button type="button" disabled={!grouped.length} onClick={() => setLayout(value => value + 1)}>配置を戻す</button>
+        </div>
+        <div ref={field} className="bubbles" data-paused={paused}>
+          {listed.map(p => <Bubble key={p.id} post={p} open={select} layout={layout} />)}
+        </div>
+      </>
       : <ul className="post-list" aria-label="投稿一覧">
         {listed.map(p => <li key={p.id}><PostRow post={p} open={() => select(p)} /></li>)}
       </ul>}

@@ -95,6 +95,46 @@ test('bubble motion follows OS changes without losing a manual pause', async ({ 
   await expect(bubble).toHaveCSS('animation-play-state', 'paused');
 });
 
+test('reset overlapping search results with keyboard, touch or a width change', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 375, height: 800 } });
+  await page.goto('/preview/home');
+  await page.getByText('動きを止める').tap();
+  const tag = page.getByRole('searchbox', { name: 'タグ' });
+  await tag.fill('写真');
+  await page.getByRole('button', { name: '検索', exact: true }).tap();
+  const bubbles = page.locator('.bubbles button');
+  await expect(bubbles).toHaveCount(2);
+  const posts = await bubbles.allTextContents();
+  const reset = page.getByRole('button', { name: '配置を戻す' });
+  async function overlap() {
+    await bubbles.first().scrollIntoViewIfNeeded();
+    const a = (await bubbles.first().boundingBox())!;
+    const b = (await bubbles.last().boundingBox())!;
+    const x = a.x + a.width / 2;
+    await page.mouse.move(x, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+    expect((await bubbles.first().boundingBox())!.y).toBeGreaterThan(b.y - 15);
+  }
+  async function aligned() {
+    await expect(bubbles).toHaveText(posts);
+    await expect(tag).toHaveValue('写真');
+    await expect(page.getByText('動きを再開')).toBeVisible();
+    for (const bubble of await bubbles.all()) await expect(bubble).toHaveCSS('translate', '0px');
+  }
+  await overlap();
+  await reset.press('Enter');
+  await aligned();
+  await overlap();
+  await reset.tap();
+  await aligned();
+  await overlap();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await aligned();
+  await page.close();
+});
+
 test('home protects member posts', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();

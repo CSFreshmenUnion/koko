@@ -2,7 +2,6 @@
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from os import environ
 from threading import Thread
 from uuid import UUID, uuid4
 
@@ -14,6 +13,7 @@ from app.auth import get_authenticated_user_id
 from app.db import create_db_engine, get_db_engine
 from app.invitations import issue_invite
 from app.main import app
+from tests.db_guard import resolve_test_database_url_or_skip
 
 PUBLISHABLE_KEY = "test-publishable-key"
 POSTS = "/api/v1/posts"
@@ -96,9 +96,7 @@ class Mvp:
 
 @pytest.fixture
 def mvp(monkeypatch, auth_users):
-    if not environ.get("TEST_DATABASE_URL"):
-        pytest.skip("requires a migrated test database")
-    monkeypatch.setenv("DATABASE_URL", environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("DATABASE_URL", resolve_test_database_url_or_skip())
     assert get_authenticated_user_id not in app.dependency_overrides
     engine = create_db_engine()
     monkeypatch.setitem(app.dependency_overrides, get_db_engine, lambda: engine)
@@ -157,9 +155,10 @@ def test_two_members_talk_and_another_organization_cannot_see_it(mvp):
     b.post(POSTS, {"body": "共通タグのない投稿", "tags": ["音楽"]})
 
     related = a.get(f"{POSTS}/{root['id']}/related")
-    assert [(item["post"]["id"], item["reason"]) for item in related] == [
-        (candidate["id"], {"commonTags": ["写真"]})
+    assert [(item["post"]["id"], item["reason"]["commonTags"]) for item in related] == [
+        (candidate["id"], ["写真"])
     ]
+    assert related[0]["score"] > 0 and related[0]["reason"]["summary"]
 
     reply = b.post(POSTS, {"body": "Pythonで整理できたよ", "replyToId": root["id"]})
     nested = a.post(POSTS, {"body": "やり方を知りたい", "replyToId": reply["id"]})
@@ -183,8 +182,10 @@ def test_two_members_talk_and_another_organization_cannot_see_it(mvp):
         assert_error(c.get(f"{path}/replies", 404), "NOT_FOUND")
         assert_error(c.get(f"{path}/related", 404), "NOT_FOUND")
         assert_error(c.post(POSTS, {"body": "他団体からの返信", "replyToId": post["id"]}, 404), "NOT_FOUND")
-    c.post(POSTS, {"body": "他団体の投稿", "tags": ["写真", "Python"]})
-    assert a.get(f"{POSTS}/{root['id']}/related") == related
+    outsider_post = c.post(POSTS, {"body": "他団体の投稿", "tags": ["写真", "Python"]})
+    after_ids = [item["post"]["id"] for item in a.get(f"{POSTS}/{root['id']}/related")]
+    assert set(after_ids) == {candidate["id"], reply["id"]}
+    assert outsider_post["id"] not in after_ids
     assert ids(a.get(f"{POSTS}/{root['id']}/replies")) == [reply["id"], nested["id"]]
 
     invalid = Session(mvp.client, "unknown-token")

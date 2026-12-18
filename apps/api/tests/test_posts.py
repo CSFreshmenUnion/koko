@@ -1,4 +1,3 @@
-from os import environ
 from uuid import uuid4
 
 import pytest
@@ -9,11 +8,11 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import get_authenticated_user_id
 from app.db import create_db_engine, get_db_engine
 from app.main import app
+from tests.db_guard import resolve_test_database_url_or_skip
 
 
-@pytest.mark.skipif(not environ.get("TEST_DATABASE_URL"), reason="requires a migrated test database")
 def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("DATABASE_URL", resolve_test_database_url_or_skip())
     engine = create_db_engine()
     first, second, outsider, unjoined = (uuid4() for _ in range(4))
     org, other_org = uuid4(), uuid4()
@@ -61,8 +60,12 @@ def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
             assert client.get(f"{base}/{root_id}/replies").json()["items"] == [reply, nested]
             assert client.get(f"{base}/{nested['id']}").json() == nested
             assert len(client.get(base).json()["items"]) == 4
-            csharp = client.post(base, json={"body": "C#の話", "tags": ["C#"]}).json()
+            python_posts = client.get(base, params={"tag": "Python"}).json()["items"]
+            assert {item["id"] for item in python_posts} == {root_id, candidate["id"]}
+            csharp = client.post(base, json={"body": "C#の話", "tags": ["C#", "C#入門"]}).json()
             assert client.get(base, params={"tag": "C#"}).json()["items"] == [csharp]
+            assert client.get(base, params={"tag": "C#入門"}).json()["items"] == [csharp]
+            assert client.get(base, params={"tag": "C入門"}).json()["items"] == []
 
             current_user = outsider
             assert client.get(base).json()["items"] == []
@@ -72,10 +75,10 @@ def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
             assert client.post(base, json={"body": "outside", "replyToId": root_id}).status_code == 404
             assert client.post(base, json={"body": "他団体", "tags": ["写真", "Python"]}).status_code == 201
             current_user = first
-            assert client.get(f"{base}/{root_id}/related").json() == [
-                {"post": candidate, "reason": {"commonTags": ["Python", "写真"]}},
-                {"post": reply, "reason": {"commonTags": ["写真"]}},
-            ]
+            related = client.get(f"{base}/{root_id}/related").json()
+            assert [item["post"] for item in related] == [candidate, reply]
+            assert [item["reason"]["commonTags"] for item in related] == [["Python", "写真"], ["写真"]]
+            assert all(item["score"] > 0 and item["reason"]["summary"] for item in related)
             assert client.get(f"{base}/{root_id}/related", params={"limit": 1}).json()[0]["post"] == candidate
             assert client.get(f"{base}/{untagged['id']}/related").json() == []
             current_user = unjoined

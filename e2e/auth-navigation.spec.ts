@@ -101,6 +101,31 @@ test('direct member discovery links require login and completed membership', asy
   expect(requests).not.toContain('/api/v1/posts');
 });
 
+test('signed-out visitors see no top link and cannot open home directly or via a link', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/api/v1/')) requests.push(path);
+  });
+  async function expectLogin() {
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('button', { name: 'Googleでログイン' })).toBeVisible();
+    await expect(page.getByText('トップに戻る', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.timeline')).toHaveCount(0);
+  }
+  await expectLogin();
+  await page.goto('/');
+  await expectLogin();
+  // Existing links to home must still go through the same guard.
+  await page.route('**/test-home-link', route => route.fulfill({
+    contentType: 'text/html; charset=utf-8', body: '<a href="/">ホーム</a>',
+  }));
+  await page.goto('/test-home-link');
+  await page.getByRole('link', { name: 'ホーム' }).click();
+  await expectLogin();
+  expect(requests).toEqual([]);
+});
+
 test('a signed-in member returns to home after reloading, and logout leaves nothing behind', async ({ page }) => {
   await serve(page, [alice]);
   await signIn(page, alice);

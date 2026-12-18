@@ -49,6 +49,7 @@ test('a touch swipe moves a bubble within the field and a tap still opens it', a
 test('home protects member posts', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
+  await expect(page.getByText('トップに戻る', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(0);
 });
 

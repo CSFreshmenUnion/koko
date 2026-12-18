@@ -18,29 +18,39 @@ test('dragging a bubble moves it without opening it, then clicking opens it', as
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-test('a touch swipe moves a bubble within the field and a tap still opens it', async ({ browser }) => {
-  const page = await browser.newPage({ hasTouch: true, viewport: { width: 375, height: 800 } });
+test('touch scrolls over a bubble, drags by its handle and taps for details', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 800 } });
   await page.goto('/preview/home');
   await page.getByText('動きを止める').tap();
-  const bubble = page.locator('.bubbles button').first();
-  await expect(bubble).toBeVisible();
-  await bubble.tap();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: '閉じる' }).tap();
-  await expect(page.locator('dialog')).toHaveCount(0);
-  await bubble.scrollIntoViewIfNeeded();
-  const before = (await bubble.boundingBox())!;
-  const x = before.x + before.width / 2;
-  const y = before.y + before.height / 2;
+  const bubble = page.locator('.bubbles button').nth(2);
+  await bubble.evaluate(el => el.scrollIntoView({ block: 'center' }));
   const client = await page.context().newCDPSession(page);
-  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 360, y: y + 90 }] });
-  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  const after = (await bubble.boundingBox())!;
-  expect(after.x).toBeGreaterThan(before.x + 10);
-  expect(after.x + after.width).toBeLessThanOrEqual(375);
-  expect(after.y - before.y).toBeGreaterThan(70);
+  async function swipe(target: typeof bubble, dy: number) {
+    const box = (await target.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 8; i++) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * i / 8 }] });
+    }
+    // Release at rest so momentum does not affect the next gesture.
+    await page.waitForTimeout(150);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  const scroll = () => page.evaluate(() => window.scrollY);
+  const start = await scroll();
+  await swipe(bubble, -120);
+  await expect.poll(scroll).toBeGreaterThan(start + 50);
+  const down = await scroll();
+  await swipe(bubble, 120);
+  await expect.poll(scroll).toBeLessThan(down - 50);
+  await expect(bubble).toHaveCSS('translate', '0px');
+  const before = await scroll();
+  const top = (await bubble.boundingBox())!.y;
+  await swipe(bubble.locator('.bubble-handle'), 90);
+  expect(await scroll()).toBe(before);
+  expect((await bubble.boundingBox())!.y - top).toBeGreaterThan(70);
   await bubble.tap();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.close();

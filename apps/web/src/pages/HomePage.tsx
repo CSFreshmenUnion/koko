@@ -97,17 +97,31 @@ function Timeline({ feed, created, compose, initialTag }: { feed: Feed; created:
         value={tag} onChange={e => setTag(e.target.value)} />
       <button>検索</button>
     </form>
-    <div className="feed-label">{query ? '検索結果' : 'すべて'}
-      {query && <button onClick={() => { setQ(''); setTag(''); setQuery(''); }}>検索を解除</button>}
-    </div>
-    <Results created={query ? null : created} key={query} query={query} feed={feed} paused={paused} search={search} />
+    <Results created={query ? null : created} key={query} query={query} feed={feed} paused={paused} search={search}
+      clearSearch={() => { setQ(''); setTag(''); setQuery(''); }} />
   </>;
 }
 
-function Results({ created, query, feed, paused, search }: {
+function Results({ created, query, feed, paused, search, clearSearch }: {
+  clearSearch: () => void;
   created: Post | null; query: string; feed: Feed; paused: boolean; search: (tag: string) => void;
 }) {
   const [selected, select] = useState<Post | null>(null);
+  const field = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState(0);
+  useEffect(() => {
+    const node = field.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    let width = node.clientWidth;
+    const observer = new ResizeObserver(() => {
+      // Appending a page changes height only. Keep manual positions in that case.
+      if (width === node.clientWidth) return;
+      width = node.clientWidth;
+      setLayout(value => value + 1);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const change = useContext(Management)?.lastChange;
   const [posts, setPosts] = useState<Post[]>(created ? [created] : []);
   const previous = useRef(change);
@@ -142,8 +156,12 @@ function Results({ created, query, feed, paused, search }: {
     Number(b.id === created?.id) - Number(a.id === created?.id) ||
     (a.tags[0] ?? '').localeCompare(b.tags[0] ?? '', 'ja', { sensitivity: 'base' }));
   return <>
-    <div className="bubbles" data-paused={paused}>
-      {grouped.map(p => <Bubble key={p.id} post={p} open={select} />)}
+    <div className="feed-label">{query ? '検索結果' : 'すべて'}
+      {query && <button onClick={clearSearch}>検索を解除</button>}
+      <button type="button" disabled={!grouped.length} onClick={() => setLayout(value => value + 1)}>配置を戻す</button>
+    </div>
+    <div ref={field} className="bubbles" data-paused={paused}>
+      {grouped.map(p => <Bubble key={p.id} post={p} open={select} layout={layout} />)}
     </div>
     {current && <dialog aria-label="投稿詳細" ref={node => {
       if (node && !node.open) node.showModal();

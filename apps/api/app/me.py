@@ -198,7 +198,8 @@ def update_profile(
             SET display_name = COALESCE(CAST(:name AS text), display_name),
                 bio = COALESCE(CAST(:bio AS text), bio),
                 visibility = COALESCE(CAST(:visibility AS text), visibility),
-                profile_completed = profile_completed OR CAST(:name AS text) IS NOT NULL
+                profile_completed = profile_completed OR CAST(:name AS text) IS NOT NULL,
+                updated_at = now()
             WHERE user_id = :id AND organization_id = :org
         """),
         {"org": organization_id, "id": user_id, "name": payload.displayName, "bio": payload.bio, "visibility": payload.visibility},

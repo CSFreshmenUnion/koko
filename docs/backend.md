@@ -1,6 +1,8 @@
 # バックエンド仕様
 
-複数団体・全体/団体プロフィールの追加は[F13](features/F13-multi-organization.md)と[BE1〜BE5](multi-organization-issues.md)に仕様/Issue案を記載。現在のaccess.pyは単一所属をscalar取得するため、DBの一意制約変更だけで公開しない。製品実装は今回未変更。
+
+
+複数団体・全体/団体プロフィールはF13機能ブランチにBE/FE実装済み。団体認可はURLのorganization_idとactive所属で毎回確認する。単一所属のscalar前提は除去済み。main未反映・クラウド未移行。
 
 ## 監査で見つかった改善候補（2026-12-18）
 

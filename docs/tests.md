@@ -1,5 +1,11 @@
 # テストと受入確認
 
+## バックエンド監査 P2 検証・ベンチマーク（2026-12-19, #95・#97・#98）
+
+- **API 全件**: `REQUIRE_DB_TESTS=1`・専用ローカル `koko_latest_test` 上で **321 passed / skip なし**（`test_db.py` リモート TLS 検証 15件、`test_auth_resilience.py` 16並列遅延・失効・障害 fail-closed 4件を含む）。
+- **Web / Storybook / E2E 再検証**: `pnpm typecheck`、`vitest run` **76 passed**、`@karno/web` 本番ビルド、`pnpm storybook:build`、および隔離環境 Playwright E2E **27 passed / skip なし**を確認。
+- **100人規模ローカル性能計測（#97）・Supabase 読み取り確認**: [benchmarks.md](benchmarks.md) を参照。クラウド DB に対し読み取り専用の `python -m app.db --check-schema --check-tls` を実行し、`PostgreSQL readiness OK (remote TLS active).` を確認（クラウドへの pytest・負荷投入は未実施）。
+
 ## F14実装・クラウド反映の確認（2026-12-19）
 
 - PR #125（`4c58e76`）および GitHub Actions CI：専用ローカル PostgreSQL `koko_latest_test` 上で `0013_organization_admin` の `upgrade head` / `downgrade -1` / `upgrade head`、`REQUIRE_DB_TESTS=1` での API 統合テスト **305件・skip なし**（`test_organization_admin.py` 6件を含む）、Web 型チェック、`vitest run` **76件**、`@karno/web` 本番ビルド成功。

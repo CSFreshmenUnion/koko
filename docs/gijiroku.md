@@ -19,7 +19,7 @@
 - 区分・根拠 — Antigravity更新取り込みと文書/Issue更新のユーザー指示。origin/main 1990205とGitHub状態を再取得。
 - 取り込み — PR #105の関連度/field APIとPR #110の信頼性整備を取り込み。議事録050の番号重複は、mainのP1実装記録を050、Google設定記録を051として両方保持した。
 - 整理 — status/backend-handover/auth-providers/backend-audit/issues-summary/tasks/testsを更新。#88/#89/#93/#94/#96は既にCLOSED。Google設定有効と実ログイン未確認、PR #109未マージを区別する。
-- Issue — 9件の本文同期と#108クローズの要約を別途提示して承認を得てから反映する。既存の担当/ラベル・他Issueの状態は維持。
+- Issue — 9件の本文同期と#108クローズの要約を提示し、ユーザー承認後に反映済み。#88/#89/#93/#94/#96/#99/#108/#57/#106が対象。実ログイン確認は#99へ引き継いだ。既存の担当/ラベル・他Issueの状態は維持。
 - 確認 — PR #110のapi/verify全件成功をGitHubから確認。今回製品コードの編集やDB操作は行わず、取り込んだコードと新たな実装を混同しない。
 
 ### 051 Google OAuth資格情報をSupabaseへ反映

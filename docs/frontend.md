@@ -8,10 +8,10 @@
 | --- | --- | --- | --- |
 | ログイン | `/login` 実装済み。メールリンクでの実認証を確認済み | Supabase Auth のGoogleまたはメールリンクで開始し、復帰後に `GET /api/v1/me` で所属を確認する。ローカルメールモードは専用案内 | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
 | 団体参加・初期プロフィール | `/onboarding` 実装済み。検証環境での招待コード登録・ブラウザ通し確認待ち | 招待コード（`POST /api/v1/organizations/join`）と表示名（`PATCH /api/v1/me`）を順に登録する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
-| アカウント | `/me`、`/members/:id`、`/settings` 実装済み・実環境確認待ち | [F02](features/F02-profile.md)。元の投稿と返信の一覧には追加バックエンド `9ebd4f1` が必要 | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) |
-| フォロー | プロフィールの操作と `/members/:id/following`、`/members/:id/followers` を実装済み・実環境確認待ち | [F02](features/F02-profile.md)。追加バックエンド `9ebd4f1` が必要 | [#46](https://github.com/CSFreshmenUnion/koko/issues/46) |
-| いいね一覧 | `/me` の本人専用タブに実装済み・実環境確認待ち | [F11](features/F11-shared-feed.md)。追加バックエンド `9ebd4f1` の `GET /api/v1/me/likes` を使用 | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) |
-| 投稿・返信の編集と削除 | 詳細パネルとマイページに実装済み・実環境確認待ち | [F11](features/F11-shared-feed.md)。追加バックエンド `9ebd4f1` の PATCH・DELETE を使用 | [#48](https://github.com/CSFreshmenUnion/koko/issues/48) |
+| アカウント | `/me`、`/members/:id`、`/settings` 実装済み・実環境確認待ち | [F02](features/F02-profile.md)。元の投稿と返信の一覧にはmainのF12 APIを使用（9ebd4f1は反映済み） | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) |
+| フォロー | プロフィールの操作と `/members/:id/following`、`/members/:id/followers` を実装済み・実環境確認待ち | [F02](features/F02-profile.md)。mainのF12 APIを使用（9ebd4f1は反映済み） | [#46](https://github.com/CSFreshmenUnion/koko/issues/46) |
+| いいね一覧 | `/me` の本人専用タブに実装済み・実環境確認待ち | [F11](features/F11-shared-feed.md)。main F12 (`9ebd4f1`) の `GET /api/v1/me/likes` を使用 | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) |
+| 投稿・返信の編集と削除 | 詳細パネルとマイページに実装済み・実環境確認待ち | [F11](features/F11-shared-feed.md)。main F12 (`9ebd4f1`) の PATCH・DELETE を使用 | [#48](https://github.com/CSFreshmenUnion/koko/issues/48) |
 | 共通レイアウト・ルート保護 | 実装済み・実環境確認待ち | 共通サイドバー・ルーティング、未ログイン→`/login`、未所属/未設定→`/onboarding`、設定済み→`/` 遷移、最小ログアウト導線 | [#7](https://github.com/CSFreshmenUnion/koko/issues/7), [#38](https://github.com/CSFreshmenUnion/koko/issues/38) |
 | 共有フィールド・新規投稿 | 泡表示・検索・いいね・新規投稿を実装、実環境確認待ち | `GET /api/v1/posts`（`nextCursor` ページ分割）と `POST /api/v1/posts`。[03-home.md](frontend/03-home.md)（③-B 泡の投稿を採用）・[04-post-new.md](frontend/04-post-new.md) | [#18](https://github.com/CSFreshmenUnion/koko/issues/18), [#29](https://github.com/CSFreshmenUnion/koko/issues/29) |
 | 投稿詳細・返信 | 泡の詳細パネルに実装済み・実環境確認待ち | `GET /api/v1/posts/{id}`、`GET /api/v1/posts/{id}/replies`、`POST /api/v1/posts`（`replyToId` 指定）。[現行仕様](features/F11-shared-feed.md) | [#30](https://github.com/CSFreshmenUnion/koko/issues/30) |

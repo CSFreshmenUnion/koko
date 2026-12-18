@@ -16,9 +16,9 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 | activities.py/activity_posts.py | 活動作成/招待/参加/状態/成果投稿 |
 | main.py/api_errors.py | ルーターと共通エラー。422を400へ変換 |
 
-## F12のローカル追加
+## F12のmain反映
 
-9ebd4f1でsocial.py、posts.py/likes.pyの拡張、0010を追加済み。まだmainにないため、文書だけを取り込んでもAPIは増えない。仕様は [F12](features/F12-account-social-management.md)。FEコード・Supabaseは変更していない。
+9ebd4f1のsocial.py、posts.py/likes.py、0010はmain cc640b1へ反映済み。クラウドDBも0010。認証・クラウドCompose・管理CLIはPR #79でmain反映済み。仕様は[F12](features/F12-account-social-management.md)。
 
 ## 接続とセキュリティ
 

@@ -6,7 +6,7 @@
 
 | 文書 | 内容 |
 | --- | --- |
-| [status.md](status.md) | mainとF12ローカル実装の現在地・検証・残作業 |
+| [status.md](status.md) | main実装・PR #79・クラウド適用と検証・残作業 |
 | [spec.md](spec.md) | 全体仕様（原本） |
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |
@@ -16,12 +16,12 @@
 | [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
 | [mvp-verification.md](mvp-verification.md) | MVPの統合確認の範囲・手順・結果 |
 | [samples/](samples/) | フロント向けの応答サンプルJSON |
-| [samples/README.md](samples/README.md) | main用とF12ローカル用JSONの使い分け |
+| [samples/README.md](samples/README.md) | 現在のmain用JSONと過去のF12サンプル |
 | [deploy.md](deploy.md) | デプロイ手順（未実施） |
 | [frontend.md](frontend.md) | 画面・フロントエンド設計 |
 | [features/](features/) | 機能ごとの仕様と受入条件 |
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |
-| [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | 確定BE仕様・ローカル実装と未接続のFE作業 |
+| [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | main実装済みの契約・クラウド適用・残る実環境確認 |
 | [tests.md](tests.md) | 受入テスト |
 | [non-functional.md](non-functional.md) | 非機能要件と表現のルール |
 | [demo.md](demo.md) | デモシナリオ |

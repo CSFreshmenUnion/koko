@@ -13,6 +13,15 @@
 
 ## 記録
 
+### 045 認証・クラウド接続ブランチを最新mainへ追従してPR準備
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーのPR作成指示。push/PR作成まででmainマージは行わない。
+- 統合 — feat/backend-authへorigin/mainをマージ。LoginPage.test.tsxはメールリンク追加テストとmainの認証失敗テストを両方維持し、frontend.mdはmainの追加画面構成を残して通常メール認証の説明を統合した。共有mainと未追跡frontend-tasks.mdは変更しない。
+- 検証 — 統合後のAPI262件が0010対応の専用ローカルDBで成功・skipなし。Web38件・TypeScript型・Web本番ビルドも成功。pnpmは隔離worktreeの依存自動再配置をTTYなしで中止したため再インストールせず、同じ既存TypeScript/Vitest/Viteを直接実行した。Plasmic全体ビルドは先行記録で成功済み、今回統合後は変更したWebのビルドを確認。
+- 収録範囲 — 以前依頼された通常メールリンク画面、クラウド用Compose上書き、管理用Auth設定CLI、API認証/設定テスト、仕様・実行記録。新しいOAuthログインボタンは作っていない。秘密ファイル・管理トークン・バックアップは含めない。
+- 制約 — DB削除禁止を維持。クラウドへのpytest実行・DB変更・Issue変更は今回行わない。各OAuthの実ログインは未確認で、PRにも明記する。
+
 ### 044 クラウドDB接続を再確認しGitHub/Slackを有効化
 
 - 日付 — 2026-12-18

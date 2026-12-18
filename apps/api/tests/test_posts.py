@@ -61,6 +61,8 @@ def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
             assert client.get(f"{base}/{root_id}/replies").json()["items"] == [reply, nested]
             assert client.get(f"{base}/{nested['id']}").json() == nested
             assert len(client.get(base).json()["items"]) == 4
+            csharp = client.post(base, json={"body": "C#の話", "tags": ["C#"]}).json()
+            assert client.get(base, params={"tag": "C#"}).json()["items"] == [csharp]
 
             current_user = outsider
             assert client.get(base).json()["items"] == []

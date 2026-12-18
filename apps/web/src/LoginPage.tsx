@@ -105,7 +105,8 @@ export default function LoginPage() {
           throw new Error('もう一度ログインしてください。');
         }
       }
-      if (response.status === 403 && valid() && path.startsWith('/api/v1/posts')
+      if (response.status === 403 && valid() && (path.startsWith('/api/v1/posts')
+        || path.startsWith('/api/v1/members') || path === '/api/v1/recommendations/members')
         && (await response.clone().json().catch(() => null))?.error?.code === 'NOT_MEMBER' && valid()) {
         setAccount(null);
         setRetry(value => value + 1);
@@ -132,7 +133,7 @@ export default function LoginPage() {
     if (token === undefined || (token && !account)) return;
     const needsOnboarding = account && (!account.organization || !account.profileCompleted);
     const destination = !token ? '/login' : needsOnboarding ? '/onboarding'
-      : /^\/(posts\/.*|me|settings|members\/[^/]+(?:\/following|\/followers)?)$/.test(window.location.pathname) ? window.location.pathname : '/';
+      : /^\/(posts\/.*|me|settings|members(?:\/[^/]+(?:\/following|\/followers)?)?)$/.test(window.location.pathname) ? window.location.pathname : '/';
     if (window.location.pathname !== destination) window.history.replaceState(null, '', destination);
   }, [token, account]);
 

@@ -29,6 +29,10 @@ async function serve(page: Page, members: Member[], options: { expired?: boolean
       return route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'ログインしてください。' } } });
     }
     const url = new URL(route.request().url());
+    if (url.pathname === '/api/v1/recommendations/members') return route.fulfill({ json: [] });
+    if (url.pathname === '/api/v1/members') {
+      return route.fulfill({ json: [{ id: member.id, displayName: member.name, tags: [] }] });
+    }
     if (url.pathname === '/api/v1/me') {
       return route.fulfill({ json: {
         id: member.id, displayName: member.name, avatarUrl: null, bio: '', tags: [], visibility: 'org',
@@ -58,6 +62,44 @@ test.beforeEach(async ({ page }) => {
 
 const alice = { id: 'member-a', name: 'あおい' };
 const ben = { id: 'member-b', name: 'ひかり' };
+
+test('a member can retry a disconnected search and loses access when membership ends', async ({ page }) => {
+  const current = { ...alice, organization: true };
+  await serve(page, [current]);
+  await signIn(page, current);
+  await page.goto('/members');
+  await expect(page.getByRole('heading', { name: 'メンバーを探す' })).toBeVisible();
+  await expect(page.locator('.discovery-card')).toHaveCount(1);
+  await page.route('**/api/v1/members?*', route => route.abort(), { times: 1 });
+  await page.getByLabel('名前・キーワード').fill('あおい');
+  await page.getByRole('button', { name: '検索', exact: true }).click();
+  await page.getByRole('button', { name: '再試行' }).click();
+  await expect(page.getByLabel('名前・キーワード')).toHaveValue('あおい');
+  await expect(page.locator('.discovery-card')).toHaveCount(1);
+  current.organization = false;
+  await page.route('**/api/v1/members?*', route => route.fulfill({
+    status: 403, json: { error: { code: 'NOT_MEMBER' } },
+  }));
+  await page.getByRole('button', { name: '検索', exact: true }).click();
+  await expect(page.getByLabel('招待コード')).toBeVisible();
+  await expect(page.locator('.discovery-card')).toHaveCount(0);
+});
+
+test('direct member discovery links require login and completed membership', async ({ page }) => {
+  const newcomer = { ...alice, organization: false };
+  await serve(page, [newcomer]);
+  const requests: string[] = [];
+  page.on('request', req => requests.push(new URL(req.url()).pathname));
+  await page.goto('/members');
+  await expect(page).toHaveURL(/\/login$/);
+  await signIn(page, newcomer);
+  await page.goto('/members');
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByLabel('招待コード')).toBeVisible();
+  expect(requests).not.toContain('/api/v1/members');
+  expect(requests).not.toContain('/api/v1/recommendations/members');
+  expect(requests).not.toContain('/api/v1/posts');
+});
 
 test('a signed-in member returns to home after reloading, and logout leaves nothing behind', async ({ page }) => {
   await serve(page, [alice]);

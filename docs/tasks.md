@@ -1,6 +1,6 @@
 # 残作業と日程
 
-現在の優先作業は[F14 団体作成・コード・管理者](features/F14-organization-administration.md)のクラウド反映（Stage 2）。コード/0013/UI/テスト実装（Stage 1）は検証完了し、PR マージ後にバックアップ・0013適用・承認済み既存作成者1組の割当・サービス再起動へ進む。F13は利用開始済み。詳細は[引継ぎ書](antigravity-handover.md)。
+F13および[F14 団体作成・コード・管理者](features/F14-organization-administration.md)は`main`反映・クラウド`0013`移行・承認済み既存作成者1組の割当・Web/API（`47310`/`47311`）起動まで完了（PR #125）。詳細は[現在地](status.md)と[引継ぎ書](antigravity-handover.md)。
 
 
 F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PR #123マージ・クラウド0012移行済み。実OAuthは未確認、Issueの状態は次回要約承認までOPEN維持。承認済みの10件の進捗本文を反映済み。

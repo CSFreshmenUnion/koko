@@ -1,11 +1,10 @@
 # テストと受入確認
 
-## F14実装ブランチの検証（2026-12-19）
+## F14実装・クラウド反映の確認（2026-12-19）
 
-- 専用ローカル PostgreSQL `koko_latest_test`（`127.0.0.1:47324`）上で `0013_organization_admin` の `upgrade head` / `downgrade -1` / `upgrade head`、および `REQUIRE_DB_TESTS=1` での API 統合テスト **305件・skip なし**成功（`test_organization_admin.py` 6件を含む）。
-- Web 型チェック、`vitest run` **76件**（`OrganizationAdmin.test.tsx`・`OrganizationApp.test.tsx`・`LoginPage.test.tsx` 追加分を含む）、`@karno/web` 本番ビルド成功。
-- 隔離 API（47522）・隔離 Web（47520）・代役 Auth（47521）・`koko_latest_test` で Playwright E2E **全 27件（1ワーカー・skip なし）**成功（`e2e/organization-admin.spec.ts`：団体作成→招待コード一度限りコピー/非保存→参加→管理者任命→コード再発行による旧コード無効化→管理者解除による403即時剥奪→375px 幅確認を含む）。
-- 共有 Web/API（47310/47311）とクラウド実データ DB には未適用（Stage 2 で実施）。
+- PR #125（`4c58e76`）および GitHub Actions CI：専用ローカル PostgreSQL `koko_latest_test` 上で `0013_organization_admin` の `upgrade head` / `downgrade -1` / `upgrade head`、`REQUIRE_DB_TESTS=1` での API 統合テスト **305件・skip なし**（`test_organization_admin.py` 6件を含む）、Web 型チェック、`vitest run` **76件**、`@karno/web` 本番ビルド成功。
+- 隔離 API（47522）・隔離 Web（47520）・代役 Auth（47521）・`koko_latest_test` で Playwright E2E **全 27件（1ワーカー・skip なし）**成功。
+- クラウド DB 反映（Stage 2）：事前バックアップ `cloud-before-f14-20261218T153940Z.dump`（`pg_restore --list` 検証済み）後に `0013` を適用し、全 15 テーブルの元データ件数/SHA-256 一致、承認済み 1 組の作成者・`admin` 割当後の他行/非 role 列一致、RLS/TLS 維持を確認。最新 `main` で起動した Web（47310）・API（47311）経由で `GET /api/ready` 200（`database=ok`, `schema=ok`）、未認証 `/api/v1/account` 401、OpenAPI の F14 エンドポイント掲載、`/organizations` 200 を確認。クラウド DB へ pytest は実行していない。
 
 F13利用開始確認：PR #123/main e89c0faとクラウド0012を反映。既存14テーブルの元列の件数/ハッシュ・profileコピー・RLS/TLSを確認。Web経由ready200、未認証account401、ログイン画面のpageerrorなし。実データへのpytestや実ユーザーOAuth試行はしていない。
 

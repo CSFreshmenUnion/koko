@@ -1,10 +1,8 @@
 # 仕様書の入口（SDD運用）
 
-直近の引継ぎ：[antigravity-handover.md](antigravity-handover.md)。F13は稼働済み、次は[F14の団体作成・管理者](features/F14-organization-administration.md)（未実装）。
+直近の引継ぎ：[antigravity-handover.md](antigravity-handover.md)。F13・F14（団体作成・管理者・招待コード再発行）および監査P2の一部（#95/#97/#98）は `main` 反映・クラウド `0013` 適用まで完了。公開サーバーの外部ホスティング（#101）はユーザー指示により保留中。
 
-
-
-F13は機能ブランチでBE/FE実装・ローカル検証済み。PR #123でmain反映済み・クラウド0012適用済み。[仕様](features/F13-multi-organization.md)と[Issue対応](multi-organization-issues.md)を参照。
+F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md) を参照。
 
 バックエンドの監査結果・新規Issue14件の投稿案は [backend-audit.md](backend-audit.md)。承認後にIssue #88〜#101登録済みであり、改善案を決定済み仕様と扱わない。
 
@@ -14,10 +12,11 @@ F13は機能ブランチでBE/FE実装・ローカル検証済み。PR #123でma
 
 | 文書 | 内容 |
 | --- | --- |
-| [status.md](status.md) | main実装・PR #79・クラウド適用と検証・残作業 |
+| [status.md](status.md) | main実装（PR #129時点）・クラウド0013適用と検証・残作業 |
 | [spec.md](spec.md) | 全体仕様（原本） |
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |
+| [benchmarks.md](benchmarks.md) | 100人規模SQL性能・Auth遅延耐性ベンチマーク結果（#97/#98） |
 | [cloud-database.md](cloud-database.md) | SupabaseクラウドDBへの接続・データ移行・切り替え |
 | [backend.md](backend.md) | バックエンド設計 |
 | [auth-providers.md](auth-providers.md) | 複数ログイン方式のAPI契約・Supabase設定・受入条件 |
@@ -30,6 +29,7 @@ F13は機能ブランチでBE/FE実装・ローカル検証済み。PR #123でma
 | [features/](features/) | 機能ごとの仕様と受入条件 |
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |
 | [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | main実装済みの契約・クラウド適用・残る実環境確認 |
+| [F14 団体作成・管理](features/F14-organization-administration.md) | 団体作成・招待コード再発行・作成者/指定管理者権限の仕様と受入条件 |
 | [tests.md](tests.md) | 受入テスト |
 | [non-functional.md](non-functional.md) | 非機能要件と表現のルール |
 | [demo.md](demo.md) | デモシナリオ |

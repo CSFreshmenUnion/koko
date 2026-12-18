@@ -1,8 +1,8 @@
 # 仕様書の入口（SDD運用）
 
-直近の引継ぎ：[antigravity-handover.md](antigravity-handover.md)。F13・F14（団体作成・管理者・招待コード再発行）および監査P2の一部（#95/#97/#98）は `main` 反映・クラウド `0013` 適用まで完了。公開サーバーの外部ホスティング（#101）はユーザー指示により保留中。
+現在の基準版：`main`（PR #137 / `47b0095`）・クラウド DB `0013_organization_admin` 稼働中・公開サーバーの外部ホスティング（#101）はユーザー指示により保留中。実装場所・検証結果・残作業の入口は [status.md](status.md) を参照。
 
-F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md) を参照。
+F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md) を参照。不要となった一時引継ぎ書（`antigravity-handover.md` / `backend-handover.md` / `copilot-ux-polish-handover.md` / `pr41-next-steps.md`）は整理・削除済み。
 
 バックエンドの監査結果・新規Issue14件の投稿案は [backend-audit.md](backend-audit.md)。承認後にIssue #88〜#101登録済みであり、改善案を決定済み仕様と扱わない。
 
@@ -12,7 +12,7 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 
 | 文書 | 内容 |
 | --- | --- |
-| [status.md](status.md) | main実装（PR #129時点）・クラウド0013適用と検証・残作業 |
+| [status.md](status.md) | main実装（PR #137 / `47b0095` 時点）・クラウド0013適用と検証・残作業 |
 | [spec.md](spec.md) | 全体仕様（原本） |
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |
@@ -20,7 +20,6 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 | [cloud-database.md](cloud-database.md) | SupabaseクラウドDBへの接続・データ移行・切り替え |
 | [backend.md](backend.md) | バックエンド設計 |
 | [auth-providers.md](auth-providers.md) | 複数ログイン方式のAPI契約・Supabase設定・受入条件 |
-| [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
 | [mvp-verification.md](mvp-verification.md) | MVPの統合確認の範囲・手順・結果 |
 | [samples/](samples/) | フロント向けの応答サンプルJSON |
 | [samples/README.md](samples/README.md) | 現在のmain用JSONと過去のF12サンプル |
@@ -42,8 +41,7 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 | [decisions/decided.md](decisions/decided.md) | 決定事項 |
 | [decisions/open-questions.md](decisions/open-questions.md) | 未決事項と推奨案 |
 | [tasks.md](tasks.md) | タスクと日程 |
-| [issues-summary.md](issues-summary.md) | GitHub Issue 要約書（BE/FE 進捗・残作業・優先度一覧） |
-| [pr41-next-steps.md](pr41-next-steps.md) | PR #41確認後の着手順・詳細な受入条件・承認済みIssue更新要約 |
+| [issues-summary.md](issues-summary.md) | GitHub Issue 要約書（OPEN/CLOSED・残作業・優先度一覧） |
 
 ## 文書の優先順位
 

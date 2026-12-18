@@ -1,6 +1,6 @@
 # フロントエンド仕様書
 
-追加予定の画面構成は[F13](features/F13-multi-organization.md)を参照。全体プロフィール・所属団体一覧・招待参加・団体別プロフィール・団体URLを新設し、同一ログインで別タブ別団体を開く。[FE1〜FE5のIssue案](multi-organization-issues.md)は未投稿。現行画面はまだ変更していない。
+追加予定の画面構成は[F13](features/F13-multi-organization.md)を参照。全体プロフィール・所属団体一覧・招待参加・団体別プロフィール・団体URLを新設し、同一ログインで別タブ別団体を開く。[FE1〜FE5](multi-organization-issues.md)は#117〜#121として登録済み。現行画面はまだ変更していない。
 
 状態: 草案。
 

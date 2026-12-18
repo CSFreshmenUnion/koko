@@ -1,6 +1,6 @@
 # GitHub Issueの現在地
 
-追加案：[複数団体のBE5件/FE5件](multi-organization-issues.md)。目的・対象・作業・受入条件・依存を記載。まだGitHub未投稿で、既存Issueの担当/ラベル/状態は変更しない。
+追加：[複数団体のBE5件/FE5件](multi-organization-issues.md)を要約承認後に#112〜#121へ登録済み。目的・対象・作業・受入条件・依存を記載。既存Issueの担当/ラベル/状態は変更していない。
 
 ## 新規バックエンドIssue（#88〜#101登録済み）
 

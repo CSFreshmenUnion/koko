@@ -1,6 +1,19 @@
 # 複数団体対応のIssue要約・本文案
 
-2026-12-18。10件（BE5/FE5）。GitHub未投稿・承認待ち。個人へ割り当てない。確定体験と[API/DB設計案のF13](features/F13-multi-organization.md)を参照し、契約レビュー完了前にDBを変更しない。既存CLOSED Issueを再オープンしない。
+2026-12-18。10件（BE5/FE5）を要約承認後にGitHubへ登録済み。全件未割り当て。確定体験と[API/DB設計案のF13](features/F13-multi-organization.md)を参照し、契約レビュー完了前にDBを変更しない。既存CLOSED Issueを再オープンしない。
+
+| 設計ID | 登録Issue | 内容 |
+| --- | --- | --- |
+| BE1 | [#112](https://github.com/CSFreshmenUnion/koko/issues/112) | DB移行 |
+| BE2 | [#113](https://github.com/CSFreshmenUnion/koko/issues/113) | 全体自動設定・一覧・参加 |
+| BE3 | [#114](https://github.com/CSFreshmenUnion/koko/issues/114) | 団体指定API・認可・互換 |
+| BE4 | [#115](https://github.com/CSFreshmenUnion/koko/issues/115) | 団体プロフィール |
+| BE5 | [#116](https://github.com/CSFreshmenUnion/koko/issues/116) | BE統合検証 |
+| FE1 | [#117](https://github.com/CSFreshmenUnion/koko/issues/117) | 全体プロフィール画面 |
+| FE2 | [#118](https://github.com/CSFreshmenUnion/koko/issues/118) | 団体一覧・参加・初期確認 |
+| FE3 | [#119](https://github.com/CSFreshmenUnion/koko/issues/119) | 団体URL・クライアント |
+| FE4 | [#120](https://github.com/CSFreshmenUnion/koko/issues/120) | 団体プロフィール画面 |
+| FE5 | [#121](https://github.com/CSFreshmenUnion/koko/issues/121) | 状態分離・2タブE2E |
 
 ## BE1 [バックエンド] 複数所属・団体プロフィールのDB移行
 

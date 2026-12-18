@@ -142,6 +142,28 @@ test('home protects member posts', async ({ page }) => {
   await expect(page.getByRole('article')).toHaveCount(0);
 });
 
+test('typed Python tags and the post tag button find the same two posts', async ({ page }) => {
+  await page.goto('/preview/home');
+  const input = page.getByRole('searchbox', { name: 'タグ' });
+  const bubbles = page.locator('.bubbles button');
+  const checkResults = async () => {
+    await expect(input).toHaveValue('Python');
+    await expect(bubbles).toHaveCount(2);
+    await expect(bubbles.filter({ hasText: 'Pythonで写真整理' })).toHaveCount(1);
+    await expect(bubbles.filter({ hasText: 'もくもく会' })).toHaveCount(1);
+  };
+  for (const value of ['Python', '#Python', '  ＃Python  ']) {
+    await input.fill(value);
+    await page.getByRole('button', { name: '検索', exact: true }).click();
+    await checkResults();
+    await page.getByText('検索を解除').click();
+    await expect(bubbles).toHaveCount(6);
+  }
+  await bubbles.filter({ hasText: 'Pythonで写真整理' }).press('Enter');
+  await page.getByRole('button', { name: '#Python', exact: true }).click();
+  await checkResults();
+});
+
 test('preview keeps bubbles during search and reset', async ({ page }) => {
   await page.goto('/preview/home');
   await page.getByText('動きを止める').click();

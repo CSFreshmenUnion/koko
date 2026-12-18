@@ -94,6 +94,47 @@ test('A posts and B reads and likes it, and it survives a reload', async ({ brow
     .toHaveAttribute('aria-pressed', 'false');
 });
 
+test('two members form a community and can compose from it', async ({ page }) => {
+  await signIn(page, b);
+  await page.getByRole('button', { name: '＋ 投稿する' }).click();
+  await page.getByLabel(/タグ（任意/).fill('写真');
+  await page.getByLabel('本文').fill('写真のファイルを日付で整理しました');
+  await page.getByRole('button', { name: '投稿する', exact: true }).click();
+  const island = page.getByRole('region').filter({ hasText: '交流エリア' });
+  await expect(island.getByText('参加 2人')).toBeVisible();
+  await expect(island.getByText('投稿 2件')).toBeVisible();
+  await island.getByRole('button', { name: 'この話題で投稿' }).click();
+  await expect(page.getByLabel(/タグ（任意/)).toHaveValue('写真');
+  await page.getByLabel('本文').fill('写真の整理を自動化したい');
+  await page.getByRole('button', { name: '投稿する', exact: true }).click();
+  await expect(island.getByText('投稿 3件')).toBeVisible();
+  await island.getByRole('button', { name: /写真の整理を自動化したい/ }).press('Enter');
+  await page.getByRole('button', { name: '関連する投稿' }).click();
+  await expect(page.getByText(/関連度 \d+%/).first()).toBeVisible();
+});
+
+test('related topics connect posts without a common tag', async ({ page }) => {
+  for (const [token, title, text, tags] of [
+    [a, '文化祭ゲームの敵移動', '迷路で敵の最短経路を求めるアルゴリズムを作りたい', []],
+    [b, 'BFSの練習', '幅優先探索で最短経路を求める実装をした', ['AtCoder']],
+  ] as const) {
+    const response = await page.request.post(apiUrl + '/api/v1/posts', {
+      headers: { authorization: 'Bearer ' + token }, data: { title, body: text, tags },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  await signIn(page, a);
+  const island = page.getByRole('region').filter({ hasText: '文化祭ゲームの敵移動' });
+  await expect(island.getByText('BFSの練習')).toBeVisible();
+  await island.getByRole('button', { name: /文化祭ゲームの敵移動/ }).press('Enter');
+  await page.getByRole('button', { name: '関連する投稿' }).click();
+  const candidate = page.getByRole('dialog', { name: '投稿詳細' }).getByRole('button', { name: /BFSの練習/ });
+  await expect(candidate).toContainText(/関連度 \d+%/);
+  await expect(candidate).toContainText(/共通のキーワード|近いテーマ|本文に話題/);
+  await candidate.click();
+  await expect(page.getByRole('dialog', { name: '関連する会話' }).getByRole('heading', { name: 'BFSの練習' })).toBeVisible();
+});
+
 test('C in another organization sees neither the post nor the conversation', async ({ page }) => {
   await signIn(page, c);
   await expect(page.getByText('まだ投稿がありません')).toBeVisible();

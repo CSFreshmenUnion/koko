@@ -18,7 +18,8 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 | --- | --- |
 | auth.py | Supabase /auth/v1/userで認証。匿名/無効トークン401、設定/サービス障害503 |
 | access.py/db.py | 接続・トランザクション・有効所属・`SET LOCAL` SQL/ロックタイムアウト（既定10s/3s）・readiness検証（`--check-schema`対応）。成功レスポンス前にcommit |
-| me.py/invitations.py | 初回利用者、プロフィール、招待参加、招待発行/再発行CLI |
+| me.py/invitations.py/account.py | 初回利用者・全体/団体プロフィール・招待参加（レート制限・初期コピー）・団体作成（`POST /account/organizations`） |
+| organization_admin.py | 団体作成者・指定管理者向けの管理最小一覧・招待コード再発行・管理者権限更新（団体行→所属行の決定的ロック順、非公開情報非露出） |
 | posts.py/likes.py | 元投稿/返信、会話、タグ、関連候補、検索、いいね追加/解除 |
 | matching.py | 外部AIなしのローカル5シグナル関連度スコアとコミュニティ自動クラスタリング（PR #105） |
 | members.py/tags.py | 公開プロフィール・タグ、検索、理由付きルール推薦 |

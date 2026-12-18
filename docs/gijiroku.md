@@ -13,6 +13,17 @@
 
 ## 記録
 
+### 060 [重要] F14（団体作成・招待コード再発行・作成者/指定管理者）のコード/0013/UI/テスト実装完了（Stage 1）
+
+- 日付 — 2026-12-19
+- 根拠 — Codex からの引継ぎ（`docs/antigravity-handover.md`, `058`〜`059`）に基づく F14 実装指示。クラウド適用前の Stage 1 として PR #124 を main へマージし、隔離 worktree `feat/organization-administration` 上で実装。
+- 実装 —
+  1. DB: `0013_organization_admin` で `organizations.created_by`（`users(id)` FK `ON DELETE SET NULL`・部分索引）を追加（既存団体は `NULL` 保持、RLS 維持）。
+  2. BE: `POST /api/v1/account/organizations`（原子的な団体作成・`created_by` 設定・creator `admin` 所属・団体プロフィール初期コピー・32文字hexコード一度限り返却）、`GET /api/v1/account/organizations` へ `role`/`isOwner` 追加、`apps/api/app/organization_admin.py`（`/orgs/{organization_id}/administration`・`invite-code`・`administrators/{member_id}`、団体行先ロック、`OWNER_IMMUTABLE` 409、非公開bio/タグ・他団体・退会済み遮断）を実装。
+  3. FE: `OrganizationAdmin.tsx`（`/organizations/new` 作成・招待コード一度限り表示/コピー/Storage非保存、`/orgs/:id/admin` 作成者の権限管理・コード再発行確認）、`OrganizationApp.tsx`/`HomePage.tsx`/`LoginPage.tsx`（`/organizations/new` 許可パス維持）・`organizations.css` を実装。
+- 検証 — 専用ローカル PostgreSQL `koko_latest_test` 上で `0013` の upgrade/downgrade/re-upgrade および API 全 305 件（skip なし）、Web 型・76 件・本番ビルド、隔離 E2E 全 27 件（`organization-admin.spec.ts` 含む・1ワーカー・skip なし）がすべて成功。実データ DB・共有 `47310/47311`・秘密設定・既存 GitHub Issue は未変更。
+- 次工程（Stage 2） — PR マージ・CI 確認後に、クラウドバックアップ取得 → 旧サービス停止 → クラウド `0013` 適用 → 承認済み既存作成者1組の割当 → 最新 `main` での Web/API 再起動と `/api/ready` 確認を実施する。
+
 ### 059 Antigravity引継ぎを優先して記録
 
 - 日付 — 2026-12-19

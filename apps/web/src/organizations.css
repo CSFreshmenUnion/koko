@@ -7,3 +7,18 @@
 .organization-shell li { margin: 1rem 0; }
 .profile-avatar { display: inline-flex; width: 4rem; height: 4rem; align-items: center; justify-content: center; object-fit: cover; border-radius: 50%; }
 .organization-bar { padding: .75rem; border-bottom: 1px solid #485260; }
+.org-list-item { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.org-entry-actions, .admin-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
+.role-badge { display: inline-block; padding: .15rem .55rem; border: 1px solid #6b7280; border-radius: 999px; font-size: .8rem; }
+.invite-code-panel { margin-top: 1rem; padding: 1rem; border: 1px solid #485260; border-radius: .75rem; display: grid; gap: .75rem; }
+.invite-code-warning { margin: 0; font-size: .92rem; }
+.invite-code-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.invite-code-box { padding: .45rem .7rem; border-radius: .5rem; background: rgba(127, 127, 127, .16); font-family: monospace; word-break: break-all; overflow-wrap: anywhere; max-width: 100%; }
+.admin-section { display: grid; gap: 1.25rem; max-width: 52rem; }
+.admin-card { padding: 1.25rem; border: 1px solid #485260; border-radius: 1rem; display: grid; gap: .75rem; }
+.admin-confirm { padding: .85rem; border: 1px solid #9a6700; border-radius: .75rem; display: grid; gap: .5rem; }
+.admin-member-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.admin-member-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .65rem .75rem; border: 1px solid rgba(127, 127, 127, .35); border-radius: .75rem; }
+.admin-member-info { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; min-width: 0; }
+.admin-avatar { display: inline-flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+.owner-fixed-note { font-size: .88rem; opacity: .85; }

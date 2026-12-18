@@ -142,7 +142,7 @@ export default function LoginPage() {
       if (token) {
         const saved = sessionStorage.getItem('logeek.auth.returnPath');
         sessionStorage.removeItem('logeek.auth.returnPath');
-        destination = path.startsWith('/orgs/') || ['/account','/account/settings','/organizations','/organizations/join'].includes(path) ? path
+        destination = path.startsWith('/orgs/') || ['/account','/account/settings','/organizations','/organizations/join','/organizations/new'].includes(path) ? path
           : saved?.startsWith('/orgs/') ? saved : '/organizations';
       }
     } catch {

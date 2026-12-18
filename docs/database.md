@@ -1,5 +1,8 @@
 # DB仕様
 
+クラウドは0012適用済み。F14のcreated_by等は未追加で、承認済みの既存owner割当も未適用。新migrationと権限実装後にactive所属を再確認して設定する。[F14](features/F14-organization-administration.md)。
+
+
 
 
 F13の0011/0012は機能ブランチに追加済み。専用DBで保持移行を確認したがクラウドは0010。organization_profiles追加・バックフィル、memberships単独一意制約の変更は[移行契約](features/F13-multi-organization.md)を参照。

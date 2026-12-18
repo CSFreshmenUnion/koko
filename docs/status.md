@@ -1,29 +1,29 @@
 # 現在の実装・検証状況
 
-F13の実装PR：[#123](https://github.com/CSFreshmenUnion/koko/pull/123)。main未反映・クラウド未移行。変更は機能ブランチでレビュー可能。
-
-更新：2026-12-18。確認対象mainはfdee73b。実装・外部設定・未実装仕様を区別する。
+更新：2026-12-18。[Antigravity引継ぎ](antigravity-handover.md)を最初に参照。
 
 | 対象 | 現在地 |
 | --- | --- |
-| 既存MVP/F12 | 投稿・返信・関連・いいね・フォロー・編集削除と団体内プロフィールをmain実装済み。現在のDB/認可は1人1団体 |
-| PR #79 | main反映済み。通常メールリンクと管理Auth設定CLI・クラウド接続設定 |
-| PR #105/#109 | 関連度API・コミュニティ集約とFE接続がmain反映済み。#106はOPEN、全受入完了とは扱わない |
-| PR #110 | 障害JSON、readiness、SQL/ロック期限、テストDB保護、診断ログをmain反映済み |
-| UI改善 | #56/#59〜#78はCLOSED、関連PRがmain反映済み |
-| Supabase DB | クラウド0010・RLS有効。現行ローカルAPIから接続。DB削除禁止 |
-| 認証設定 | メール/Google/Discord/GitHub/Slack OIDC有効。Discordの古いClient IDも修正・管理設定一致確認。メール実ログインは確認済み、OAuth実ログインは未確認 |
-| F13 | 複数所属・別タブ別団体・全体をひな形とする団体プロフィールを仕様化。#112〜#121登録済み、BE/FEはfeat/multi-organizationで実装・ローカル検証済み。main未反映、クラウド未移行 |
-| 公開環境 | 未デプロイ。ローカルURLが使えることとは区別する |
+| main | PR #123はMERGED、コードe89c0fa。共有ローカルmainも更新済み |
+| F13 | 複数所属、全体自動設定→団体プロフィール初期コピー/独立編集、所属一覧、団体URL、2タブ分離/全タブログアウトが利用可能 |
+| クラウドDB | 0012_multiple_organizationsまで適用済み。0011も含む。移行前バックアップ、既存14テーブルの元列の件数/ハッシュ一致、プロフィールコピー、RLS/TLS確認済み |
+| 通常アプリ | Web47310/API47311を最新mainで起動。Web経由/api/readyは200でdatabase/schema=ok、未認証/accountは401。通常操作は実クラウドへ保存される |
+| 認証 | メール/Google/Discord/GitHub/Slack有効。DiscordのClient IDも修正済み。実OAuthの完了確認は別の残作業 |
+| F14追加依頼 | 共通画面で団体作成・コード発行・固定作成者/指定管理者。権限仕様は合意済みだがコード/DB/UIは未実装 |
+| 既存団体の作成者 | ユーザーが1組を明示承認済み。Git対象外のowner-assignment JSONに保存。まだ適用していない。F14 migration後に所属を再確認して設定 |
+| GitHub Issue | #112〜#121はOPEN維持。F13稼働済みへの本文更新/クローズは次回要約承認後。F14 Issueは未作成 |
+| 公開デプロイ | Web/APIのインターネット公開は未実施。現在使えるのはローカル画面＋クラウドDB |
 
-## 最新のローカル検証
+## 検証済み
 
-main fdee73bで型・全体ビルド成功、Web68件（Node 24組み込みwebstorage無効化が必要）、API290件・skipなし。独立Chromiumのプレビュー表示/投稿/375px、profile-leave 1件成功。home.spec.ts構文エラーとauth-navigation.spec.ts重複タイトルで一部E2Eは実行前停止。実OAuth・実認証の複数人通しは未実施。詳細は[tests.md](tests.md)。
+API299/Web73、型・全体ビルド、E2E全26件有効・skipなし、PR #123のCI全件成功。2団体2タブ・下書き/ログアウト・画面参加/初期コピー・既存2ユーザー・375pxを確認。テストは専用ローカルDBと代役Auth。実ユーザーの実OAuth成功とは区別する。
+
+0010→0012移行を専用DBで検証した後、ユーザー指示でクラウドへも実施。クラウドでは既存データの読み取り照合と通常画面の起動を確認した。実データDBへpytestを実行していない。
 
 ## 次の作業
 
-1. 現行の実OAuth/複数人/公開環境を#57/#99〜#101で確認。
-2. F13はユーザーがAPI/DB契約を確定済み。機能ブランチのレビュー・CI、main反映とクラウド移行を残す。
-3. 0011制約検証をF13ブランチへ取り込み済み。0012が複数団体移行。クラウドは0010のままで、main反映後の移行工程を別途行う。
+1. [F14](features/F14-organization-administration.md)の作成者/管理者機能を専用ブランチで実装する。
+2. 新migration後、承認済み既存作成者を割り当て、コード・スキーマを合わせて利用可能にする。
+3. #99/#100/#101の実OAuth・実認証複数人・公開環境確認は別途継続。
 
-実データのあるクラウドDBへpytestを向けない。秘密値は文書に書かない。[Issue一覧](issues-summary.md)、[クラウドDB](cloud-database.md)、[認証設定](auth-providers.md)。
+DB削除禁止・秘密値非掲載・クラウドpytest禁止。rootの未追跡frontend-tasks.mdを保持。起動中の通常サービスを引継ぎだけで止めない。

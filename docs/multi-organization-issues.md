@@ -1,9 +1,9 @@
 # 複数団体対応のIssue要約・本文案
 
-F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PRレビュー・main反映・クラウド0011/0012移行・実OAuthは未実施でOPEN維持。承認済みの10件の進捗本文を反映済み。
+F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PR #123マージ・クラウド0012移行済み。実OAuthは未確認、Issueの状態は次回要約承認までOPEN維持。承認済みの10件の進捗本文を反映済み。
 
 
-2026-12-18。10件（BE5/FE5）を要約承認後にGitHubへ登録済み。全件未割り当て。確定体験と[API/DB設計案のF13](features/F13-multi-organization.md)を参照し、API/DB契約はユーザーが明示承認済み。BE/FEは機能ブランチに実装済みだがmain未反映、クラウド未適用。既存CLOSED Issueを再オープンしない。
+2026-12-18。10件（BE5/FE5）を要約承認後にGitHubへ登録済み。全件未割り当て。確定体験と[API/DB設計案のF13](features/F13-multi-organization.md)を参照し、API/DB契約はユーザーが明示承認済み。BE/FEは機能ブランチに実装済みだがmain反映済み（PR #123）、クラウド0012適用済み。既存CLOSED Issueを再オープンしない。
 
 | 設計ID | 登録Issue | 内容 |
 | --- | --- | --- |

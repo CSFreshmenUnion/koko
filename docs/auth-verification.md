@@ -2,6 +2,8 @@
 
 ## 今回の環境
 
+**後続更新：クラウドDBへのデータ移行と接続設定切り替えを実施した。現在の状態と起動方法は[cloud-database.md](cloud-database.md)を参照。以下のローカルDB構成は移行前の検証記録。**
+
 - 作業ブランチ：`feat/backend-auth`。最新mainを取り込み済み。F12の追加コードは取り込まない。
 - Web：`http://127.0.0.1:47310/login`、API：`http://127.0.0.1:47311`。
 - Auth：既存`.env`に設定されたクラウドSupabase。公開設定取得はHTTP 200、Googleは無効・メールは有効だった。

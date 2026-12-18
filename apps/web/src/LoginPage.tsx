@@ -246,16 +246,20 @@ export default function LoginPage() {
         <h1 id="login-title">{account && !account.profileCompleted ? 'LoGeek 初期設定' : 'LoGeek ログイン'}</h1>
         {!supabase && <p role="status">Supabaseの接続設定が必要です。</p>}
         {supabase && token === undefined && <p role="status">ログイン状態を確認しています…</p>}
-        {supabase && token === null && (localEmailAuth ? (
+        {supabase && token === null && <>
+          {!localEmailAuth && <button type="button" onClick={signIn} disabled={busy}>Googleでログイン</button>}
           <form onSubmit={sendLoginLink}>
-            <label htmlFor="login-email">テスト用メールアドレス</label>
-            <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            <button type="submit" disabled={busy}>ログインリンクを送る</button>
-            {mailSent && <p role="status">ローカルのメール受信箱でログインリンクを開いてください。</p>}
+            <label htmlFor="login-email">{localEmailAuth ? 'テスト用メールアドレス' : 'メールアドレス'}</label>
+            <input id="login-email" type="email" autoComplete="email" value={email} onChange={(event) => {
+              setEmail(event.target.value);
+              setMailSent(false);
+            }} required disabled={busy} />
+            <button type="submit" disabled={busy || !email.trim()}>ログインリンクを送る</button>
+            {mailSent && <p role="status">{localEmailAuth
+              ? 'ローカルのメール受信箱でログインリンクを開いてください。'
+              : 'メールを確認し、このブラウザでログインリンクを開いてください。届かない場合は迷惑メールも確認してください。'}</p>}
           </form>
-        ) : (
-          <button type="button" onClick={signIn} disabled={busy}>Googleでログイン</button>
-        ))}
+        </>}
         {token && !account && !failure && <p role="status">所属を確認しています…</p>}
         {token && !account && failure && (
           <button type="button" onClick={() => setRetry((value) => value + 1)}>再試行</button>

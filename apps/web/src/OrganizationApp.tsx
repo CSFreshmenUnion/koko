@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
+import {
+  CreateOrganization,
+  createOrganizationAdmin,
+  type OrganizationMembership,
+} from './pages/OrganizationAdmin';
 import { createFeed } from './pages/feed';
 import { createAccounts } from './pages/profileApi';
 import { usePageTitle } from './pageTitle';
 import './organizations.css';
 
 type Account = { id: string; displayName: string; avatarUrl: string | null; bio: string };
-type Organization = { id: string; name: string; joinedAt: string };
+type Organization = OrganizationMembership;
 type Request = (path: string, options?: RequestInit) => Promise<Response>;
 
 async function read<T>(response: Response): Promise<T> {
@@ -26,8 +31,19 @@ export default function OrganizationApp({ request, identity, logout, authFailure
   const match = path.match(/^\/orgs\/([^/]+)(?:\/|$)/);
   const orgId = match?.[1];
   const organization = organizations?.find(org => org.id === orgId);
-  usePageTitle(path.endsWith('/profile/setup') ? '団体プロフィールの確認' : orgId ? null
-    : path.startsWith('/account') ? '全体プロフィール' : '所属団体一覧');
+  usePageTitle(
+    path.endsWith('/profile/setup')
+      ? '団体プロフィールの確認'
+      : orgId
+        ? null
+        : path.startsWith('/account')
+          ? '全体プロフィール'
+          : path === '/organizations/new'
+            ? '団体を作成'
+            : path === '/organizations/join'
+              ? '団体に参加'
+              : '所属団体一覧'
+  );
   useEffect(() => {
     const sync = () => setPath(location.pathname);
     window.addEventListener('popstate', sync);
@@ -66,7 +82,13 @@ export default function OrganizationApp({ request, identity, logout, authFailure
         controllers.delete(controller);
       }
     };
-    return { abort: () => controllers.forEach(controller => controller.abort()), send, feed: createFeed(send), accounts: createAccounts(send) };
+    return {
+      abort: () => controllers.forEach(controller => controller.abort()),
+      send,
+      feed: createFeed(send),
+      accounts: createAccounts(send),
+      admin: createOrganizationAdmin(send),
+    };
   }, [orgId, request]);
   useEffect(() => () => scoped.abort(), [scoped]);
   const [member, setMember] = useState<Account>();
@@ -85,7 +107,7 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     history.pushState(null, '', destination); setPath(destination);
   }
   if (organization && member && path !== `/orgs/${orgId}/profile/setup`) return <HomePage
-    key={identity + ':' + orgId} feed={scoped.feed} accounts={scoped.accounts} viewer={identity}
+    key={identity + ':' + orgId} feed={scoped.feed} accounts={scoped.accounts} admin={scoped.admin} viewer={identity}
     member={member.displayName} organization={organization} draftScope={identity + ':' + orgId} logout={logout} failure={authFailure} busy={busy} />;
 
   return <main className="organization-shell">
@@ -104,13 +126,17 @@ export default function OrganizationApp({ request, identity, logout, authFailure
           save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} />
         : <section><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p>{account.bio || '自己紹介はまだありません。'}</p>
           <p>初回ログイン時の情報をもとに作成しました。団体参加時のひな形に使われます。</p><a href="/account/settings">全体プロフィールを編集</a></section>
+      : path === '/organizations/new' ? <CreateOrganization<Account> request={request}
+          created={(org, profile) => { setOrganizations(old => [...(old ?? []), org]); setMember(profile); }}
+          open={destination => navigate(destination)}
+          back={() => navigate('/organizations')} />
       : path === '/organizations/join' ? <Join request={request} joined={(org, profile) => {
           setOrganizations(old => [...(old ?? []), org]); setMember(profile); navigate(`/orgs/${org.id}/profile/setup`);
         }} />
       : <section><h1>所属団体一覧</h1><p>{account.displayName}さんの参加先です。別タブで別の団体も開けます。</p>
-          {!organizations.length && <p>まだ所属している団体はありません。招待コードで参加してください。</p>}
-          <ul>{organizations.map(org => <li key={org.id}><a href={`/orgs/${org.id}/home`}>{org.name}</a></li>)}</ul>
-          <a href="/organizations/join">招待コードで団体に参加</a></section>}
+          {!organizations.length && <p>まだ所属している団体はありません。新しい団体を作成するか、招待コードで参加してください。</p>}
+          <ul>{organizations.map(org => <li key={org.id} className="org-list-item"><a href={`/orgs/${org.id}/home`}>{org.name}</a>{org.isOwner ? <span className="role-badge">作成者</span> : org.role === 'admin' ? <span className="role-badge">管理者</span> : null}</li>)}</ul>
+          <div className="org-entry-actions"><a href="/organizations/new">団体を作成</a><a href="/organizations/join">招待コードで団体に参加</a></div></section>}
   </main>;
 }
 

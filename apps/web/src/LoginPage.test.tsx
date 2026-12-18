@@ -189,6 +189,13 @@ it('joins using the bearer token and confirms the copied organization profile', 
   }));
 });
 
+it('preserves /organizations/new after sign-in and renders creation form', async () => {
+  sessionMock('/organizations/new');
+  render(<LoginPage />);
+  expect(await screen.findByRole('heading', { name: '団体を作成' })).toBeVisible();
+  expect(location.pathname).toBe('/organizations/new');
+});
+
 it('keeps the search and paused state on refresh, and uses the new token', async () => {
   const { request, refresh } = sessionMock();
   render(<LoginPage />);

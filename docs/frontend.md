@@ -1,6 +1,6 @@
 # フロントエンド仕様書
 
-F13の所属一覧は利用可能。次のF14の「団体を作成」「管理画面」は未実装。[F14](features/F14-organization-administration.md)に承認済み体験を記録。
+F13の所属一覧・全体/団体プロフィール・2タブ分離に加え、F14の団体作成（`/organizations/new`：発行時のみ招待コード表示・コピー、localStorage/URL 非保存、二重送信防止）と団体管理画面（`/orgs/:id/admin`：作成者は招待コード再発行＋管理者指定/解除、指定管理者は招待コード再発行のみ）を実装済み。詳細は[F14](features/F14-organization-administration.md)。
 
 
 

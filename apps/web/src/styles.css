@@ -116,3 +116,4 @@ html:has(.drawer[open]) { overflow:hidden }
 .timeline .post-form .discard:hover { background:#fdeef1 }
 .draft-status { color:#566473; font-size:13px; min-height:1em }
 .draft-note { color:#566473; font-size:14px; margin:4px 0 }
+.login-note { font-size: 13px; color: #c9cfc4; }

@@ -27,7 +27,7 @@ test('a touch swipe moves a bubble within the field and a tap still opens it', a
   await bubble.tap();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: '閉じる' }).tap();
-  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '投稿詳細' })).toHaveCount(0);
   await bubble.scrollIntoViewIfNeeded();
   const before = (await bubble.boundingBox())!;
   const x = before.x + before.width / 2;
@@ -59,7 +59,7 @@ test('preview keeps bubbles during search and reset', async ({ page }) => {
   await page.getByRole('button', { name: /夜の地図/ }).press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '投稿詳細' })).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'タグ' }).fill('写真');
   await page.getByRole('button', { name: '検索', exact: true }).click();
   await expect(page.locator('.bubbles button')).toHaveCount(2);

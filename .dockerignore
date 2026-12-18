@@ -21,3 +21,8 @@ plasmic/**/.git
 **/.venv
 **/__pycache__
 **/.pytest_cache
+.env
+.env.*
+**/.env
+**/.env.*
+.env.cloud-backup

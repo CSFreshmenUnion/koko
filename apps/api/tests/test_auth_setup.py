@@ -28,8 +28,6 @@ def test_plan_only_enables_prepared_providers_and_never_disables_existing():
 def test_provider_fields_match_management_api(provider):
     prefix = 'SUPABASE_AUTH_' + provider.upper()
     settings = {prefix + '_CLIENT_ID': 'id', prefix + '_SECRET': 'secret'}
-    if provider == 'azure':
-        settings[prefix + '_URL'] = 'https://login.microsoftonline.com/common'
     patch, missing = auth_setup.provider_plan(settings, [provider])
     assert not missing
     assert patch[f'external_{provider}_enabled'] is True
@@ -40,6 +38,12 @@ def test_missing_management_token_never_sends_a_request(monkeypatch):
     monkeypatch.setattr(auth_setup, 'urlopen', lambda *_a, **_k: pytest.fail('must not send'))
     with pytest.raises(ValueError, match='SUPABASE_ACCESS_TOKEN'):
         auth_setup.apply_settings({'SUPABASE_URL': SETTINGS['SUPABASE_URL']}, {'external_email_enabled': True})
+
+
+@pytest.mark.parametrize('provider', ['apple', 'azure', 'x', 'spotify'])
+def test_deferred_and_removed_providers_cannot_be_prepared(provider):
+    with pytest.raises(ValueError, match='Unsupported provider'):
+        auth_setup.provider_plan({}, [provider])
 
 
 def test_apply_targets_only_the_supabase_management_endpoint(monkeypatch):

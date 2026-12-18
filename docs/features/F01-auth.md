@@ -4,7 +4,7 @@
 
 ## 処理
 
-ユーザー指示によりGoogle・メールリンクに加えDiscord・X/Twitter・Apple・Azure・GitHub・Slack・Spotifyも対象とする。APIはSupabaseが検証したUUIDを共通利用し、プロバイダー別の認証APIやDB列を追加しない。外部metadataを所属/権限に利用しない。詳細・設定手順・未完了範囲は[auth-providers.md](../auth-providers.md)。今回フロントコードは変更しない。
+現在の対象はGoogle・メールリンク・Discord・GitHub・Slack。最新指示でApple/Azureは保留、X/Twitter/Spotifyは対象から削除。APIはSupabaseが検証したUUIDを共通利用し、プロバイダー別の認証APIやDB列を追加しない。外部metadataを所属/権限に利用しない。詳細・設定手順・未完了範囲は[auth-providers.md](../auth-providers.md)。今回フロントコードは変更しない。
 
 /loginでSupabase Googleログインし、BearerトークンをFastAPIへ渡す。GET /meで所属を確認、未所属は/onboardingで招待参加、初期表示名1〜30字をPATCH /meへ保存。完了後はホームへ進む。1人1団体、二重参加409、無効コード404、毎分10試行を超えると429。
 

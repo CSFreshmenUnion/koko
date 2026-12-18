@@ -2,7 +2,9 @@
 
 ## 対象と完了範囲
 
-Google、メールリンク、Discord、X/Twitter、Apple、Azure/Microsoft、GitHub、Slack、Spotifyを対象とする。今回の変更はバックエンドの回帰テストと仕様・設定手順のみ。フロントエンドのコードやログイン画面は変更しない。
+ユーザーの最新指示：Apple・Azureは保留、X/Twitter・Spotifyは採用対象から削除。設定CLIではこの4方式を指定して有効化することもできない。Apple/Azureのローカル入力欄は将来用に保持し、X/Spotifyの入力欄は削除する。過去の受入テストや議事録は履歴として保持する。
+
+現在の対象はGoogle、メールリンク、Discord、GitHub、Slack。フロントエンドのコードやログイン画面は変更しない。
 
 FastAPIは既存の`GET {SUPABASE_URL}/auth/v1/user`でBearerトークンを検証し、応答の`id`（Supabase UUID）を利用者IDとする。プロバイダーごとのAPI・コールバック・DB列は追加不要。各社のアクセストークン、IDトークン、Discord ID等を直接FastAPIへ渡さず、Supabaseのaccess_tokenを使う。
 
@@ -19,12 +21,10 @@ FastAPIは既存の`GET {SUPABASE_URL}/auth/v1/user`でBearerトークンを検�
 | メールリンク | Email provider、Site URL/Redirect URLs、送信設定・送信制限。パスワードなし | [メールリンク](https://supabase.com/docs/guides/auth/auth-email-passwordless) |
 | Google | Google OAuthアプリのClient ID/Secret | [Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) |
 | Discord | Discord ApplicationのClient ID/Secretとcallback | [Discord](https://supabase.com/docs/guides/auth/social-sign-in/auth-discord) |
-| X/Twitter | X OAuth 2.0アプリのClient ID/Secret。公式の現行providerは`x`。SDK対応版を確認 | [X/Twitter](https://supabase.com/docs/guides/auth/social-sign-in/auth-twitter) |
-| Apple | Apple DeveloperのServices ID・署名鍵等から作成するクライアントsecret。Web用secretは期限管理が必要 | [Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) |
-| Azure/Microsoft | Entraアプリ登録のClient ID/Secret、対象テナント設定。開始時にemail scopeが必要 | [Azure](https://supabase.com/docs/guides/auth/social-sign-in/auth-azure) |
+| Apple（保留） | 今回は設定・有効化しない | [Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) |
+| Azure/Microsoft（保留） | 今回は設定・有効化しない | [Azure](https://supabase.com/docs/guides/auth/social-sign-in/auth-azure) |
 | GitHub | GitHub OAuth AppのClient ID/Secretとcallback | [GitHub](https://supabase.com/docs/guides/auth/social-sign-in/auth-github) |
 | Slack | Slack OIDCアプリのClient ID/Secret。公式の現行providerは`slack_oidc` | [Slack](https://supabase.com/docs/guides/auth/social-sign-in/auth-slack) |
-| Spotify | SpotifyアプリのClient ID/Secretとcallback。アプリの公開/利用者制限も確認 | [Spotify](https://supabase.com/docs/guides/auth/social-sign-in/auth-spotify) |
 
 各社側のcallbackは`https://<project-ref>.supabase.co/auth/v1/callback`。Webへ戻るURLとは別。SupabaseのAuthentication → Sign In / Providersで各方式の資格情報を設定し、実際のWebの`/login`をRedirect URLsへ登録する。`127.0.0.1`と`localhost`は別の戻り先として扱う。
 
@@ -62,12 +62,10 @@ Supabase Management APIの認証設定を読み取り、Email有効・全OAuth�
 | --- | --- |
 | Google | SUPABASE_AUTH_GOOGLE |
 | Discord | SUPABASE_AUTH_DISCORD |
-| X/Twitter | SUPABASE_AUTH_X |
-| Apple | SUPABASE_AUTH_APPLE |
-| Azure | SUPABASE_AUTH_AZURE |
+| Apple（保留・入力不要） | SUPABASE_AUTH_APPLE |
+| Azure（保留・入力不要） | SUPABASE_AUTH_AZURE |
 | GitHub | SUPABASE_AUTH_GITHUB |
 | Slack OIDC | SUPABASE_AUTH_SLACK_OIDC |
-| Spotify | SUPABASE_AUTH_SPOTIFY |
 
 各接頭辞に`_CLIENT_ID`と`_SECRET`を付ける。Appleのsecretは署名鍵そのものではなく生成したクライアントsecret。Azureは対象テナントURLを`SUPABASE_AUTH_AZURE_URL`へ明示する。チャットには貼らない。
 

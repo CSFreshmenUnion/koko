@@ -8,7 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-PROVIDERS = ('email', 'google', 'discord', 'x', 'apple', 'azure', 'github', 'slack_oidc', 'spotify')
+PROVIDERS = ('email', 'google', 'discord', 'github', 'slack_oidc')
 
 
 def project_url(settings):
@@ -44,8 +44,6 @@ def provider_plan(settings, providers):
             continue
         prefix = 'SUPABASE_AUTH_' + provider.upper()
         keys = (prefix + '_CLIENT_ID', prefix + '_SECRET')
-        if provider == 'azure':
-            keys += (prefix + '_URL',)
         absent = [key for key in keys if not settings.get(key, '').strip()]
         if absent:
             missing[provider] = absent
@@ -55,12 +53,6 @@ def provider_plan(settings, providers):
             f'external_{provider}_client_id': settings[keys[0]].strip(),
             f'external_{provider}_secret': settings[keys[1]].strip(),
         })
-        if provider == 'azure':
-            tenant_url = settings[keys[2]].strip()
-            parsed = urlsplit(tenant_url)
-            if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password:
-                raise ValueError('Azure tenant URL must use HTTPS.')
-            patch['external_azure_url'] = tenant_url
     return patch, missing
 
 

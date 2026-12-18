@@ -1,5 +1,9 @@
 # テストと受入確認
 
+## 最新取り込みの確認
+
+PR #110はmain 1990205へマージ済み。GitHubでapi/verifyの全チェックSUCCESSを再取得確認した。PR #105もマージ済み。今回の文書同期では既存CI結果を参照し、DB・製品コードを変更せず全スイートの重複実行はしない。Google設定の有効確認と実OAuth成功は区別する。
+
 ## 監査の追加検証（2026-12-18）
 
 - 対象main 2fae520。DB接続依存へOperationalErrorを注入し、GET /api/v1/membersが500/text/plainとなることをTestClientで確認。同時にhealthは200。実DBには接続していない。
@@ -25,7 +29,7 @@ pnpm typecheck、pnpm test、pnpm build、API変更時はpnpm test:api。DBテ�
 
 ## 未確認
 
-- Discord/GitHub/Slackの実OAuth。Googleは資格情報待ち。
+- Discord/GitHub/Slackの実OAuth。Googleは設定有効化済み・実ログイン未確認。
 - 実認証・別ブラウザでの同団体A/Bと別団体C、投稿/関連/返信/F12の通し。
 - 公開デプロイ環境での動作と発表用デモ。
 - UI改善Issueの各受入条件。GitHubでCLOSEDでも、今回独立に全項目を再検証した意味ではない。

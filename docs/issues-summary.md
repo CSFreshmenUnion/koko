@@ -59,5 +59,6 @@
 | [#76](https://github.com/CSFreshmenUnion/koko/issues/76) | OPEN | [フロントエンド] ログイン画面のリンクが暗い背景に埋もれて読みにくい | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#77](https://github.com/CSFreshmenUnion/koko/issues/77) | OPEN | [フロントエンド] タブのタイトルでログイン・ホーム・投稿作成を区別できるようにする | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#78](https://github.com/CSFreshmenUnion/koko/issues/78) | OPEN | [フロントエンド] サイドバーのリンクで新しいタブを開く操作を維持する | 既存UI改善Issueの受入条件に沿って対応。 |
+| [#106](https://github.com/CSFreshmenUnion/koko/issues/106) | OPEN | [フロントエンド] 投稿関連度表示とコミュニティ泡フィールド（/posts/field・/related拡張対応） | PR #105 の /posts/field と /related 拡張を泡ホーム・詳細パネルへ接続する。 |
 
 各OAuthの有効化と実ログインは別。DB削除禁止。既存担当/ラベルを保持し、開発以外の相談・テストIssueは変更しない。

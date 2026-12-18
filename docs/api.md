@@ -23,7 +23,8 @@ Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招�
 | GET /posts?q=&tag=&cursor=&limit= | 元投稿。新しい順、既定20/最大100、PostPage |
 | GET /posts/{id} | 元投稿または返信のPost |
 | GET /posts/{rootId}/replies?cursor=&limit= | 元投稿の会話全体、古い順。返信IDをrootとして渡すと404 |
-| GET /posts/{id}/related?limit= | 共通タグで元投稿/返信から最大3件。reason.commonTags。判定元/閲覧者自身/他団体を除外 |
+| GET /posts/{id}/related?limit= | 5シグナル（共通タグ・タグ×本文・IDFキーワード・関連語辞書・プロフィール/鮮度）の関連度スコア（0〜100）で元投稿/返信から最大3件。`score`, `reason`（`commonTags`, `crossMatchedTags`, `matchedKeywords`, `sharedTopics`, `summary`）。判定元/閲覧者自身/他団体/削除済みを除外 |
+| GET /posts/field?limit= | 団体内の元投稿を関連度35点以上で自動グルーピングし、コミュニティ一覧 `clusters`・単独投稿 `isolated`・橋渡し候補 `bridgeEdges` を返す |
 | PUT/DELETE /posts/{id}/like | 追加/解除。本文なし、反復可。{ likeCount, likedByMe } |
 | /activities系 | 作成/一覧/詳細、招待、参加/辞退、状態変更 |
 | /activities/{id}/posts系 | 参加者の成果/質問/感想。詳細の入力/状態/権限はOpenAPIとF05/F06 |
@@ -34,7 +35,7 @@ Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招�
 
 Postはid/title/body/author{id,displayName,avatarUrl}/createdAt/replyToId/rootPostId/tags/replyCount/likeCount/likedByMe。rootでは返信先/起点はnull、返信は直接の返信先とrootのIDを持つ。replyCountはrootでは会話全体、返信では直接の返信件数。
 
-PostPageは `{ items: Post[], nextCursor: UUID or null }`。続きを同じ検索条件で取得する。関連候補は共通タグ数降順→作成日時降順→ID降順、0件は空配列、本文類似/AI判定はない。
+PostPageは `{ items: Post[], nextCursor: UUID or null }`。続きを同じ検索条件で取得する。関連候補は外部AIなしのローカルスコア（共通タグ一致・タグ×本文クロス一致・タイトル/本文IDFキーワード・LoGeek関連語グループ・公開プロフィールタグ・鮮度）降順→共通タグ数降順→作成日時降順→ID降順で20点以上から最大3件を返し、0件は空配列。`/posts/field` は35点以上の強い関連（平均関連度ガード付き・最大8件/島）で元投稿を自動クラスタリングし、2人以上参加のコミュニティを優先表示する。
 
 main用の厳密なJSON例は [samples/README.md](samples/README.md)。独自Cookie認証、/connections、/graph、AI活動提案、/games、/notificationsは未実装で、動くエンドポイントとして案内しない。
 

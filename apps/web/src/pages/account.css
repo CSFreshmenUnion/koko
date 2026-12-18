@@ -19,9 +19,6 @@
 .timeline form.account button:disabled { opacity:.6 }
 .timeline .byline .author { padding:0; font-weight:bold; border:none; color:#116954; text-decoration:underline; text-underline-offset:3px }
 @media(max-width:760px) {
-  .timeline aside { flex-wrap:wrap; overflow-wrap:anywhere }
-  .timeline aside nav { display:flex; flex-wrap:wrap; gap:6px }
-  .timeline aside nav a.account-link { display:block }
   .profile-tag { grid-template-columns:1fr 1fr }
   .profile-tag input { grid-column:1/-1 }
   .profile-tag button { grid-column:2 }

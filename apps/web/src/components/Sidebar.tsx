@@ -1,20 +1,56 @@
-export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing }: {
+const paths = {
+  menu: 'M3 5h18M3 12h18M3 19h18',
+  close: 'M5 5l14 14M5 19L19 5',
+  chevron: 'M15 5l-7 7 7 7',
+  home: 'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
+  account: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',
+  compose: 'M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M9 15l1-4 9-9 3 3-9 9z',
+  logout: 'M10 3H4v18h6 M9 12h12 M16 7l5 5-5 5',
+};
+
+export function Icon({ name }: { name: keyof typeof paths }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={paths[name]} />
+  </svg>;
+}
+
+export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing, dismiss }: {
+  dismiss?: () => void;
   account?: string; viewing?: boolean;
   home: string; compose: string; writing: boolean; navigate: (path: string) => void;
   member: string; logout?: () => void; busy?: boolean;
 }) {
-  return <aside>
-    <strong><span>✳</span> LoGeek</strong>
-    <nav>
-      <a href={home} aria-current={!writing && !viewing ? 'page' : undefined}
-        onClick={event => { event.preventDefault(); if (writing || viewing) navigate(home); }}>⌂　ホーム</a>
-      {account && <a className="account-link" href={account} aria-current={viewing ? 'page' : undefined}
-        onClick={event => { event.preventDefault(); navigate(account); }}>◎　マイページ</a>}
-      <a href={compose} aria-current={writing ? 'page' : undefined}
-        onClick={event => { event.preventDefault(); if (!writing) navigate(compose); }}>＋　投稿作成</a>
+  const links = [
+    { icon: 'home', label: 'ホーム', href: home, active: !writing && !viewing },
+    { icon: 'account', label: 'マイページ', href: account, active: viewing },
+    { icon: 'compose', label: '投稿作成', href: compose, active: writing },
+  ] as const;
+  return <aside id="sidebar" aria-label="サイドバー">
+    <strong className="sidebar-brand"><span aria-hidden="true">✳</span><span className="sidebar-text">LoGeek</span></strong>
+    {dismiss && <button className="drawer-close" aria-label="メニューを閉じる" onClick={dismiss}>
+      <Icon name="close" />
+    </button>}
+    <nav aria-label="メインメニュー">
+      {links.map(({ icon, label, href, active }) => href && (
+        <a key={icon} href={href} aria-label={label} title={label} aria-current={active ? 'page' : undefined}
+          onClick={event => {
+            event.preventDefault();
+            dismiss?.();
+            if (!active || icon === 'account') navigate(href);
+          }}>
+          <Icon name={icon} /><span className="sidebar-text">{label}</span>
+        </a>
+      ))}
     </nav>
-    <div>{member}<br />
-      {logout && <button disabled={busy} onClick={logout}>ログアウト</button>}
+    <div className="sidebar-user">
+      <div className="sidebar-identity" title={member}>
+        <b aria-hidden="true">{Array.from(member)[0]}</b><span className="sidebar-text">{member}</span>
+      </div>
+      {logout && <button disabled={busy} title="ログアウト" aria-label="ログアウト"
+        onClick={() => { dismiss?.(); logout(); }}>
+        <Icon name="logout" /><span className="sidebar-text">ログアウト</span>
+      </button>}
     </div>
   </aside>;
 }

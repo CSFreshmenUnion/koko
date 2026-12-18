@@ -13,6 +13,15 @@
 
 ## 記録
 
+### 044 クラウドDB接続を再確認しGitHub/Slackを有効化
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーが現段階の設定でDBへつないで作業を継続するよう依頼。先行の認証設定全般の実施許可と保存された各社資格情報を利用。
+- DB — ルート.envのDATABASE_URLはクラウドSession pooler。読み取りで接続成功、0010_social_management、利用者/所属/投稿各1件を確認。DBの変更・削除は一切行っていない。
+- 認証 — Discordは既に有効。資格情報がそろったGitHub/Slack OIDCだけを管理APIへ反映し、Email/Discord/GitHub/Slackの4方式が有効であることを再取得確認。Googleは資格情報未準備で無効。Apple/Azure/X/旧Twitter/Spotifyは無効を維持。
+- 起動 — Web経由health200、未認証/me401を確認。実ユーザーでの新しいOAuthログイン完了や各社callbackの正しさは未確認。フロントコードは変更せず、ログインボタン接続はFE作業として残る。
+- 反映 — auth-providersを更新。今回も認証ブランチworktreeへ記録し、共有main・Issue・push/PR/mainマージは変更しない。
+
 ### 043 ログイン方式を5方式に整理、Apple/Azure保留・X/Spotify削除
 
 - 日付 — 2026-12-18

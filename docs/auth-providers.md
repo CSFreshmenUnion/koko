@@ -6,6 +6,8 @@
 
 現在の対象はGoogle、メールリンク、Discord、GitHub、Slack。フロントエンドのコードやログイン画面は変更しない。
 
+最新の設定状況：メール・Discord・GitHub・Slack OIDCはSupabase管理APIで有効状態を確認済み。GitHub/Slackは保存された資格情報を反映した。Googleは資格情報未準備で無効。Apple/Azureは保留、X/Spotifyは削除として無効を維持。各社側のcallback設定と実ブラウザでのOAuth完了は別途確認が必要。
+
 FastAPIは既存の`GET {SUPABASE_URL}/auth/v1/user`でBearerトークンを検証し、応答の`id`（Supabase UUID）を利用者IDとする。プロバイダーごとのAPI・コールバック・DB列は追加不要。各社のアクセストークン、IDトークン、Discord ID等を直接FastAPIへ渡さず、Supabaseのaccess_tokenを使う。
 
 同じSupabase UUIDなら既存のプロフィール・所属を使う。別UUIDなら別利用者であり、APIがメールアドレスや表示名を見て勝手に統合することはない。Supabase側のidentity linkingとアプリでのアカウント統合は別。手動リンク/統合画面は今回作らない。

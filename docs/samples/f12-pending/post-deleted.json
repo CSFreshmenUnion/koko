@@ -1,0 +1,19 @@
+{
+  "id": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
+  "title": null,
+  "body": "",
+  "author": {
+    "id": "25608889-35bd-44a4-a68d-8f51ef631cab",
+    "displayName": "架空メンバー",
+    "avatarUrl": null
+  },
+  "createdAt": "2026-12-15T12:00:00Z",
+  "updatedAt": "2026-12-18T01:00:00Z",
+  "isDeleted": true,
+  "replyToId": null,
+  "rootPostId": null,
+  "tags": [],
+  "replyCount": 2,
+  "likeCount": 0,
+  "likedByMe": false
+}

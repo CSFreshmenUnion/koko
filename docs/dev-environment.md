@@ -95,12 +95,17 @@ DB はローカルの PostgreSQL か `docker compose up -d db` を使う。
 | 変数 | 用途 |
 | --- | --- |
 | `DATABASE_URL` | API の DB 接続先 |
-| `GOOGLE_CLIENT_ID` | Google ログイン（F01） |
-| `APP_ORIGIN` | Web のオリジン（`http://localhost:47310`） |
-| `AI_API_KEY` | AI 提案（F07） |
+| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | APIのSupabase Auth接続。ComposeはWebにも渡す |
+| `SUPABASE_BROWSER_URL` | Docker内APIとブラウザでローカルSupabaseの接続先を分ける場合 |
+| `SUPABASE_LOCAL_EMAIL_AUTH` | 開発用メールリンクのみtrue。検証/本番ではtrueにしない |
+| `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` | Compose外でWebを起動するときの設定 |
+| `TEST_DATABASE_URL` | API統合テスト専用。未設定ではDBテストがskip |
+| `GOOGLE_CLIENT_ID` / `APP_ORIGIN` / `AI_API_KEY` | .env.exampleに残る旧案の変数。現行認証はSupabase設定を利用し、AI活動提案は未実装 |
 | `WEB_PORT` / `API_PORT` / `STORYBOOK_PORT` / `DB_PORT` | 公開ポートの変更 |
 
 Compose の `api` は Compose 内の `db` に接続し、`.env` の `DATABASE_URL` は使わない。マイグレーション、APIテスト、旧設計のDBからの切り替えは [README](../README.md#初回のdb準備とapiテスト) を参照する。
+
+F12ローカルコード9ebd4f1のテストは別DBの127.0.0.1:47324を使用した。通常開発DBやSupabaseへ0010を適用した意味ではない。WindowsでUnix向けビルドを行う場合はGit Bashをpnpmのscript-shellへ設定する。設定・DBリビジョンとコードの版は [status.md](status.md) で確認する。
 
 ## PR 前のチェック
 

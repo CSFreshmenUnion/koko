@@ -1,8 +1,10 @@
 # 仕様書の入口（SDD運用）
 
+直近の引継ぎ：[antigravity-handover.md](antigravity-handover.md)。F13は稼働済み、次は[F14の団体作成・管理者](features/F14-organization-administration.md)（未実装）。
 
 
-F13は機能ブランチでBE/FE実装・ローカル検証済み。main未反映・クラウド未移行。[仕様](features/F13-multi-organization.md)と[Issue対応](multi-organization-issues.md)を参照。
+
+F13は機能ブランチでBE/FE実装・ローカル検証済み。PR #123でmain反映済み・クラウド0012適用済み。[仕様](features/F13-multi-organization.md)と[Issue対応](multi-organization-issues.md)を参照。
 
 バックエンドの監査結果・新規Issue14件の投稿案は [backend-audit.md](backend-audit.md)。承認後にIssue #88〜#101登録済みであり、改善案を決定済み仕様と扱わない。
 

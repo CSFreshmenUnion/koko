@@ -1,5 +1,8 @@
 # API契約
 
+F14（未実装）の団体作成・コード再発行・管理者操作は[追加仕様](features/F14-organization-administration.md)を参照。APIパス/bodyは実装者の契約レビュー前の案で、現在のAPIとして呼び出さない。
+
+
 
 
 F13の/accountと/orgs/{organization_id}/...は機能ブランチに実装済み。旧団体APIは1所属だけ互換、複数所属は409 ORGANIZATION_REQUIRED。GET /meの未所属200は維持。[詳細契約](features/F13-multi-organization.md)。
@@ -72,7 +75,7 @@ F12 PostはupdatedAt（未編集null）とisDeletedを追加。削除時はbody=
 
 例は [F12用サンプル](samples/f12-pending/README.md)。本人操作のUI判定は表示名でなくMe.idとauthor.idを使い、APIも権限を必ず検証する。
 
-## F13 API（機能ブランチで実装済み・main未反映）
+## F13 API（main反映済み（PR #123））
 
 | API | 応答 |
 | --- | --- |

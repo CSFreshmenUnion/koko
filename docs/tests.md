@@ -1,5 +1,11 @@
 # テストと受入確認
 
+## 監査の追加検証（2026-12-18）
+
+- 対象main 2fae520。DB接続依存へOperationalErrorを注入し、GET /api/v1/membersが500/text/plainとなることをTestClientで確認。同時にhealthは200。実DBには接続していない。
+- 孤立サロゲートは招待入力・活動投稿のPydanticモデル双方でValidationError。HTTP 500の不具合として登録しない。
+- 追加の受入条件は[監査案A01〜A14](backend-audit.md)。今回の変更は文書のみで、製品コードの修正や既存スイートの再実行はしていない。
+
 更新：2026-12-18。対象コードと検証環境を分ける。
 
 | 対象 | 環境 | 結果 |

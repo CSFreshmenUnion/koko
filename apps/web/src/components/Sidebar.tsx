@@ -38,6 +38,8 @@ export default function Sidebar({ member, logout, busy, home, compose, writing, 
       {links.map(({ icon, label, href, active }) => href && (
         <a key={icon} href={href} aria-label={label} title={label} aria-current={active ? 'page' : undefined}
           onClick={event => {
+            // 修飾キー付き・中クリックは新しいタブなどブラウザ標準の動作に任せる。
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             dismiss?.();
             if (!active || icon === 'account') navigate(href);

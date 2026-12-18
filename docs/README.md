@@ -1,6 +1,8 @@
 # 仕様書の入口（SDD運用）
 
-追加予定：[F13 複数団体・全体/団体プロフィール](features/F13-multi-organization.md)、[BE/FE別Issue10件](multi-organization-issues.md)。体験はユーザー合意済み、API/DB設計はレビュー用。Issue #112〜#121登録済み、実装は未着手。
+
+
+F13は機能ブランチでBE/FE実装・ローカル検証済み。main未反映・クラウド未移行。[仕様](features/F13-multi-organization.md)と[Issue対応](multi-organization-issues.md)を参照。
 
 バックエンドの監査結果・新規Issue14件の投稿案は [backend-audit.md](backend-audit.md)。承認後にIssue #88〜#101登録済みであり、改善案を決定済み仕様と扱わない。
 

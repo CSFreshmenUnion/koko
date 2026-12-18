@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
-import { createFeed } from './pages/feed';
-import HomePage from './pages/HomePage';
-import { createAccounts } from './pages/profileApi';
+import OrganizationApp from './OrganizationApp';
 import { enabledProviders, type AuthProvider } from './authProviders';
 import { usePageTitle } from './pageTitle';
 import { clearDrafts } from './pages/drafts';
@@ -10,8 +8,8 @@ import { clearDrafts } from './pages/drafts';
 type Me = {
   id: string;
   displayName: string;
-  organization: { id: string; name: string } | null;
-  profileCompleted: boolean;
+  avatarUrl: string | null;
+  bio: string;
 };
 
 async function readMe(response: Response): Promise<Me> {
@@ -19,12 +17,6 @@ async function readMe(response: Response): Promise<Me> {
   const payload = await response.json().catch(() => null);
   const message = payload?.error?.message;
   throw new Error(typeof message === 'string' ? message : 'APIに接続できませんでした。');
-}
-
-// fetch() rejects with a TypeError when the network fails; show the shared message, not the browser's.
-function failureMessage(error: unknown, fallback: string) {
-  if (error instanceof TypeError) return '接続を確認できませんでした。再試行してください';
-  return error instanceof Error ? error.message : fallback;
 }
 
 // Supabase returns a failed or cancelled sign-in as ?error=... or #error=...
@@ -41,11 +33,10 @@ export default function LoginPage() {
   const [identity, setIdentity] = useState('');
   const activeUser = useRef('');
   const activeToken = useRef<string | null>(null);
+  const signingOut = useRef(false);
   const [account, setAccount] = useState<Me | null>(null);
-  const [inviteCode, setInviteCode] = useState('');
   const [email, setEmail] = useState('');
   const [mailSent, setMailSent] = useState(false);
-  const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState<AuthProvider | null>(null);
   const providers = enabledProviders();
@@ -67,12 +58,15 @@ export default function LoginPage() {
   useEffect(() => {
     if (!supabase) return;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (_event === 'SIGNED_OUT') {
+        try { sessionStorage.removeItem('logeek.auth.returnPath'); } catch { /* Storage may be unavailable. */ }
+        history.replaceState(null, '', '/login');
+      }
       const next = session?.access_token ?? null;
       const id = session?.user?.id ?? '';
+      if (!next || (activeUser.current && activeUser.current !== id)) clearDrafts();
       if (!next || activeUser.current !== id) {
         setAccount(null);
-        setInviteCode('');
-        setDisplayName('');
       }
       activeUser.current = id;
       setIdentity(id);
@@ -123,7 +117,7 @@ export default function LoginPage() {
       }
       return response;
     }
-    return { request, feed: createFeed(request), accounts: createAccounts(request) };
+    return { request };
   }, [identity]);
 
   const signedIn = Boolean(token);
@@ -131,7 +125,7 @@ export default function LoginPage() {
     if (!signedIn) return;
     const controller = new AbortController();
     setFailure('');
-    api.request('/api/v1/me', { signal: controller.signal }).then(readMe).then(account => {
+    api.request('/api/v1/account', { signal: controller.signal }).then(readMe).then(account => {
       if (!controller.signal.aborted) setAccount(account);
     }).catch(() => {
       if (!controller.signal.aborted && activeToken.current) setFailure('ログイン状態を確認できませんでした。');
@@ -141,10 +135,23 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (token === undefined || (token && !account)) return;
-    const needsOnboarding = account && (!account.organization || !account.profileCompleted);
-    const destination = !token ? '/login' : needsOnboarding ? '/onboarding'
-      : /^\/(posts\/.*|me|settings|members(?:\/[^/]+(?:\/following|\/followers)?)?)$/.test(window.location.pathname) ? window.location.pathname : '/';
-    if (window.location.pathname !== destination) window.history.replaceState(null, '', destination);
+    const path = window.location.pathname;
+    let destination = '/login';
+    try {
+      if (!token && !signingOut.current && path.startsWith('/orgs/')) sessionStorage.setItem('logeek.auth.returnPath', path);
+      if (token) {
+        const saved = sessionStorage.getItem('logeek.auth.returnPath');
+        sessionStorage.removeItem('logeek.auth.returnPath');
+        destination = path.startsWith('/orgs/') || ['/account','/account/settings','/organizations','/organizations/join'].includes(path) ? path
+          : saved?.startsWith('/orgs/') ? saved : '/organizations';
+      }
+    } catch {
+      if (token) destination = path.startsWith('/orgs/') ? path : '/organizations';
+    }
+    if (window.location.pathname !== destination) {
+      window.history.replaceState(null, '', destination);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
   }, [token, account]);
 
   async function signIn(provider: AuthProvider) {
@@ -187,6 +194,9 @@ export default function LoginPage() {
 
   async function signOut() {
     if (!supabase) return;
+    if (!window.confirm('ログアウトすると、すべてのタブの書きかけを破棄します。よろしいですか？')) return;
+    signingOut.current = true;
+    try { sessionStorage.removeItem('logeek.auth.returnPath'); } catch { /* Storage may be unavailable. */ }
     setBusy(true);
     setFailure('');
     try {
@@ -196,71 +206,22 @@ export default function LoginPage() {
       activeToken.current = null;
       setToken(null);
       setAccount(null);
-      setInviteCode('');
-      setDisplayName('');
     } catch {
       setFailure('ログアウトできませんでした。');
     } finally {
       setBusy(false);
+      signingOut.current = false;
     }
   }
 
-  async function saveProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!token || !displayName.trim()) return;
-    setBusy(true);
-    setFailure('');
-    try {
-      const response = await api.request('/api/v1/me', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName: displayName.trim() }),
-      });
-      const updated = await readMe(response);
-      if (activeUser.current !== identity || !activeToken.current) return;
-      setAccount(updated);
-    } catch (error) {
-      setFailure(failureMessage(error, 'プロフィールを保存できませんでした。'));
-    } finally {
-      setBusy(false);
-    }
-  }
+  usePageTitle(token ? null : 'ログイン');
 
-  async function join(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!token || !inviteCode.trim()) return;
-    setBusy(true);
-    setFailure('');
-    try {
-      const response = await api.request('/api/v1/organizations/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inviteCode: inviteCode.trim() }),
-      });
-      const updated = await readMe(response);
-      if (activeUser.current !== identity || !activeToken.current) return;
-      setAccount(updated);
-      setInviteCode('');
-    } catch (error) {
-      setFailure(failureMessage(error, '団体に参加できませんでした。'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  usePageTitle(token && account?.organization && account.profileCompleted ? null
-    : account && !account.profileCompleted ? '初期設定' : 'ログイン');
-
-  if (token && account?.organization && account.profileCompleted) {
-    return <HomePage key={identity + account.organization.id} feed={api.feed} member={account.displayName}
-      accounts={api.accounts} viewer={account.id} draftScope={identity + ':' + account.organization.id}
-      logout={signOut} busy={busy} failure={failure} />;
-  }
+  if (token && account) return <OrganizationApp request={api.request} identity={identity} logout={signOut} authFailure={failure} busy={busy} />;
 
   return (
     <main className="login-shell">
       <section className="card login-card" aria-labelledby="login-title">
-        <h1 id="login-title">{account && !account.profileCompleted ? 'LoGeek 初期設定' : 'LoGeek ログイン'}</h1>
+        <h1 id="login-title">LoGeek ログイン</h1>
         {!supabase && <p role="status">Supabaseの接続設定が必要です。</p>}
         {supabase && token === undefined && <p role="status">ログイン状態を確認しています…</p>}
         {supabase && token === null && <>
@@ -288,24 +249,6 @@ export default function LoginPage() {
         {token && !account && failure && (
           <button type="button" onClick={() => setRetry((value) => value + 1)}>再試行</button>
         )}
-        {token && account && (!account.organization ? (
-          <form onSubmit={join}>
-            <label htmlFor="invite-code">招待コード</label>
-            <input id="invite-code" value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} required />
-            <button type="submit" disabled={busy || !inviteCode.trim()}>団体に参加</button>
-          </form>
-        ) : !account.profileCompleted ? (
-          <form onSubmit={saveProfile}>
-            <label htmlFor="display-name">表示名</label>
-            <input id="display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} required />
-            <p>1〜30文字で入力してください。</p>
-            <button type="submit" disabled={busy || !displayName.trim() || Array.from(displayName.trim()).length > 30}>
-              プロフィールを保存
-            </button>
-          </form>
-        ) : (
-          <p>{account.displayName}さんは{account.organization.name}に参加しています。</p>
-        ))}
         {token && <button type="button" disabled={busy} onClick={signOut}>ログアウト</button>}
         {failure && <p role="alert">{failure}</p>}
       </section>

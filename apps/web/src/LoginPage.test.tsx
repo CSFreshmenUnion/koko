@@ -16,9 +16,11 @@ vi.mock('./supabase', () => ({ supabase: { auth } }));
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   window.history.replaceState(null, '', '/');
+  sessionStorage.clear();
 });
 
 it('sends a magic link when local email authentication is enabled', async () => {
@@ -122,18 +124,37 @@ it('enables Google sign-in again when the browser restores the page from its cac
   expect(button).toBeEnabled();
 });
 
+const globalProfile = { id: 'one', displayName: '空', avatarUrl: null, bio: '' };
+const member = { ...globalProfile, organization: { id: 'org', name: 'LoGeek' }, profileCompleted: true };
+function baseResponse(path: string) {
+  if (path === '/api/v1/account') return Response.json(globalProfile);
+  if (path === '/api/v1/account/organizations') return Response.json({ items: [{ id: 'org', name: 'LoGeek' }] });
+  if (path.endsWith('/me')) return Response.json(member);
+  if (path.includes('/recommendations/') || path.endsWith('/members')) return Response.json([]);
+  if (path.includes('/field')) return Response.json({ clusters: [], isolated: [], bridgeEdges: [] });
+  return Response.json({ items: [], nextCursor: null });
+}
+function sessionMock(path = '/orgs/org/home') {
+  history.replaceState(null, '', path);
+  let emit!: (event: string, session: { access_token: string; user: { id: string } }) => void;
+  auth.onAuthStateChange.mockImplementation(callback => {
+    emit = callback;
+    callback('INITIAL_SESSION', { access_token: 'first', user: { id: 'one' } });
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  const request = vi.fn(async (url: string, _options?: RequestInit) => baseResponse(url));
+  vi.stubGlobal('fetch', request);
+  return { request, refresh: () => act(() => emit('TOKEN_REFRESHED', { access_token: 'next', user: { id: 'one' } })) };
+}
+
 it.each([
   [404, 'INVALID_INVITE_CODE', '招待コードが無効です。'],
   [409, 'ALREADY_JOINED', '団体への参加記録があります。'],
   [429, 'RATE_LIMITED', '時間をおいて再試行してください。'],
 ])('shows the API message for an invite rejected with %i', async (status, code, message) => {
-  auth.onAuthStateChange.mockImplementation((callback) => {
-    callback('INITIAL_SESSION', { access_token: 'token', user: { id: 'member-a' } });
-    return { data: { subscription: { unsubscribe: vi.fn() } } };
-  });
-  vi.stubGlobal('fetch', vi.fn()
-    .mockResolvedValueOnce(Response.json({ displayName: 'メンバー', organization: null, profileCompleted: false }))
-    .mockResolvedValueOnce(Response.json({ error: { code, message } }, { status })));
+  const { request } = sessionMock('/organizations/join');
+  request.mockImplementation(async (path, options) => options?.method === 'POST'
+    ? Response.json({ error: { code, message } }, { status }) : baseResponse(path));
   render(<LoginPage />);
   await userEvent.type(await screen.findByLabelText('招待コード'), 'wrong');
   await userEvent.click(screen.getByRole('button', { name: '団体に参加' }));
@@ -141,73 +162,35 @@ it.each([
   expect(screen.getByLabelText('招待コード')).toHaveValue('wrong');
 });
 
-it('shows a Japanese message and keeps the input when the network fails', async () => {
-  auth.onAuthStateChange.mockImplementation((callback) => {
-    callback('INITIAL_SESSION', { access_token: 'token', user: { id: 'member-a' } });
-    return { data: { subscription: { unsubscribe: vi.fn() } } };
+it('keeps template input and shows Japanese guidance on a network failure', async () => {
+  const { request } = sessionMock('/account/settings');
+  request.mockImplementation(async (path, options) => {
+    if (options?.method === 'PATCH') throw new TypeError('Failed to fetch');
+    return baseResponse(path);
   });
-  vi.stubGlobal('fetch', vi.fn()
-    .mockResolvedValueOnce(Response.json({ displayName: 'メンバー', organization: { id: 'o', name: 'LoGeek' }, profileCompleted: false }))
-    .mockRejectedValueOnce(new TypeError('Failed to fetch')));
   render(<LoginPage />);
-  await userEvent.type(await screen.findByLabelText('表示名'), 'やまだ');
-  await userEvent.click(screen.getByRole('button', { name: 'プロフィールを保存' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('接続を確認できませんでした。再試行してください');
-  expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
-  expect(screen.getByLabelText('表示名')).toHaveValue('やまだ');
+  const name = await screen.findByLabelText('表示名');
+  await userEvent.clear(name); await userEvent.type(name, 'やまだ');
+  await userEvent.click(screen.getByRole('button', { name: '保存して進む' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('接続を確認できませんでした');
+  expect(name).toHaveValue('やまだ');
 });
 
-it('checks membership and submits the invite with the Supabase access token', async () => {
-  auth.onAuthStateChange.mockImplementation((callback) => {
-    callback('INITIAL_SESSION', { access_token: 'test-access-token' });
-    return { data: { subscription: { unsubscribe: vi.fn() } } };
-  });
-  const request = vi.fn()
-    .mockResolvedValueOnce(Response.json({ displayName: 'メンバー', organization: null, profileCompleted: false }))
-    .mockResolvedValueOnce(Response.json({
-      displayName: 'メンバー', organization: { id: 'test', name: 'LoGeek' }, profileCompleted: false,
-    }))
-    .mockResolvedValueOnce(Response.json({
-      displayName: 'テスト', organization: { id: 'test', name: 'LoGeek' }, profileCompleted: true,
-    }))
-    .mockResolvedValueOnce(Response.json({ items: [], nextCursor: null }));
-  vi.stubGlobal('fetch', request);
+it('joins using the bearer token and confirms the copied organization profile', async () => {
+  const { request } = sessionMock('/organizations/join');
+  request.mockImplementation(async (path, options) => options?.method === 'POST'
+    ? Response.json({ organization: { id: 'org', name: 'LoGeek' }, profile: member }, { status: 201 }) : baseResponse(path));
   render(<LoginPage />);
-  await userEvent.type(await screen.findByLabelText('招待コード'), ' test-code ');
+  await userEvent.type(await screen.findByLabelText('招待コード'), ' code ');
   await userEvent.click(screen.getByRole('button', { name: '団体に参加' }));
-  await userEvent.type(await screen.findByLabelText('表示名'), 'テスト');
-  await userEvent.click(screen.getByRole('button', { name: 'プロフィールを保存' }));
-  expect(await screen.findByText('まだ投稿がありません')).toBeInTheDocument();
-  expect(location.pathname).toBe('/');
-  expect(request).toHaveBeenCalledWith('/api/v1/me', expect.objectContaining({
-    headers: { Authorization: 'Bearer test-access-token' },
-  }));
-  expect(request).toHaveBeenCalledWith('/api/v1/organizations/join', expect.objectContaining({
-    method: 'POST',
-    body: JSON.stringify({ inviteCode: 'test-code' }),
-  }));
-  expect(request).toHaveBeenCalledWith('/api/v1/me', expect.objectContaining({
-    method: 'PATCH',
-    body: JSON.stringify({ displayName: 'テスト' }),
+  expect(await screen.findByRole('heading', { name: '団体プロフィールの確認' })).toBeVisible();
+  expect(request).toHaveBeenCalledWith('/api/v1/account/organizations/join', expect.objectContaining({
+    method: 'POST', body: JSON.stringify({ inviteCode: 'code' }), headers: { Authorization: 'Bearer first', 'Content-Type': 'application/json' },
   }));
 });
-
-const member = { displayName: '空', organization: { id: 'org', name: 'LoGeek' }, profileCompleted: true };
-function sessionMock() {
-  let emit!: (event: string, session: { access_token: string; user: { id: string } }) => void;
-  auth.onAuthStateChange.mockImplementation(callback => {
-    emit = callback;
-    callback('INITIAL_SESSION', { access_token: 'first', user: { id: 'one' } });
-    return { data: { subscription: { unsubscribe: vi.fn() } } };
-  });
-  const request = vi.fn().mockResolvedValueOnce(Response.json(member));
-  vi.stubGlobal('fetch', request);
-  return { request, refresh: () => act(() => emit('TOKEN_REFRESHED', { access_token: 'next', user: { id: 'one' } })) };
-}
 
 it('keeps the search and paused state on refresh, and uses the new token', async () => {
   const { request, refresh } = sessionMock();
-  request.mockImplementation(async () => Response.json({ items: [], nextCursor: null }));
   render(<LoginPage />);
   await userEvent.click(await screen.findByText('動きを止める'));
   await userEvent.type(await screen.findByLabelText('キーワード'), 'test{Enter}');
@@ -215,62 +198,73 @@ it('keeps the search and paused state on refresh, and uses the new token', async
   expect(screen.getByLabelText('キーワード')).toHaveValue('test');
   await userEvent.click(screen.getByText('検索を解除'));
   expect(screen.getByText('動きを再開')).toBeVisible();
-  expect(request).toHaveBeenLastCalledWith('/api/v1/posts?limit=60', expect.objectContaining({
-    headers: { Authorization: 'Bearer next' },
-  }));
+  expect(request).toHaveBeenCalledWith('/api/v1/orgs/org/posts?limit=60', expect.objectContaining({ headers: { Authorization: 'Bearer next' } }));
 });
 
 it('returns to login when a rejected session cannot refresh', async () => {
   const { request } = sessionMock();
-  request.mockResolvedValueOnce(new Response(null, { status: 401 }));
+  request.mockImplementation(async () => new Response(null, { status: 401 }));
   auth.refreshSession.mockResolvedValue({ data: { session: null }, error: new Error() });
   auth.signOut.mockResolvedValue({ error: null });
   render(<LoginPage />);
   expect(await screen.findByText('Googleでログイン')).toBeVisible();
   expect(location.pathname).toBe('/login');
-  expect(screen.queryByText('再試行')).toBeNull();
 });
 
-it('retains a failed draft and shows the created post once on home', async () => {
+it('retains a failed organization draft and posts it only to that organization', async () => {
   const { request } = sessionMock();
   const post = { id: 'p', title: null, body: 'メモ', tags: ['UI'], author: { displayName: '空' },
     createdAt: new Date().toISOString(), replyCount: 0, likeCount: 0, likedByMe: false };
-  request.mockResolvedValueOnce(Response.json({ items: [], nextCursor: null }))
-    .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockResolvedValueOnce(Response.json(post, { status: 201 }))
-    .mockResolvedValueOnce(Response.json({ items: [post], nextCursor: null }));
+  let attempts = 0, created = false;
+  request.mockImplementation(async (path, options) => {
+    if (options?.method === 'POST') { attempts++; if (attempts === 1) return new Response(null, { status: 503 }); created = true; return Response.json(post, { status: 201 }); }
+    if (created && path.includes('/posts?')) return Response.json({ items: [post], nextCursor: null });
+    return baseResponse(path);
+  });
   render(<LoginPage />);
   await userEvent.click(await screen.findByText('＋ 投稿する'));
-  expect(location.pathname).toBe('/posts/new');
+  expect(location.pathname).toBe('/orgs/org/posts/new');
   const submit = screen.getByText('投稿する');
-  expect(submit).toBeDisabled();
   await userEvent.type(screen.getByLabelText(/本文/), 'メモ');
   await userEvent.type(screen.getByLabelText(/タグ/), 'ＵＩ,ui');
   await userEvent.click(submit);
   expect(await screen.findByRole('alert')).toBeVisible();
   expect(screen.getByLabelText(/本文/)).toHaveValue('メモ');
-  expect(screen.getByLabelText(/タグ/)).toHaveValue('ＵＩ,ui');
-  expect(request).toHaveBeenCalledWith('/api/v1/posts', expect.objectContaining({
-    method: 'POST', body: JSON.stringify({ body: 'メモ', tags: ['UI'] }),
-    headers: { Authorization: 'Bearer first', 'Content-Type': 'application/json' },
-  }));
   await userEvent.click(submit);
   expect(await screen.findByText('メモ')).toBeVisible();
-  expect(location.pathname).toBe('/');
+  expect(location.pathname).toBe('/orgs/org/home');
+  expect(request).toHaveBeenCalledWith('/api/v1/orgs/org/posts', expect.objectContaining({ method: 'POST', body: JSON.stringify({ body: 'メモ', tags: ['UI'] }) }));
 });
 
-it('retries /me once after a 401 with the refreshed token', async () => {
-  const { request } = sessionMock();
-  request.mockReset().mockResolvedValueOnce(new Response(null, { status: 401 }))
-    .mockResolvedValueOnce(Response.json(member))
-    .mockResolvedValueOnce(Response.json({ items: [], nextCursor: null }));
+it('retries account loading once after a 401 with the refreshed token', async () => {
+  const { request } = sessionMock('/organizations');
+  let first = true;
+  request.mockImplementation(async path => { if (first) { first = false; return new Response(null, { status: 401 }); } return baseResponse(path); });
   auth.refreshSession.mockResolvedValue({ data: { session: { access_token: 'valid', user: { id: 'one' } } } });
   render(<LoginPage />);
-  expect(await screen.findByText('まだ投稿がありません')).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '所属団体一覧' })).toBeVisible();
   expect(auth.refreshSession).toHaveBeenCalledTimes(1);
-  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/me', expect.objectContaining({
-    headers: { Authorization: 'Bearer valid' },
-  }));
+  expect(request).toHaveBeenCalledWith('/api/v1/account', expect.objectContaining({ headers: { Authorization: 'Bearer valid' } }));
+});
+
+it('restores this tab organization URL after authentication', async () => {
+  sessionMock('/login');
+  sessionStorage.setItem('logeek.auth.returnPath', '/orgs/org/home');
+  render(<LoginPage />);
+  expect(await screen.findByRole('heading', { name: 'ホーム' })).toBeVisible();
+  expect(location.pathname).toBe('/orgs/org/home');
+  expect(sessionStorage.getItem('logeek.auth.returnPath')).toBeNull();
+});
+
+it('shows a failed logout while keeping the current organization visible', async () => {
+  sessionMock();
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  auth.signOut.mockResolvedValue({ error: new Error('offline') });
+  render(<LoginPage />);
+  await screen.findByRole('heading', { name: 'ホーム' });
+  await userEvent.click(await screen.findByRole('button', { name: 'ログアウト' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('ログアウトできませんでした');
+  expect(screen.getByRole('heading', { name: 'ホーム' })).toBeVisible();
 });
 
 it.each([

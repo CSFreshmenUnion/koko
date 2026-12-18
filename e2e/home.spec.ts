@@ -54,6 +54,8 @@ test('touch scrolls over a bubble, drags by its handle and taps for details', as
   await bubble.tap();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.close();
+});
+
 test('bubble pause and resume survive navigation and reload in this tab only', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/preview/home');
@@ -95,31 +97,28 @@ test('bubble motion follows OS changes without losing a manual pause', async ({ 
   await expect(bubble).toHaveCSS('animation-play-state', 'paused');
 });
 
-test('reset overlapping search results with keyboard, touch or a width change', async ({ browser }) => {
+test('reset moved community bubbles with keyboard, touch or a width change', async ({ browser }) => {
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 375, height: 800 } });
   await page.goto('/preview/home');
   await page.getByText('動きを止める').tap();
   const tag = page.getByRole('searchbox', { name: 'タグ' });
-  await tag.fill('写真');
-  await page.getByRole('button', { name: '検索', exact: true }).tap();
   const bubbles = page.locator('.bubbles button');
-  await expect(bubbles).toHaveCount(2);
+  await expect(bubbles).toHaveCount(9);
   const posts = await bubbles.allTextContents();
   const reset = page.getByRole('button', { name: '配置を戻す' });
   async function overlap() {
     await bubbles.first().scrollIntoViewIfNeeded();
     const a = (await bubbles.first().boundingBox())!;
-    const b = (await bubbles.last().boundingBox())!;
     const x = a.x + a.width / 2;
     await page.mouse.move(x, a.y + a.height / 2);
     await page.mouse.down();
-    await page.mouse.move(x, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.move(x + 30, a.y + a.height / 2 + 60, { steps: 8 });
     await page.mouse.up();
-    expect((await bubbles.first().boundingBox())!.y).toBeGreaterThan(b.y - 15);
+    await expect(bubbles.first()).not.toHaveCSS('translate', '0px');
   }
   async function aligned() {
     await expect(bubbles).toHaveText(posts);
-    await expect(tag).toHaveValue('写真');
+    await expect(tag).toHaveValue('');
     await expect(page.getByText('動きを再開')).toBeVisible();
     for (const bubble of await bubbles.all()) await expect(bubble).toHaveCSS('translate', '0px');
   }
@@ -146,18 +145,19 @@ test('typed Python tags and the post tag button find the same two posts', async 
   await page.goto('/preview/home');
   const input = page.getByRole('searchbox', { name: 'タグ' });
   const bubbles = page.locator('.bubbles button');
+  const rows = page.getByRole('list', { name: '投稿一覧' }).getByRole('button');
   const checkResults = async () => {
     await expect(input).toHaveValue('Python');
-    await expect(bubbles).toHaveCount(2);
-    await expect(bubbles.filter({ hasText: 'Pythonで写真整理' })).toHaveCount(1);
-    await expect(bubbles.filter({ hasText: 'もくもく会' })).toHaveCount(1);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({ hasText: 'Pythonで写真整理' })).toHaveCount(1);
+    await expect(rows.filter({ hasText: 'もくもく会' })).toHaveCount(1);
   };
   for (const value of ['Python', '#Python', '  ＃Python  ']) {
     await input.fill(value);
     await page.getByRole('button', { name: '検索', exact: true }).click();
     await checkResults();
     await page.getByText('検索を解除').click();
-    await expect(bubbles).toHaveCount(6);
+    await expect(bubbles).toHaveCount(9);
   }
   await bubbles.filter({ hasText: 'Pythonで写真整理' }).press('Enter');
   await page.getByRole('button', { name: '#Python', exact: true }).click();

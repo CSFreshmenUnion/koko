@@ -1,5 +1,13 @@
 # 開発環境：URL と開発ツール
 
+## F13の隔離検証
+
+F13ブランチのAPIは0012を必要とする。クラウド0010にそのまま接続して動かさない。専用ローカルDBへ移行してからAPIを47522、Webを47520で起動する。代役AuthはE2Eが47521で起動・停止するため、実Supabaseのログイン確認とは別。
+
+`pnpm test:api`にはローカル専用のTEST_DATABASE_URLとREQUIRE_DB_TESTS=1を指定する。Node 24でVitestのlocalStorageが衝突する場合はそのプロセスだけNODE_OPTIONS=--no-experimental-webstorage。共有node_modulesを参照するworktreeではpnpm_config_verify_deps_before_run=falseをそのプロセスへ指定して自動再配置を避けられる。リポジトリの依存設定は変更しない。
+
+実DB接続のブラウザ確認：MULTI_ORG_E2E=1、PLAYWRIGHT_BASE_URL=http://127.0.0.1:47520、DATABASE_URLは専用koko_latest_test、E2E_PYTHONはPython実体を指定し、`pnpm exec playwright test e2e/multi-organization.spec.ts --workers 1`。API側はSUPABASE_URL=http://127.0.0.1:47521とローカルAuth許可、Web側は同じVITE_SUPABASE_URLとローカル公開キーを使いAPI_PROXY_TARGETを47522へ向ける。資格情報や実ユーザーを使わない。
+
 ローカル開発で使う URL・ポート・開発ツールの使い方をまとめる。起動手順の詳細はルートの [README.md](../README.md) を参照。
 
 ## URL 一覧

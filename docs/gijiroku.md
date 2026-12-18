@@ -13,6 +13,14 @@
 
 ## 記録
 
+### 061 [重要] F14 のクラウド `0013` 移行・承認済み作成者 1 組設定・サービス再起動を完了（Stage 2）
+
+- 日付 — 2026-12-19
+- 根拠 — Codex 引継ぎ（`058`〜`059`）と PR #125 マージ後の継続移行指示。
+- 実施 — 旧 Web（47310）・API（47311）を停止し共有 `main` を `4c58e76` へ更新（未追跡 `docs/frontend-tasks.md` 保持）。事前バックアップ `cloud-before-f14-20261218T153940Z.dump`（`pg_restore --list` 検証済み）を取得した後、`.env.cloud-backup/f14-release.py` でクラウドへ `0013_organization_admin` を適用し、Git 対象外 `organization-owner-assignment.json` の承認済み 1 組について `created_by IS NULL` と `status = 'active'` を検証のうえ同一トランザクションで `created_by` と `role = 'admin'` を設定した（`applied=true` 記録済み、他団体・他ユーザーへの推測付与なし）。
+- 検証 — 移行・割当後に全 15 テーブルの元データ件数/SHA-256（および `memberships` の非対象行・対象行の非 role 列）が完全一致し、全アプリテーブルの RLS と接続の TLS を確認。再起動した Web（47310）・API（47311）経由で `/api/ready` 200（`database=ok`, `schema=ok`）、未認証 `/api/v1/account` 401、OpenAPI への F14 エンドポイント反映、`/organizations` 200 を確認。実データ DB へ pytest・DB 削除・秘密値出力は行っていない。
+- 残作業 — #99/#100/#101 の実 OAuth・実認証複数ユーザー・公開環境確認、および承認後の GitHub Issue（#112〜#121・F14）整理。
+
 ### 060 [重要] F14（団体作成・招待コード再発行・作成者/指定管理者）のコード/0013/UI/テスト実装完了（Stage 1）
 
 - 日付 — 2026-12-19

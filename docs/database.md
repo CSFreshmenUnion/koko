@@ -1,6 +1,6 @@
 # DB仕様
 
-F14の `0013_organization_admin` はコード・専用テストDB（upgrade/downgrade/re-upgrade）で実装・検証済み。クラウドは0012適用済みで、0013適用および承認済み既存owner1組の割当は次工程でバックアップ取得後に実施する。[F14](features/F14-organization-administration.md)。
+クラウドは `0013_organization_admin` まで適用済み（事前バックアップ・15テーブル照合・RLS/TLS確認・承認済み既存owner1組の作成者/管理者設定完了）。[F14](features/F14-organization-administration.md)。
 
 
 

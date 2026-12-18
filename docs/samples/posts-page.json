@@ -18,7 +18,9 @@
       ],
       "replyCount": 0,
       "likeCount": 1,
-      "likedByMe": true
+      "likedByMe": true,
+      "updatedAt": null,
+      "isDeleted": false
     },
     {
       "id": "88e3b27d-7058-4632-b744-b7e7bf34b0db",
@@ -38,7 +40,9 @@
       ],
       "replyCount": 2,
       "likeCount": 1,
-      "likedByMe": false
+      "likedByMe": false,
+      "updatedAt": null,
+      "isDeleted": false
     }
   ],
   "nextCursor": "88e3b27d-7058-4632-b744-b7e7bf34b0db"

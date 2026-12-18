@@ -1,8 +1,11 @@
 # 開発環境：URL と開発ツール
 
+現在の通常Web47310/API47311はmain e89c0fa＋クラウド0012で稼働。F13検証用47520/47522は停止済み。引継ぎだけで通常サービスを停止しない。次の開発はF14用の別ブランチで行う。
+
+
 ## F13の隔離検証
 
-F13ブランチのAPIは0012を必要とする。クラウド0010にそのまま接続して動かさない。専用ローカルDBへ移行してからAPIを47522、Webを47520で起動する。代役AuthはE2Eが47521で起動・停止するため、実Supabaseのログイン確認とは別。
+F13ブランチのAPIは0012を必要とする。対象スキーマが0012以降であることを確認する。専用ローカルDBへ移行してからAPIを47522、Webを47520で起動する。代役AuthはE2Eが47521で起動・停止するため、実Supabaseのログイン確認とは別。
 
 `pnpm test:api`にはローカル専用のTEST_DATABASE_URLとREQUIRE_DB_TESTS=1を指定する。Node 24でVitestのlocalStorageが衝突する場合はそのプロセスだけNODE_OPTIONS=--no-experimental-webstorage。共有node_modulesを参照するworktreeではpnpm_config_verify_deps_before_run=falseをそのプロセスへ指定して自動再配置を避けられる。リポジトリの依存設定は変更しない。
 

@@ -1,5 +1,8 @@
 # テストと受入確認
 
+F13利用開始確認：PR #123/main e89c0faとクラウド0012を反映。既存14テーブルの元列の件数/ハッシュ・profileコピー・RLS/TLSを確認。Web経由ready200、未認証account401、ログイン画面のpageerrorなし。実データへのpytestや実ユーザーOAuth試行はしていない。F14は未実装。
+
+
 ## F13機能ブランチの実装確認
 
 - `pnpm typecheck`、`pnpm test`（Web73件）、`pnpm build`（Plasmic/Storybook含む）、`pnpm test:api`（専用ローカルDB299件・skipなし）成功。Node/pnpmのローカル一時設定は[開発環境](dev-environment.md)を参照。

@@ -79,7 +79,7 @@ def test_related_and_field_clusters_support_untagged_topics_and_org_isolation(wo
         other, ["AtCoder"], title="BFSの練習", body="幅優先探索で最短経路を求める実装をした"
     )
     cooking_id = post(other, ["料理"], title="カレー", body="スパイスでカレーを作った")
-    post(outsider, ["AtCoder"], title="他団体BFS", body="最短経路の練習")
+    outsider_post = post(outsider, ["AtCoder"], title="他団体BFS", body="最短経路の練習")
 
     related_res = world.sign_in(viewer).get(f"{BASE}/{game_id}/related")
     assert related_res.status_code == 200
@@ -94,4 +94,5 @@ def test_related_and_field_clusters_support_untagged_topics_and_org_isolation(wo
     assert len(field["clusters"]) == 1
     assert set(p["id"] for p in field["clusters"][0]["posts"]) == {game_id, bfs_id}
     assert [p["id"] for p in field["isolated"]] == [cooking_id]
-    assert all(p["id"] != outsider for c in field["clusters"] for p in c["posts"])
+    assert all(p["id"] != outsider_post for c in field["clusters"] for p in c["posts"])
+    assert all(p["id"] != outsider_post for p in field["isolated"])

@@ -1,16 +1,25 @@
 # 仕様書の入口（SDD運用）
 
+現在の実装場所・検証結果は最初に [status.md](status.md) で確認する。main、未マージのローカル実装、画面接続待ちを混同しない。過去の進捗は議事録とGit履歴へ残し、現在版の文書に古い状態を重ねない。
+
 ## 文書一覧
 
 | 文書 | 内容 |
 | --- | --- |
+| [status.md](status.md) | mainとF12ローカル実装の現在地・検証・残作業 |
 | [spec.md](spec.md) | 全体仕様（原本） |
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |
 | [backend.md](backend.md) | バックエンド設計 |
+| [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
+| [mvp-verification.md](mvp-verification.md) | MVPの統合確認の範囲・手順・結果 |
+| [samples/](samples/) | フロント向けの応答サンプルJSON |
+| [samples/README.md](samples/README.md) | main用とF12ローカル用JSONの使い分け |
+| [deploy.md](deploy.md) | デプロイ手順（未実施） |
 | [frontend.md](frontend.md) | 画面・フロントエンド設計 |
 | [features/](features/) | 機能ごとの仕様と受入条件 |
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |
+| [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | 確定BE仕様・ローカル実装と未接続のFE作業 |
 | [tests.md](tests.md) | 受入テスト |
 | [non-functional.md](non-functional.md) | 非機能要件と表現のルール |
 | [demo.md](demo.md) | デモシナリオ |
@@ -18,10 +27,13 @@
 | [ui-messages.md](ui-messages.md) | 表示文言 |
 | [seed-data.md](seed-data.md) | シードデータ |
 | [workflow.md](workflow.md) | Git・PR・共有の進め方 |
+| [plasmic-guide/](plasmic-guide/README.md) | はじめての Plasmic Studio（画面編集の使い方） |
 | [dev-environment.md](dev-environment.md) | 開発環境のURLと開発ツール |
 | [decisions/decided.md](decisions/decided.md) | 決定事項 |
 | [decisions/open-questions.md](decisions/open-questions.md) | 未決事項と推奨案 |
 | [tasks.md](tasks.md) | タスクと日程 |
+| [issues-summary.md](issues-summary.md) | GitHub Issue 要約書（BE/FE 進捗・残作業・優先度一覧） |
+| [pr41-next-steps.md](pr41-next-steps.md) | PR #41確認後の着手順・詳細な受入条件・承認済みIssue更新要約 |
 
 ## 文書の優先順位
 

@@ -1,86 +1,25 @@
 # F01 認証・団体参加
 
-- 担当：kocha（API）/ 画面担当は未定
-- 優先度：P0
-- 状態：草案
+状態: 基本APIと画面はmain実装済み。実Supabase/検証環境の通し確認は未完了。対応 #2/#7。
 
-> 数値の制限値など、`../spec.md` にない詳細は提案。レビューで確定する。
+## 処理
 
-## 目的
-所属メンバーだけが団体の情報を使えるようにする。
+/loginでSupabase Googleログインし、BearerトークンをFastAPIへ渡す。GET /meで所属を確認、未所属は/onboardingで招待参加、初期表示名1〜30字をPATCH /meへ保存。完了後はホームへ進む。1人1団体、二重参加409、無効コード404、毎分10試行を超えると429。
 
-## ユーザーストーリー
-- メンバーとして、ログインして自分の団体に参加したい。
+同じ利用者のトークン更新でホーム/検索/停止状態を保持する。401は更新を1回試し復帰不可ならログイン、NOT_MEMBERの403は所属再確認。ログアウト/利用者切替で旧データを残さない。
 
-## 画面・操作フロー
-- `/login` で Google ログインする。
-- 未所属なら `/onboarding` で招待コードを入力する。
-- 参加後はプロフィールを登録し、`/` へ移動する。
+## 設定
 
-## 入力・バリデーション
-- 招待コード: 必須。
-
-## 処理・状態遷移
-- 未認証は `/login`、未所属は `/onboarding` へ誘導する。
-- membership を作成する。同じ団体への二重参加は作らない。
-
-## API・データモデル
-- ログインとログアウトは Supabase Auth。FastAPI は `GET /api/v1/me`、`POST /api/v1/organizations/join` で Supabase の Bearer トークンを検証する。
-- `users`, `organizations`, `memberships`
-
-## エラー・例外処理
-- 未認証 401、他団体 403、無効なコード 404、参加済み 409。
-
-## 受入条件
-- [ ] 未認証者は非公開データを取得できない
-- [ ] 他団体のユーザーは非公開データを取得できない
-- [ ] 正しい招待コードで参加できる
-- [ ] 二重に参加できない
-
-## 依存関係
-なし（他の全機能の前提）
-
-## 未決事項
-- 招待コードと団体の投入方法
-- 招待コードの発行者・期限
-- 管理者権限の有無
-
-## Googleログインの接続手順
-
-1. Google Cloud で Web アプリ用OAuthクライアントを作成し、Supabase の Google プロバイダーに表示されるコールバックURLを Google の承認済みリダイレクトURIに登録する。
-2. Supabase Auth の Google プロバイダーを有効にし、Google のクライアントIDとシークレットを設定する。Supabase Auth の Redirect URLs にローカル用の `http://localhost:47310/login` と利用するデプロイ先の `/login` を登録する。
-3. Docker Compose で起動する場合はリポジトリ直下の `.env` に `SUPABASE_URL` と `SUPABASE_PUBLISHABLE_KEY` を設定する。ローカルで個別起動する場合は、Vite側に同じ値を `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` として設定する。FastAPI側にも元の2変数を渡す。
-4. APIのDBにマイグレーションを適用し、`/login` でGoogleログインを試す。未所属の場合は同じ画面に招待コード入力を表示する。参加テストにはDBに登録済みの招待コードが必要。
-
-GoogleクライアントシークレットとDB接続情報はサーバー側の設定に保管する。フロントへ渡すキーには公開キーを使う。[SupabaseのGoogle設定手順](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
-
-## 実装状況
+Google OAuthクライアントへSupabaseのcallback URLを登録し、Supabase Redirect URLsへ `http://localhost:47310/login` と検証Webの/loginを登録する。ComposeはrootのSUPABASE_URL/PUBLISHABLE_KEYをAPIとWebへ渡す。個別Web起動ではVITE_SUPABASE_URL/PUBLISHABLE_KEYを設定する。秘密値は記載/コミットしない。
 
 ### ローカルのメール認証
 
-開発時に `SUPABASE_LOCAL_EMAIL_AUTH=true` を渡すと、ログイン画面からテスト用メールアドレスにログインリンクを送れる。ローカルSupabaseの設定では、サイトURLを `http://localhost:47310`、追加の戻り先を `http://localhost:47310/login` にし、`auth.email.enable_confirmations` を有効にする。メール受信箱は通常 `http://localhost:54324`。ログインリンクは送信に使った同じブラウザーで開く。
+開発だけでSUPABASE_LOCAL_EMAIL_AUTH=true、Web側VITE_SUPABASE_LOCAL_EMAIL_AUTH=true。ローカルSupabaseのSite URLはhttp://localhost:47310、追加の戻り先は/login、メール確認を有効にする。受信箱は通常http://localhost:54324。リンクは送信に使った同じブラウザで開く。
 
-Docker Composeでは、`SUPABASE_URL=http://host.docker.internal:54321` をAPI用に、`SUPABASE_BROWSER_URL=http://127.0.0.1:54321` をブラウザー用に設定する。`SUPABASE_PUBLISHABLE_KEY` にはローカルSupabase起動時の公開キーを使う。既存のCompose PostgreSQLは引き続きアプリのデータを保存する。[Supabaseのローカル認証テスト](https://supabase.com/docs/guides/auth/testing-auth-flows)
+Docker内API用URLはhttp://host.docker.internal:54321、ブラウザ用はhttp://127.0.0.1:54321。ComposeのSUPABASE_BROWSER_URLで分ける。検証/本番はローカルメール用フラグをtrueにせずHTTPSを使う。
 
-フロントは Supabase Auth の PKCE フローで `/login` に戻り、`/me` で所属を確認する。未所属と初期プロフィール未完了の場合は `/onboarding` を表示する。参加後に表示名を保存すると初期設定が完了する。共有フィールドへの遷移は後続の画面実装で接続する。
+## 受入確認
 
-## 従来のCookie方式の提案（参考）
+未認証/未所属が非公開データへ入れない、有効/無効/再発行/二重参加、初期設定、トークン更新/401復帰、ログアウト/利用者切替、実ブラウザでの認証を確認する。自動テストの成功と実Supabaseの確認を分ける。
 
-```mermaid
-sequenceDiagram
-  participant U as 利用者
-  participant W as Web
-  participant G as Google
-  participant A as API
-  U->>W: ログインを押す
-  W->>G: 認証
-  G-->>W: ID トークン
-  W->>A: POST /auth/google
-  A-->>W: Me + セッション Cookie
-  W-->>U: 未所属なら /onboarding、所属済みなら /
-```
-
-- 初回ログイン時は Google の名前（30文字まで）と画像を初期値にする。メールアドレスは保存しない。
-- 招待コードは前後の空白を除き、大文字小文字を区別しない。DB にはハッシュを保存する。
-- ログアウトはサーバーのセッションを削除する。期限切れは 401。
-- Google の画面を閉じた場合は、ログイン画面に留まりエラーを出さない。
+メール/パスワードの新規登録・変更、画像アップロード、退会は今回対象外。招待の管理画面/期限などを追加する場合は別途仕様化する。

@@ -13,3 +13,4 @@ storybook-static
 **/.venv
 **/__pycache__
 **/.pytest_cache
+*.tsbuildinfo

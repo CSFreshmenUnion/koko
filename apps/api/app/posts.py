@@ -1,41 +1,59 @@
-from collections.abc import Iterator
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import Connection, Engine, text
+from fastapi import APIRouter, Query
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from sqlalchemy import Connection, text
 
-from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, error_description
-from app.auth import get_authenticated_user_id
-from app.db import get_db_engine
+from app.access import Database, OrganizationId, UserId
+from app.api_errors import MEMBER_ERRORS, ApiError, error_description
+from app.tags import check_storable, normalize_tag, unique_tags
 
-router = APIRouter(
-    prefix="/api/v1/posts",
-    tags=["posts"],
-    responses={
-        **AUTH_ERRORS,
-        **VALIDATION_ERRORS,
-        403: error_description("Organization membership required", "NOT_MEMBER", "団体に参加してください。"),
-    },
-)
+router = APIRouter(prefix="/api/v1/posts", tags=["posts"], responses=MEMBER_ERRORS)
 NOT_FOUND = {404: error_description("Post not found", "NOT_FOUND", "投稿が見つかりません。")}
-NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+MAX_TAGS = 3
+MAX_TAG_LENGTH = 30
 
 
-class PostError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
-        self.status = status
-        self.code = code
-        self.message = message
+def check_tag(value: str) -> str:
+    tag = normalize_tag(check_storable(value))
+    if not 1 <= len(tag) <= MAX_TAG_LENGTH:
+        raise ValueError(f"tags must have 1 to {MAX_TAG_LENGTH} characters")
+    return tag
+
+
+def check_tags(values: list[str]) -> list[str]:
+    tags = unique_tags(values)
+    if len(tags) > MAX_TAGS:
+        raise ValueError(f"at most {MAX_TAGS} tags are allowed")
+    return tags
+
+
+def text_input(max_length: int) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
+
+
+TitleText = Annotated[str, text_input(100), AfterValidator(check_storable)]
+BodyText = Annotated[str, text_input(1000), AfterValidator(check_storable)]
+SearchText = Annotated[str, text_input(50), AfterValidator(check_storable)]
+TagText = Annotated[str, AfterValidator(check_tag)]
 
 
 class PostInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    body: NonEmptyText
+    title: TitleText | None = Field(default=None, description="元投稿だけに指定できる。")
+    body: BodyText
     replyToId: UUID | None = None
-    tags: list[NonEmptyText] = Field(default_factory=list)
+    tags: Annotated[list[TagText], AfterValidator(check_tags)] = Field(
+        default_factory=list, description="正規化・重複除去後に最大3件、各1〜30字。"
+    )
+
+    @model_validator(mode="after")
+    def reject_reply_title(self) -> "PostInput":
+        if self.replyToId is not None and self.title is not None:
+            raise ValueError("replies cannot have a title")
+        return self
 
 
 class Author(BaseModel):
@@ -46,12 +64,16 @@ class Author(BaseModel):
 
 class Post(BaseModel):
     id: UUID
+    title: str | None
     body: str
     author: Author
     createdAt: datetime
     replyToId: UUID | None
     rootPostId: UUID | None
     tags: list[str]
+    replyCount: int = Field(description="元投稿は会話全体の返信数、返信は直接の返信数。")
+    likeCount: int
+    likedByMe: bool
 
 
 class PostPage(BaseModel):
@@ -68,32 +90,18 @@ class RelatedPost(BaseModel):
     reason: RelatedReason
 
 
-def get_connection(engine: Annotated[Engine, Depends(get_db_engine)]) -> Iterator[Connection]:
-    with engine.begin() as connection:
-        yield connection
-
-
-Database = Annotated[Connection, Depends(get_connection, scope="function")]
-UserId = Annotated[UUID, Depends(get_authenticated_user_id)]
-
-
-def get_organization_id(user_id: UserId, connection: Database) -> UUID:
-    organization_id = connection.execute(
-        text("SELECT organization_id FROM memberships WHERE user_id = :id AND status = 'active' FOR SHARE"),
-        {"id": user_id},
-    ).scalar_one_or_none()
-    if organization_id is None:
-        raise PostError(403, "NOT_MEMBER", "団体に参加してください。")
-    return organization_id
-
-
-OrganizationId = Annotated[UUID, Depends(get_organization_id)]
-
 POST_COLUMNS = """
-    SELECT p.id, p.body, p.created_at AS "createdAt", p.reply_to_id AS "replyToId",
+    SELECT p.id, p.title, p.body, p.created_at AS "createdAt", p.reply_to_id AS "replyToId",
            p.root_post_id AS "rootPostId",
            jsonb_build_object('id', u.id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url) AS author,
-           ARRAY(SELECT t.tag FROM feed_post_tags t WHERE t.post_id = p.id ORDER BY t.tag) AS tags
+           ARRAY(SELECT t.tag FROM feed_post_tags t WHERE t.post_id = p.id ORDER BY t.tag) AS tags,
+           CASE WHEN p.root_post_id IS NULL
+                THEN (SELECT count(*) FROM feed_posts r
+                      WHERE r.organization_id = p.organization_id AND r.root_post_id = p.id)
+                ELSE (SELECT count(*) FROM feed_posts r WHERE r.reply_to_id = p.id)
+           END AS "replyCount",
+           (SELECT count(*) FROM feed_post_likes l WHERE l.post_id = p.id) AS "likeCount",
+           EXISTS (SELECT 1 FROM feed_post_likes l WHERE l.post_id = p.id AND l.user_id = :viewer) AS "likedByMe"
 """
 POST_SELECT = POST_COLUMNS + """
     FROM feed_posts p JOIN users u ON u.id = p.author_id
@@ -101,12 +109,13 @@ POST_SELECT = POST_COLUMNS + """
 """
 
 
-def find_post(connection: Connection, organization_id: UUID, post_id: UUID) -> Post:
+def find_post(connection: Connection, organization_id: UUID, post_id: UUID, viewer_id: UUID | None = None) -> Post:
+    """Read a post. Without viewer_id, likedByMe is always false."""
     row = connection.execute(
-        text(POST_SELECT + " AND p.id = :id"), {"org": organization_id, "id": post_id}
+        text(POST_SELECT + " AND p.id = :id"), {"org": organization_id, "id": post_id, "viewer": viewer_id}
     ).mappings().one_or_none()
     if row is None:
-        raise PostError(404, "NOT_FOUND", "投稿が見つかりません。")
+        raise ApiError(404, "NOT_FOUND", "投稿が見つかりません。")
     return Post.model_validate(row)
 
 
@@ -118,37 +127,48 @@ def create_post(payload: PostInput, user_id: UserId, organization_id: Organizati
         root_id = parent.rootPostId or parent.id
     post_id = connection.execute(
         text("""
-            INSERT INTO feed_posts (organization_id, author_id, body, reply_to_id, root_post_id)
-            VALUES (:org, :author, :body, :parent, :root) RETURNING id
+            INSERT INTO feed_posts (organization_id, author_id, title, body, reply_to_id, root_post_id)
+            VALUES (:org, :author, :title, :body, :parent, :root) RETURNING id
         """),
-        {"org": organization_id, "author": user_id, "body": payload.body, "parent": payload.replyToId, "root": root_id},
+        {
+            "org": organization_id, "author": user_id, "title": payload.title, "body": payload.body,
+            "parent": payload.replyToId, "root": root_id,
+        },
     ).scalar_one()
     if payload.tags:
         connection.execute(
             text("INSERT INTO feed_post_tags (post_id, tag) VALUES (:id, :tag)"),
-            [{"id": post_id, "tag": tag} for tag in dict.fromkeys(payload.tags)],
+            [{"id": post_id, "tag": tag} for tag in payload.tags],
         )
-    return find_post(connection, organization_id, post_id)
+    return find_post(connection, organization_id, post_id, user_id)
 
 
 def read_page(
-    connection: Connection, organization_id: UUID, root_id: UUID | None, cursor: UUID | None, limit: int
+    connection: Connection, viewer_id: UUID, organization_id: UUID, root_id: UUID | None,
+    cursor: UUID | None, limit: int, q: str | None = None, tag: str | None = None,
 ) -> PostPage:
     if root_id is not None and find_post(connection, organization_id, root_id).rootPostId is not None:
-        raise PostError(404, "NOT_FOUND", "元投稿が見つかりません。")
+        raise ApiError(404, "NOT_FOUND", "元投稿が見つかりません。")
 
     scope = "p.root_post_id IS NULL" if root_id is None else "p.root_post_id = :root"
     order, comparator = ("DESC", "<") if root_id is None else ("ASC", ">")
-    params = {"org": organization_id, "root": root_id, "limit": limit + 1}
-    cursor_clause = ""
+    params = {"org": organization_id, "viewer": viewer_id, "root": root_id, "limit": limit + 1}
+    filters = ""
+    if q is not None:
+        # strpos keeps %, _ and \ literal.
+        filters += " AND (strpos(lower(p.title), lower(:q)) > 0 OR strpos(lower(p.body), lower(:q)) > 0)"
+        params["q"] = q
+    if tag is not None:
+        filters += " AND EXISTS (SELECT 1 FROM feed_post_tags t WHERE t.post_id = p.id AND lower(t.tag) = lower(:tag))"
+        params["tag"] = tag
     if cursor is not None:
         anchor = find_post(connection, organization_id, cursor)
         if anchor.rootPostId != root_id:
-            raise PostError(400, "VALIDATION_ERROR", "カーソルが無効です。")
+            raise ApiError(400, "VALIDATION_ERROR", "カーソルが無効です。")
         params.update({"cursor_time": anchor.createdAt, "cursor_id": anchor.id})
-        cursor_clause = f"AND (p.created_at, p.id) {comparator} (:cursor_time, :cursor_id)"
+        filters += f" AND (p.created_at, p.id) {comparator} (:cursor_time, :cursor_id)"
     rows = connection.execute(
-        text(POST_SELECT + f" AND {scope} {cursor_clause} ORDER BY p.created_at {order}, p.id {order} LIMIT :limit"),
+        text(POST_SELECT + f" AND {scope}{filters} ORDER BY p.created_at {order}, p.id {order} LIMIT :limit"),
         params,
     ).mappings().all()
     items = [Post.model_validate(row) for row in rows[:limit]]
@@ -160,22 +180,25 @@ PageLimit = Annotated[int, Query(ge=1, le=100)]
 
 @router.get("", responses=NOT_FOUND)
 def list_posts(
-    organization_id: OrganizationId, connection: Database, cursor: UUID | None = None, limit: PageLimit = 20
+    user_id: UserId, organization_id: OrganizationId, connection: Database,
+    q: Annotated[SearchText | None, Query(description="タイトルか本文の部分一致。大文字小文字を区別しない。")] = None,
+    tag: Annotated[TagText | None, Query(description="タグの一致。大文字小文字を区別しない。正規化後1〜30字。")] = None,
+    cursor: UUID | None = None, limit: PageLimit = 20,
 ) -> PostPage:
-    return read_page(connection, organization_id, None, cursor, limit)
+    return read_page(connection, user_id, organization_id, None, cursor, limit, q, tag)
 
 
 @router.get("/{post_id}", responses=NOT_FOUND)
-def get_post(post_id: UUID, organization_id: OrganizationId, connection: Database) -> Post:
-    return find_post(connection, organization_id, post_id)
+def get_post(post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database) -> Post:
+    return find_post(connection, organization_id, post_id, user_id)
 
 
 @router.get("/{post_id}/replies", responses=NOT_FOUND)
 def list_replies(
-    post_id: UUID, organization_id: OrganizationId, connection: Database,
+    post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database,
     cursor: UUID | None = None, limit: PageLimit = 20,
 ) -> PostPage:
-    return read_page(connection, organization_id, post_id, cursor, limit)
+    return read_page(connection, user_id, organization_id, post_id, cursor, limit)
 
 
 RelatedLimit = Annotated[int, Query(ge=1, le=3)]
@@ -186,25 +209,28 @@ def list_related_posts(
     post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database,
     limit: RelatedLimit = 3,
 ) -> list[RelatedPost]:
-    source = find_post(connection, organization_id, post_id)
-    if not source.tags:
-        return []
-
+    find_post(connection, organization_id, post_id)
     rows = connection.execute(
         text(POST_COLUMNS + """
             , matching.common_tags
             FROM feed_posts p
             JOIN users u ON u.id = p.author_id
-            JOIN LATERAL (
-                SELECT array_agg(t.tag ORDER BY t.tag) AS common_tags
-                FROM feed_post_tags t
-                WHERE t.post_id = p.id AND t.tag = ANY(:tags)
-            ) matching ON matching.common_tags IS NOT NULL
+            JOIN (
+                SELECT candidate.post_id, array_agg(source.tag ORDER BY source.key) AS common_tags
+                FROM (
+                    SELECT DISTINCT ON (lower(tag)) lower(tag) AS key, tag
+                    FROM feed_post_tags WHERE post_id = :source ORDER BY lower(tag), tag
+                ) source
+                CROSS JOIN LATERAL (
+                    SELECT DISTINCT t.post_id FROM feed_post_tags t WHERE lower(t.tag) = source.key
+                ) candidate
+                GROUP BY candidate.post_id
+            ) matching ON matching.post_id = p.id
             WHERE p.organization_id = :org AND p.id <> :source AND p.author_id <> :viewer
             ORDER BY cardinality(matching.common_tags) DESC, p.created_at DESC, p.id DESC
             LIMIT :limit
         """),
-        {"org": organization_id, "source": post_id, "viewer": user_id, "tags": source.tags, "limit": limit},
+        {"org": organization_id, "source": post_id, "viewer": user_id, "limit": limit},
     ).mappings()
     return [
         RelatedPost(post=Post.model_validate(row), reason=RelatedReason(commonTags=row["common_tags"]))

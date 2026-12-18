@@ -22,6 +22,7 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 
 ## 接続とセキュリティ
 
+- Google・メール・Discord・X/Twitter・Apple・Azure・GitHub・Slack・Spotifyは同じSupabase Bearer検証を利用する。外部IDやmetadataで本人/所属を決めない。設定とフロントへ渡す契約は[auth-providers.md](auth-providers.md)。API受入確認と各社OAuthの実設定完了は別。
 - クラウドDBへの集約方針と切り替えは[cloud-database.md](cloud-database.md)。Dockerではcompose.supabase.yamlを併用し、標準ComposeのローカルDB固定接続を上書きする。
 - DATABASE_URLにはAPI用のDB所有ロール/BYPASSRLS権限を持つロールを使う。全アプリテーブルでRLS有効、公開クライアントから直接使うポリシーはない。
 - SUPABASE_URL / SUPABASE_PUBLISHABLE_KEYで認証を検証。SUPABASE_LOCAL_EMAIL_AUTH=trueの時だけ指定ローカルHTTPを許可。検証/本番はHTTPS。

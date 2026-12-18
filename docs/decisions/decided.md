@@ -7,6 +7,7 @@
 | FastAPI/Python、OpenAPI、SQLAlchemy/Alembic、PostgreSQL | D1。Hono/Drizzleや独自Cookie方式へ戻さない |
 | Supabase AuthのGoogleログイン＋招待コードで団体参加 | D2。フロントはBearer、開発用メールリンクは別設定 |
 | 通常ログインにメールリンク方式も追加 | ユーザーの追加指示。Googleと併設、パスワードなし。開発用ローカルHTTP許可とは分離 |
+| 複数OAuth方式のバックエンド対応 | ユーザー指定のDiscord・X/Twitter・Apple・Azure・GitHub・Slack・Spotifyを対象とし、Supabase UUID/Bearerと既存の招待制を共通利用。今回フロントコードは変更しない |
 | アプリデータもSupabaseクラウドDBへ集約する | ユーザー指示。既存FastAPIとRLSを維持し、接続先・スキーマ・データ移行を確認してから切り替える。現在は接続情報確認待ち |
 | 個人活動の関連と交流を優先、共同プロジェクト創出は別段階 | ユーザー方針。投稿・返信単位の関連を扱う |
 | 現行mainは泡UI、ホーム/検索/新規投稿/いいね | PR #41マージの事実。初期モックの全項目を採用した意味ではない |

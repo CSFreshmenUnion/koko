@@ -13,6 +13,16 @@
 
 ## 記録
 
+### 041 複数ログイン方式のバックエンド受入確認
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーがGoogleに加えメール・Discord・Twitter・Apple・Azure・GitHub・Slack・Spotifyを希望し、バックエンドだけ変更するよう指定。
+- 対応 — feat/backend-authの専用worktreeでAPIテストと仕様/設定手順のみ追加。既存auth.pyは方式に依存せずSupabase /auth/v1/userのUUIDを使うため、独自OAuth APIやDB列は追加しない。同じUUIDは同じプロフィール/所属、別UUIDは別利用者。APIでメール/名前から勝手に統合しない。
+- 検証範囲 — 9方式×2ケースで、外部IDや編集可能metadataを本人IDへ採用せず、metadataの団体ID/adminで招待を迂回できないことを確認。クラウドDBにpytestは実行せずローカル専用DBを使う。外部Auth応答はモックであり、各社の実ログイン完了を意味しない。
+- 結果 — 認証ブランチのAPIは既存183＋追加18の計201件成功・skipなし。共有mainのフロントは別検証として型チェック・36テスト・Plasmicを含む全体ビルド成功。インストール済みSDKはx/slack_oidcの型を持つことを確認した。
+- 設定状況 — 公開Auth設定の読み取りでEmail有効、Google/Discord/X/Apple/Azure/GitHub/Slack/Spotifyは無効。Client ID/Secret等は未取得・未設定。公式現行X providerはx、Slackはslack_oidc、Azureはemail scopeが必要と文書化。実際の各社設定とボタンは残る。
+- 反映 — auth-providers.md、F01、backend、README、決定事項を更新。フロントコード・Supabase provider設定・秘密値・Issue状態は変更しない。push/PR/mainマージもしない。
+
 ### 040 クラウドDBへの実データ移行と最新main用0010を適用
 
 - 日付 — 2026-12-18

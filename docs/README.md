@@ -12,6 +12,7 @@
 | [database.md](database.md) | DB定義 |
 | [cloud-database.md](cloud-database.md) | SupabaseクラウドDBへの接続・データ移行・切り替え |
 | [backend.md](backend.md) | バックエンド設計 |
+| [auth-providers.md](auth-providers.md) | 複数ログイン方式のAPI契約・Supabase設定・受入条件 |
 | [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
 | [mvp-verification.md](mvp-verification.md) | MVPの統合確認の範囲・手順・結果 |
 | [samples/](samples/) | フロント向けの応答サンプルJSON |

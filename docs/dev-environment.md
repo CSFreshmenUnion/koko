@@ -105,7 +105,7 @@ DB はローカルの PostgreSQL か `docker compose up -d db` を使う。
 
 Compose の `api` は Compose 内の `db` に接続し、`.env` の `DATABASE_URL` は使わない。マイグレーション、APIテスト、旧設計のDBからの切り替えは [README](../README.md#初回のdb準備とapiテスト) を参照する。
 
-F12ローカルコード9ebd4f1のテストは別DBの127.0.0.1:47324を使用した。通常開発DBやSupabaseへ0010を適用した意味ではない。WindowsでUnix向けビルドを行う場合はGit Bashをpnpmのscript-shellへ設定する。設定・DBリビジョンとコードの版は [status.md](status.md) で確認する。
+APIテストは別DBの127.0.0.1:47324を使用し、実データのあるクラウドDBへ実行しない。F12はmain反映済み、クラウドもバックアップ後0010適用済み。現在のクラウド接続は[cloud-database.md](cloud-database.md)。WindowsでUnix向けビルドを行う場合はGit Bashをpnpmのscript-shellへ設定する。コード/DB版は[status.md](status.md)で確認する。
 
 ## PR 前のチェック
 

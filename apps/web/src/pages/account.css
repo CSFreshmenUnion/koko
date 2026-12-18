@@ -15,6 +15,7 @@
 .account fieldset { padding:0; border:0; margin:0; display:grid; gap:14px; min-width:0 }
 .account select { padding:10px; font:inherit; border-radius:12px; border:1px solid #dce6e3; min-width:0 }
 .profile-tag { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; gap:6px }
+.profile-tag [role=alert] { grid-column:1/-1 }
 .timeline form.account button[type=button] { background:white; color:#116954 }
 .timeline form.account button:disabled { opacity:.6 }
 .timeline .byline .author { padding:0; font-weight:bold; border:none; color:#116954; text-decoration:underline; text-underline-offset:3px }

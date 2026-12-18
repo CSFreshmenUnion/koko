@@ -185,14 +185,16 @@ export function CreateOrganization<TProfile>({
       <form onSubmit={submit}>
         <label>
           団体名（必須）
-          <input value={name} onChange={event => setName(event.target.value)} disabled={busy} />
+          <input required aria-describedby="organization-name-count"
+            value={name} onChange={event => setName(event.target.value)} disabled={busy} />
         </label>
-        <p>{nameLength} / 100文字</p>
+        <p id="organization-name-count">{nameLength} / 100文字</p>
         <label>
           説明（任意）
-          <textarea value={description} onChange={event => setDescription(event.target.value)} disabled={busy} />
+          <textarea aria-describedby="organization-description-count"
+            value={description} onChange={event => setDescription(event.target.value)} disabled={busy} />
         </label>
-        <p>{descriptionLength} / 500文字</p>
+        <p id="organization-description-count">{descriptionLength} / 500文字</p>
         {error && <p role="alert">{error}</p>}
         <div className="admin-actions">
           <button disabled={busy || invalid}>{busy ? '作成中…' : '団体を作成'}</button>
@@ -213,6 +215,7 @@ export function OrganizationAdminPage({
   const [data, setData] = useState<OrganizationAdministration | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [rotatedCode, setRotatedCode] = useState('');
@@ -243,7 +246,7 @@ export function OrganizationAdminPage({
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, [api, loadAttempt]);
 
   async function handleRotateInviteCode() {
     if (rotating) return;
@@ -290,6 +293,10 @@ export function OrganizationAdminPage({
       <section className="admin-section">
         <h1>団体管理</h1>
         <p role="alert">{loadError || '団体管理画面を開けませんでした。'}</p>
+        <button type="button" onClick={() => {
+          setLoading(true);
+          setLoadAttempt(value => value + 1);
+        }}>再試行</button>
         <button type="button" onClick={back}>ホームに戻る</button>
       </section>
     );

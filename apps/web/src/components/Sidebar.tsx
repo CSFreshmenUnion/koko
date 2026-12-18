@@ -3,6 +3,7 @@ const paths = {
   close: 'M5 5l14 14M5 19L19 5',
   chevron: 'M15 5l-7 7 7 7',
   home: 'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
+  members: 'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M15 15l6 6',
   account: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',
   compose: 'M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M9 15l1-4 9-9 3 3-9 9z',
   logout: 'M10 3H4v18h6 M9 12h12 M16 7l5 5-5 5',
@@ -15,14 +16,16 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   </svg>;
 }
 
-export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing, dismiss }: {
+export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing, dismiss, members, discovering }: {
+  members?: string; discovering?: boolean;
   dismiss?: () => void;
   account?: string; viewing?: boolean;
   home: string; compose: string; writing: boolean; navigate: (path: string) => void;
   member: string; logout?: () => void; busy?: boolean;
 }) {
   const links = [
-    { icon: 'home', label: 'ホーム', href: home, active: !writing && !viewing },
+    { icon: 'home', label: 'ホーム', href: home, active: !writing && !viewing && !discovering },
+    { icon: 'members', label: 'メンバー検索', href: members, active: discovering },
     { icon: 'account', label: 'マイページ', href: account, active: viewing },
     { icon: 'compose', label: '投稿作成', href: compose, active: writing },
   ] as const;

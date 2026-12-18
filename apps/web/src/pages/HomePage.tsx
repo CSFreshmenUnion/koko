@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Management } from './PostActions';
 import Layout from '../components/Layout';
 import Account from './Account';
+import Discovery from './Discovery';
 import { FollowList } from './Follow';
 import { OpenProfile } from './Author';
 import type { Accounts } from './profileApi';
@@ -26,6 +27,7 @@ export default function HomePage({ feed, failure, accounts, viewer, ...sidebar }
   const memberId = memberRoute?.[1];
   const list = memberRoute?.[2];
   const editing = route === '/settings';
+  const discovering = route === '/members';
   const viewing = Boolean(accounts && (route === '/me' || editing || memberId));
   const writing = path === compose;
   const [created, setCreated] = useState<Post | null>(null);
@@ -49,11 +51,15 @@ export default function HomePage({ feed, failure, accounts, viewer, ...sidebar }
   }
 
   return <Layout {...sidebar} member={name} writing={writing} home={home} compose={compose} navigate={navigate}
+    members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
     account={accounts && url('/me')} viewing={viewing}>
     {failure && <p role="alert">{failure}</p>}
     <Management.Provider value={{ viewer, feed, lastChange, changed }}>
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
-    {accounts && memberId && (list === 'following' || list === 'followers') ? <>
+    {accounts && viewer && discovering ? <>
+      <button onClick={() => navigate(home)}>ホームに戻る</button>
+      <Discovery api={accounts} viewer={viewer} />
+    </> : accounts && memberId && (list === 'following' || list === 'followers') ? <>
       <button onClick={() => navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
       <FollowList key={path} api={accounts} id={memberId} kind={list} />
     </> : accounts && viewing ? <>
@@ -65,7 +71,11 @@ export default function HomePage({ feed, failure, accounts, viewer, ...sidebar }
         edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />
     </> : writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
-      : <Timeline initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} />}
+      : <>
+        <Timeline initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} />
+        {accounts && viewer && <Discovery recommended api={accounts} viewer={viewer}
+          browse={() => navigate(url('/members'))} settings={() => navigate(url('/settings'))} />}
+      </>}
     </OpenProfile.Provider>
     </Management.Provider>
   </Layout>;
@@ -74,13 +84,16 @@ export default function HomePage({ feed, failure, accounts, viewer, ...sidebar }
 function Timeline({ feed, created, compose, initialTag }: { feed: Feed; created: Post | null; compose: () => void; initialTag: string }) {
   const [paused, setPaused] = useState(false);
   const [q, setQ] = useState('');
-  const [tag, setTag] = useState(initialTag);
-  const [query, setQuery] = useState(() => initialTag ? new URLSearchParams({ tag: initialTag }).toString() : '');
+  const normalizedInitialTag = normalizeTagSearch(initialTag);
+  const [tag, setTag] = useState(normalizedInitialTag);
+  const [query, setQuery] = useState(() => normalizedInitialTag
+    ? new URLSearchParams({ tag: normalizedInitialTag }).toString() : '');
   function search(value: string) {
     const params = new URLSearchParams();
     if (q.trim()) params.set('q', q.trim());
-    if (value.trim()) params.set('tag', value.trim());
-    setTag(value);
+    const normalizedTag = normalizeTagSearch(value);
+    if (normalizedTag) params.set('tag', normalizedTag);
+    setTag(normalizedTag);
     setQuery(params.toString());
   }
   return <>
@@ -101,6 +114,10 @@ function Timeline({ feed, created, compose, initialTag }: { feed: Feed; created:
     </div>
     <Results created={query ? null : created} key={query} query={query} feed={feed} paused={paused} search={search} />
   </>;
+}
+
+function normalizeTagSearch(value: string) {
+  return value.normalize('NFKC').trim().replace(/^#/, '').trim();
 }
 
 function Results({ created, query, feed, paused, search }: {

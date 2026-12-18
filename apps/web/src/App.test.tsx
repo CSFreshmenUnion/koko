@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
 import { createFeed } from './pages/feed';
 import HomePage from './pages/HomePage';
+import { createAccounts } from './pages/profileApi';
 
 vi.mock('./supabase', () => ({ supabase: null }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -13,6 +14,23 @@ it('keeps the feed private without Supabase', () => {
   render(<App />);
   expect(screen.getByText(/接続設定/)).toBeVisible();
   expect(screen.queryByText('ホーム')).toBeNull();
+});
+
+it('shows homepage recommendations and opens the member search', async () => {
+  const member = { id: 'member-a', displayName: '蒼', tags: [{ name: '写真', kind: 'hobby', visibility: 'org' }] };
+  const send = vi.fn(async (path: string) => {
+    if (path === '/api/v1/recommendations/members') {
+      return Response.json([{ member, reasons: ['写真に興味がある'] }]);
+    }
+    if (path === '/api/v1/members') return Response.json([member]);
+    return Response.json({ items: [], nextCursor: null });
+  });
+  render(<HomePage feed={createFeed(send)} accounts={createAccounts(send)} viewer="self" member="test" />);
+
+  expect(await screen.findByText('写真に興味がある')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'メンバーを探す' }));
+  expect(await screen.findByRole('heading', { name: 'メンバーを探す' })).toBeVisible();
+  expect(send).toHaveBeenCalledWith('/api/v1/members', expect.anything());
 });
 
 const post = { id: 'one', title: null, body: 'hello', tags: ['UI'], author: { displayName: '空' },
@@ -61,4 +79,48 @@ it('combines filters and retries the failed search', async () => {
   await userEvent.click(await screen.findByText('再試行'));
   expect(await screen.findByText('条件に一致する投稿がありません')).toBeVisible();
   expect(request).toHaveBeenLastCalledWith('/api/v1/posts?q=hello&tag=UI', expect.anything());
+});
+
+it('normalizes leading tag markers for typed and tag-button searches while preserving C#', async () => {
+  const python = { ...post, tags: ['Python'] };
+  const csharp = { ...post, id: 'two', body: 'C sharp post', tags: ['C#'] };
+  const request = vi.fn(async (path: string) => {
+    if (path === '/api/v1/posts?tag=Python') return Response.json({ items: [python], nextCursor: null });
+    if (path === '/api/v1/posts?tag=C%23') return Response.json({ items: [csharp], nextCursor: null });
+    if (path.startsWith('/api/v1/posts?')) return Response.json({ items: [python, csharp], nextCursor: null });
+    if (path === '/api/v1/posts/one') return Response.json(python);
+    if (path === '/api/v1/posts/one/replies') return Response.json({ items: [], nextCursor: null });
+    return Response.json({ items: [python, csharp], nextCursor: null });
+  });
+  render(<HomePage feed={createFeed(request)} member="test" logout={vi.fn()} />);
+  await screen.findByText('hello');
+
+  const tagInput = screen.getByLabelText('タグ');
+  await userEvent.type(tagInput, '  ＃Python  ');
+  await userEvent.click(screen.getByText('検索'));
+  await screen.findByText('hello');
+  expect(request).toHaveBeenCalledWith('/api/v1/posts?tag=Python', expect.anything());
+  expect(tagInput).toHaveValue('Python');
+
+  await userEvent.click(screen.getByText('検索を解除'));
+  await screen.findByText('C sharp post');
+  await userEvent.clear(tagInput);
+  await userEvent.type(tagInput, ' #Python ');
+  await userEvent.click(screen.getByText('検索'));
+  await screen.findByText('hello');
+  expect(request).toHaveBeenCalledWith('/api/v1/posts?tag=Python', expect.anything());
+
+  await userEvent.click(screen.getByText('検索を解除'));
+  await screen.findByText('C sharp post');
+  await userEvent.click(screen.getByText('hello'));
+  await userEvent.click(await screen.findByRole('button', { name: '#Python' }));
+  expect(request).toHaveBeenCalledWith('/api/v1/posts?tag=Python', expect.anything());
+
+  await userEvent.click(screen.getByText('検索を解除'));
+  await screen.findByText('C sharp post');
+  await userEvent.clear(tagInput);
+  await userEvent.type(tagInput, 'C#');
+  await userEvent.click(screen.getByText('検索'));
+  await screen.findByText('C sharp post');
+  expect(request).toHaveBeenCalledWith('/api/v1/posts?tag=C%23', expect.anything());
 });

@@ -26,6 +26,22 @@ function mockFeed() {
   const following = new Set<string>();
   const find = (id: string) => [...posts, ...conversation].find(p => p.id === id)!;
   const accounts: Accounts = {
+    async members(q, tag, signal) {
+      const people = await Promise.all([null, ...samples.map((_, i) => 'member-' + i)]
+        .map(id => accounts.profile(id, signal)));
+      const norm = (s: string) => s.trim().normalize('NFKC').toLowerCase();
+      return people.map(p => ({ ...p, tags: p.tags.filter(t => t.visibility === 'org') }))
+        .filter(p => (!tag || p.tags.some(t => norm(t.name).includes(norm(tag)))) &&
+          [p.displayName, ...p.tags.map(t => t.name)].some(s => norm(s).includes(norm(q))))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ja'));
+    },
+    async recommendations(signal) {
+      const people = await accounts.members('', '', signal);
+      return people.filter(p => p.id !== me.id).map(member => ({
+        member, reasons: member.tags.filter(t => me.tags.some(m => m.visibility === 'org' && m.name === t.name))
+          .map(t => t.name + 'に興味がある'),
+      })).filter(item => item.reasons.length > 0);
+    },
     async follow(id, method) {
       if (id === me.id || !posts.some(p => p.author.id === id)) throw new Error('not-found');
       if (method === 'PUT') following.add(id);

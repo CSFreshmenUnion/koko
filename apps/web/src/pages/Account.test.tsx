@@ -10,6 +10,59 @@ afterEach(() => { cleanup(); history.replaceState(null, '', '/'); });
 const profile = { id: 'a', displayName: '杏', bio: '写真',
   tags: [{ name: '秘密', kind: 'interest', visibility: 'private' }], visibility: 'org' };
 
+it('disables save after reverting tag edits and omits unchanged tags from a bio update', async () => {
+  const initial = { ...profile, tags: [{ ...profile.tags[0], name: 'Python' }] };
+  const send = vi.fn().mockResolvedValueOnce(Response.json(initial))
+    .mockResolvedValueOnce(Response.json({ ...initial, bio: '写真部' }));
+  render(<Account api={createAccounts(send)} editing memberId={null} edit={vi.fn()} saved={vi.fn()} />);
+  const save = await screen.findByText('保存する');
+  await userEvent.click(screen.getByText(/タグを追加/));
+  await userEvent.click(screen.getByLabelText('タグを削除 2'));
+  expect(save).toBeDisabled();
+  const name = screen.getByLabelText('タグ名 1');
+  await userEvent.clear(name);
+  await userEvent.type(name, '別名');
+  expect(save).toBeEnabled();
+  await userEvent.clear(name);
+  await userEvent.type(name, ' ＰＹＴＨＯＮ ');
+  expect(save).toBeDisabled();
+  await userEvent.type(screen.getByLabelText(/自己紹介/), '部');
+  await userEvent.click(save);
+  await screen.findByText('保存しました');
+  expect(send).toHaveBeenLastCalledWith('/api/v1/me', expect.objectContaining({ body: JSON.stringify({ bio: '写真部' }) }));
+});
+
+it.each([
+  ['種類 1', 'kind', 'skill', 'interest'],
+  ['タグの公開範囲 1', 'visibility', 'org', 'private'],
+])('saves a change to %s alone and disables save on revert', async (label, key, value, original) => {
+  const tags = [{ ...profile.tags[0], [key]: value }];
+  const send = vi.fn().mockResolvedValueOnce(Response.json(profile))
+    .mockResolvedValueOnce(Response.json({ ...profile, tags }));
+  render(<Account api={createAccounts(send)} editing memberId={null} edit={vi.fn()} saved={vi.fn()} />);
+  const control = await screen.findByLabelText(label);
+  const save = screen.getByText('保存する');
+  await userEvent.selectOptions(control, value);
+  expect(save).toBeEnabled();
+  await userEvent.selectOptions(control, original);
+  expect(save).toBeDisabled();
+  await userEvent.selectOptions(control, value);
+  await userEvent.click(save);
+  await screen.findByText('保存しました');
+  expect(send).toHaveBeenLastCalledWith('/api/v1/me', expect.objectContaining({ body: JSON.stringify({ tags }) }));
+  expect(save).toBeDisabled();
+});
+
+it('detects a change to tag order alone', async () => {
+  const tags = ['犬', '猫'].map(name => ({ name, kind: 'hobby', visibility: 'org' }));
+  const send = vi.fn().mockResolvedValueOnce(Response.json({ ...profile, tags }));
+  render(<Account api={createAccounts(send)} editing memberId={null} edit={vi.fn()} saved={vi.fn()} />);
+  await userEvent.click(await screen.findByLabelText('タグを削除 1'));
+  await userEvent.click(screen.getByText(/タグを追加/));
+  await userEvent.type(screen.getByLabelText('タグ名 2'), '犬');
+  expect(screen.getByText('保存する')).toBeEnabled();
+});
+
 it('reopens saved settings and opens another author from a bubble', async () => {
   history.replaceState(null, '', '/preview/home');
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };

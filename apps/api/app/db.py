@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, Engine, create_engine, make_url, text
+from sqlalchemy import Connection, Engine, URL, create_engine, make_url, text
 from sqlalchemy.exc import (
     ArgumentError,
     DisconnectionError,
@@ -23,6 +23,8 @@ DEFAULT_POOL_TIMEOUT_SECONDS = 5
 DEFAULT_STATEMENT_TIMEOUT_MS = 10000
 DEFAULT_LOCK_TIMEOUT_MS = 3000
 DEFAULT_READINESS_TIMEOUT_MS = 3000
+LOCAL_DB_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "db", "host.docker.internal"})
+SAFE_REMOTE_SSLMODES = frozenset({"require", "verify-ca", "verify-full"})
 
 TRANSIENT_DB_SQLSTATES = frozenset(
     {
@@ -154,6 +156,25 @@ def check_database_readiness(
     return "ok"
 
 
+def _is_truthy(value: str | None) -> bool:
+    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def is_local_db_host(host: str | None) -> bool:
+    return (host or "").strip().lower() in LOCAL_DB_HOSTS
+
+
+def validate_remote_tls(url: URL) -> None:
+    """Require TLS (require/verify-ca/verify-full) for non-local PostgreSQL connections without echoing secrets."""
+    if is_local_db_host(url.host):
+        return
+    sslmode = str(url.query.get("sslmode") or "").strip().lower()
+    if sslmode not in SAFE_REMOTE_SSLMODES:
+        raise DatabaseConfigurationError(
+            "Remote PostgreSQL connections require sslmode=require, verify-ca, or verify-full."
+        )
+
+
 def create_db_engine() -> Engine:
     connection_string = environ.get("DATABASE_URL", "").strip()
     if not connection_string:
@@ -165,6 +186,8 @@ def create_db_engine() -> Engine:
         raise DatabaseConfigurationError("DATABASE_URL must be a valid PostgreSQL URL.") from None
     if url.drivername not in {"postgres", "postgresql", "postgresql+psycopg"}:
         raise DatabaseConfigurationError("DATABASE_URL must use PostgreSQL with psycopg.")
+    if _is_truthy(environ.get("DB_REQUIRE_TLS_REMOTE")):
+        validate_remote_tls(url)
 
     connect_timeout = _parse_bounded_int(
         "DB_CONNECT_TIMEOUT_SECONDS", DEFAULT_CONNECT_TIMEOUT_SECONDS, minimum=1, maximum=60
@@ -193,17 +216,31 @@ def main() -> None:
         action="store_true",
         help="Verify that alembic_version matches the API's expected Alembic heads.",
     )
+    parser.add_argument(
+        "--check-tls",
+        action="store_true",
+        help="Verify safe TLS sslmode and active TLS session for non-local PostgreSQL hosts.",
+    )
     args = parser.parse_args()
     try:
         engine = create_db_engine()
         try:
+            if args.check_tls:
+                validate_remote_tls(engine.url)
             if args.check_schema:
                 status = check_database_readiness(engine)
                 if status == "database_unavailable":
                     raise SystemExit("PostgreSQL connection check failed. Verify DATABASE_URL and network access.")
                 if status == "schema_not_ready":
                     raise SystemExit("PostgreSQL schema is not at the expected Alembic head revision.")
-            else:
+            if args.check_tls:
+                with engine.connect() as connection:
+                    connection.execute(text("SELECT 1")).scalar_one()
+                    pgconn = getattr(getattr(connection.connection, "driver_connection", None), "pgconn", None)
+                    ssl_in_use = bool(getattr(pgconn, "ssl_in_use", False))
+                    if not is_local_db_host(engine.url.host) and not ssl_in_use:
+                        raise SystemExit("Remote PostgreSQL connection is not using TLS.")
+            elif not args.check_schema:
                 with engine.connect() as connection:
                     connection.execute(text("SELECT 1")).scalar_one()
         finally:
@@ -212,7 +249,16 @@ def main() -> None:
         raise SystemExit(str(error)) from None
     except SQLAlchemyError:
         raise SystemExit("PostgreSQL connection check failed. Verify DATABASE_URL and network access.") from None
-    print("PostgreSQL readiness OK." if args.check_schema else "PostgreSQL connection OK.")
+    if args.check_schema and args.check_tls:
+        tls_label = "remote TLS active" if not is_local_db_host(engine.url.host) else "local host"
+        print(f"PostgreSQL readiness OK ({tls_label}).")
+    elif args.check_tls:
+        tls_label = "remote TLS active" if not is_local_db_host(engine.url.host) else "local host"
+        print(f"PostgreSQL TLS OK ({tls_label}).")
+    elif args.check_schema:
+        print("PostgreSQL readiness OK.")
+    else:
+        print("PostgreSQL connection OK.")
 
 
 if __name__ == "__main__":

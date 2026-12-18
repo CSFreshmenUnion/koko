@@ -17,7 +17,7 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 | モジュール | mainでの責務 |
 | --- | --- |
 | auth.py | Supabase /auth/v1/userで認証。匿名/無効トークン401、設定/サービス障害503 |
-| access.py/db.py | 接続・トランザクション・有効所属・`SET LOCAL` SQL/ロックタイムアウト（既定10s/3s）・readiness検証（`--check-schema`対応）。成功レスポンス前にcommit |
+| access.py/db.py | 接続・トランザクション・有効所属・`SET LOCAL` SQL/ロックタイムアウト（既定10s/3s）・readiness（`--check-schema`）およびリモートTLS検証（`--check-tls`・`DB_REQUIRE_TLS_REMOTE`）。成功レスポンス前にcommit |
 | me.py/invitations.py/account.py | 初回利用者・全体/団体プロフィール・招待参加（レート制限・初期コピー）・団体作成（`POST /account/organizations`） |
 | organization_admin.py | 団体作成者・指定管理者向けの管理最小一覧・招待コード再発行・管理者権限更新（団体行→所属行の決定的ロック順、非公開情報非露出） |
 | posts.py/likes.py | 元投稿/返信、会話、タグ、関連候補、検索、いいね追加/解除 |
@@ -40,6 +40,8 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 - 認証と所属は全非公開APIで検証。同団体の別人が本人専用更新をする場合403、他団体の個別対象は404。
 - APIリクエストごとのDBトランザクションではトランザクションプーラー（PgBouncer等）互換の `SET LOCAL statement_timeout`（`DB_STATEMENT_TIMEOUT_MS`、既定10000ms）と `SET LOCAL lock_timeout`（`DB_LOCK_TIMEOUT_MS`、既定3000ms）を適用し、プール返却時の設定残留を防止する。接続/プール待機は `DB_CONNECT_TIMEOUT_SECONDS` / `DB_POOL_TIMEOUT_SECONDS`（既定各5秒）で制御する。
 - 全リクエストに安全な `X-Request-ID`（64文字以内の `A-Za-z0-9._-`、不正文字時は再採番）を応答ヘッダ・JSON構造化ログ（`karno.request`、メソッド・ルート・状態コード・処理時間・エラーコードのみ、トークン/本文/DB URL非出力）へ紐付ける。
+- リモートDBのTLS検証（#95）：`DB_REQUIRE_TLS_REMOTE=1` 指定時はローカル専用ホスト以外で `sslmode=require`/`verify-ca`/`verify-full` を要求し、禁止設定を秘密値・ホスト名非出力で拒否する。CLI確認は `python -m app.db --check-schema --check-tls`。
+- 100人規模SQL性能計測（#97）とAuth並列遅延/障害耐性（#98）の結果は [benchmarks.md](benchmarks.md) に記録。
 - 実値は.env/サービスの秘密設定へ置き、文書・Issue・コミットに残さない。
 
 ## PostgreSQL統合テスト

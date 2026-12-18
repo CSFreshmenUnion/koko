@@ -6,7 +6,7 @@
 
 | 画面 | 状態 | 接続 |
 | --- | --- | --- |
-| /login | Googleログイン、開発時のみメールリンク、読み込み/失敗/再試行 | Supabase Auth |
+| /login | Googleログインとメールリンク、読み込み/失敗/再試行。ローカルメールモードは専用案内 | Supabase Auth |
 | /onboarding | 招待コード、表示名、保存後ホーム | /me、/organizations/join、PATCH /me |
 | / | 泡一覧、検索/タグ、いいね、追加読み込み、停止/再開、詳細ダイアログ | GET /posts、PUT/DELETE /posts/{id}/like |
 | /posts/new | 本文・任意タイトル・タグ、入力保持、投稿後にホーム | POST /posts |

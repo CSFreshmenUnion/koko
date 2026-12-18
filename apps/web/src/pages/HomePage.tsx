@@ -16,7 +16,36 @@ import './bubbles.css';
 
 type Props = { feed: Feed; accounts?: Accounts; viewer?: string; member: string; logout?: () => void; busy?: boolean; failure?: string; draftScope?: string };
 
+const pauseKey = 'logeek.bubbles.paused';
+const motionQuery = '(prefers-reduced-motion: reduce)';
+
+export function useBubbleMotion() {
+  const [manualPause, setManualPause] = useState(() => {
+    try { return sessionStorage.getItem(pauseKey) === 'true'; }
+    catch { return false; }
+  });
+  const [reduced, setReduced] = useState(() => window.matchMedia?.(motionQuery).matches ?? false);
+
+  useEffect(() => {
+    const media = window.matchMedia?.(motionQuery);
+    if (!media) return;
+    const sync = () => setReduced(media.matches);
+    media.addEventListener('change', sync);
+    sync();
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  function toggle() {
+    const next = !manualPause;
+    setManualPause(next);
+    try { sessionStorage.setItem(pauseKey, String(next)); }
+    catch { /* HomePage still retains the choice during in-app navigation. */ }
+  }
+  return { paused: manualPause || reduced, reduced, toggle };
+}
+
 export default function HomePage({ feed, failure, accounts, viewer, draftScope, ...sidebar }: Props) {
+  const motion = useBubbleMotion();
   const preview = import.meta.env.DEV && !sidebar.logout;
   const home = preview ? '/preview/home' : '/';
   const compose = preview ? '/preview/home?new' : '/posts/new';
@@ -79,7 +108,7 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
     </> : writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
       : <>
-        <Timeline initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} memory={memory} />
+        <Timeline motion={motion} initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} memory={memory} />
         {accounts && viewer && <Discovery recommended api={accounts} viewer={viewer}
           browse={() => navigate(url('/members'))} settings={() => navigate(url('/settings'))} />}
       </>}

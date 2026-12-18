@@ -4,6 +4,9 @@
 
 ## 実装場所
 
+- 最新取り込み：main 1990205。PR #105で関連度・コミュニティ集約API、PR #110でDB障害JSON化・readiness・SQL/ロック期限・テストDB保護・追跡ログを追加。どちらもCI成功・マージ済み。
+- Google認証の設定も有効化済み。APIコード変更は不要で、実ブラウザでのOAuth成功は別途確認する。FEコミュニティ表示はPR #109がOPEN。
+
 - main cc640b1：F12/9ebd4f1と0010を取り込み済み。プロフィール別投稿/本人いいね、フォロー、本人編集/会話保持削除の追加PRは不要。
 - PR #79（feat/backend-auth）：通常メールリンク、クラウド用Compose、app.auth_setup、追加テストと設定手順。main反映済み。
 - クラウドSupabase DB：0010適用済み。ルート.envのDATABASE_URLで現在のローカルAPIが接続する。秘密値を文書に書かない。
@@ -11,7 +14,7 @@
 
 ## 確認済みと未確認
 
-PR #79統合版でAPI262件・skipなし、Web38件、型・Webビルド成功。DBテストは専用ローカルDB。メール認証1人の通しとクラウドへの限定保存確認は成功。Discord/GitHub/Slackは設定有効だが各社実ログインは未確認、Googleは資格情報待ち。Apple/Azure保留、X/Spotify削除。
+PR #79統合版でAPI262件・skipなし、Web38件、型・Webビルド成功。DBテストは専用ローカルDB。メール認証1人の通しとクラウドへの限定保存確認は成功。Discord/GitHub/Slackは設定有効だが各社実ログインは未確認、Googleは設定有効化済み・実ログイン未確認。Apple/Azure保留、X/Spotify削除。
 
 ## 次の作業
 

@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 from app.api_errors import ErrorResponse
 from app.main import app
 from app.me import Me
-from app.posts import Post, PostInput, PostPage, PostPatch, RelatedPost
+from app.posts import FieldResponse, Post, PostInput, PostPage, PostPatch, RelatedPost
 from app.social import FollowState, MemberPage
 
 SAMPLES = Path(__file__).parents[3] / "docs" / "samples"
@@ -21,6 +21,7 @@ MODELS = {
     "posts-page": PostPage,
     "replies-page": PostPage,
     "related": list[RelatedPost],
+    "field": FieldResponse,
     "post-deleted": Post,
     "post-edit-request": PostPatch,
     "follow-state": FollowState,

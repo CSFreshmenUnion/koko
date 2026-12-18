@@ -1,5 +1,15 @@
 # テストと受入確認
 
+## 最新取り込みの確認
+
+PR #110はmain 1990205へマージ済み。GitHubでapi/verifyの全チェックSUCCESSを再取得確認した。PR #105もマージ済み。今回の文書同期では既存CI結果を参照し、DB・製品コードを変更せず全スイートの重複実行はしない。Google設定の有効確認と実OAuth成功は区別する。
+
+## 監査の追加検証（2026-12-18）
+
+- 対象main 2fae520。DB接続依存へOperationalErrorを注入し、GET /api/v1/membersが500/text/plainとなることをTestClientで確認。同時にhealthは200。実DBには接続していない。
+- 孤立サロゲートは招待入力・活動投稿のPydanticモデル双方でValidationError。HTTP 500の不具合として登録しない。
+- 追加の受入条件は[監査案A01〜A14](backend-audit.md)。今回の変更は文書のみで、製品コードの修正や既存スイートの再実行はしていない。
+
 更新：2026-12-18。対象コードと検証環境を分ける。
 
 | 対象 | 環境 | 結果 |
@@ -7,17 +17,19 @@
 | F12 9ebd4f1 | 専用ローカルPostgreSQL | API223件、0010巻戻し/再適用・権限/競合成功。現在はmain反映済み |
 | PR #79のmain統合版 | 0010対応の専用ローカルDB | API262件成功・skipなし |
 | 同じPRのWeb | 隔離worktree | 型、38テスト、Web本番ビルド成功。pnpmの自動再配置を避け既存ツールを直接実行 |
+| PR #105（feat/post-relevance-clustering） | GitHub Actions CI（PostgreSQL 17 / Web） | API268件成功・skipなし、verify（型・Webテスト・Webビルド）成功（mainマージ済み） |
+| P1信頼性・readiness・タイムアウト・DB保護（#88/#89/#93/#94/#96） | ローカル単体＋GitHub Actions CI（PostgreSQL 17） | DB障害JSON応答（503/500・rollback・非漏えい）、`/api/ready`、ロック競合タイムアウト＋復旧、`X-Request-ID`、`TEST_DATABASE_URL`誤接続拒否・`REQUIRE_DB_TESTS=1`ガードを追加・検証 |
 | 統合前の全体ビルド | ローカル | Plasmicを含むpnpm build成功。main統合後の再確認はWebビルド |
 | 実メール認証1人 | クラウドAuth＋アプリDB | 招待参加/表示名/投稿/再取得/いいねを確認 |
 | クラウドDB移行/0010 | Supabase PostgreSQL | 内容照合/RLS、限定API保存・編集削除確認。本人ID指定の制御呼び出しを含む |
 
 ## 必須チェック
 
-pnpm typecheck、pnpm test、pnpm build、API変更時はpnpm test:api。DBテストは専用ローカルDBへ接続し、TEST_DATABASE_URLなしのskipを成功件数へ混ぜない。クラウド実データへpytestを実行しない。DB削除禁止。
+pnpm typecheck、pnpm test、pnpm build、API変更時はpnpm test:api。DBテストは専用ローカルDBへ接続し、CIでは `REQUIRE_DB_TESTS=1` により `TEST_DATABASE_URL` なしの無言skipを禁止する。`db_guard.py` により Supabase 接続先および明示許可のないリモートDBへの pytest 接続は起動前に遮断される。クラウド実データへpytestを実行しない。DB削除禁止。
 
 ## 未確認
 
-- Discord/GitHub/Slackの実OAuth。Googleは資格情報待ち。
+- Discord/GitHub/Slackの実OAuth。Googleは設定有効化済み・実ログイン未確認。
 - 実認証・別ブラウザでの同団体A/Bと別団体C、投稿/関連/返信/F12の通し。
 - 公開デプロイ環境での動作と発表用デモ。
 - UI改善Issueの各受入条件。GitHubでCLOSEDでも、今回独立に全項目を再検証した意味ではない。

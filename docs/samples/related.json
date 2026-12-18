@@ -22,11 +22,16 @@
       "updatedAt": null,
       "isDeleted": false
     },
+    "score": 55,
     "reason": {
       "commonTags": [
         "Python",
         "写真"
-      ]
+      ],
+      "crossMatchedTags": [],
+      "matchedKeywords": [],
+      "sharedTopics": [],
+      "summary": "共通のタグ：Python、写真"
     }
   }
 ]

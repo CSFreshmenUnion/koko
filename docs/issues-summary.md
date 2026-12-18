@@ -1,16 +1,22 @@
 # GitHub Issueの現在地
 
+## 新規バックエンドIssue（#88〜#101登録済み）
+
+2026-12-18再取得：#88/#89/#93/#94/#96はPR #110でCLOSED。#90/#91/#92/#95/#97/#98/#99/#100/#101はOPEN。承認後に9件の本文を同期し、#108はGoogle設定有効化確認を記録してCLOSED。#106はPR #109がOPENで未完了。Googleの実ログイン確認は#99に残す。既存の担当・ラベルは変更していない。
+
+[backend-audit.md](backend-audit.md)に14件の目的・根拠・作業・受入条件・未決事項を記載。A01は障害応答の再現、A02〜A11は運用改善/調査、A12〜A14は実環境検証の残作業。要約承認後、GitHub #88〜#101へ投稿済み。既存Issueの状態・担当は変更しない。
+
 更新：2026-12-18。承認後のGitHub状態を反映。対象10件の本文を更新し、#43/#45/#47を完了としてクローズ済み。mainにF12反映済み、認証PR #79は現時点でmain反映済み。
 
 | Issue | 状態 | 内容 | 現在地・次の作業 |
 | --- | --- | --- | --- |
 | [#1](https://github.com/CSFreshmenUnion/koko/issues/1) | CLOSED | [P0] 開発環境・CI・デプロイ | mainは0010まで実装済み。クラウドSupabase DBへ移行・接続済み。認証とクラウドComposeの追加はmain反映済みのPR #79。 PR #79レビューと公開デプロイ先・チーム起動再現を確認。DB削除禁止。 |
-| [#2](https://github.com/CSFreshmenUnion/koko/issues/2) | CLOSED | [バックエンド] Supabase Auth連携と団体参加API | 実メールログイン→招待→表示名→投稿を確認済み。クラウドDBは0010。メール/Discord/GitHub/Slack有効、Googleは資格情報待ち。PR #79はMERGED。 PR #79のレビュー/マージ、各OAuthの実ログイン、複数ブラウザ/別団体/期限切れを確認する。 |
+| [#2](https://github.com/CSFreshmenUnion/koko/issues/2) | CLOSED | [バックエンド] Supabase Auth連携と団体参加API | 実メールログイン→招待→表示名→投稿を確認済み。クラウドDBは0010。メール/Discord/GitHub/Slack有効、Googleは設定有効化済み・実ログイン未確認。PR #79はMERGED。 各OAuthの実ログイン、複数ブラウザ/別団体/期限切れを確認する。 |
 | [#3](https://github.com/CSFreshmenUnion/koko/issues/3) | CLOSED | [P0] F02・F04 プロフィール・検索・推薦API | GitHubでCLOSED。今回全受入条件を独立に再検証した意味ではない。 |
 | [#4](https://github.com/CSFreshmenUnion/koko/issues/4) | OPEN | [P0] F03・F05 つながり申請・承認とグラフAPI | 既存Issueの残作業を確認。旧グラフ/活動等の範囲は別途判断。 |
 | [#5](https://github.com/CSFreshmenUnion/koko/issues/5) | CLOSED | [P0] F05 活動募集・招待・参加API | GitHubでCLOSED。今回全受入条件を独立に再検証した意味ではない。 |
 | [#6](https://github.com/CSFreshmenUnion/koko/issues/6) | CLOSED | [P0] F06 共同活動・成果投稿API | GitHubでCLOSED。今回全受入条件を独立に再検証した意味ではない。 |
-| [#7](https://github.com/CSFreshmenUnion/koko/issues/7) | MERGED | [フロントエンド] ログイン・団体参加と画面のアクセス制御 | mainに認証・所属保護あり。通常メールリンクと管理設定はmain反映済みのPR #79。メール/Discord/GitHub/Slack有効、Google未設定。 採用5方式をフロントへ接続し実ログインを確認。Apple/Azure保留、X/Spotify削除。既存の401/403/利用者切替条件を維持。 |
+| [#7](https://github.com/CSFreshmenUnion/koko/issues/7) | CLOSED | [フロントエンド] ログイン・団体参加と画面のアクセス制御 | mainに認証・所属保護あり。通常メールリンクと管理設定はmain反映済みのPR #79。メール/Discord/GitHub/Slack有効、Google設定有効化済み・実ログイン未確認。 採用5方式をフロントへ接続し実ログインを確認。Apple/Azure保留、X/Spotify削除。既存の401/403/利用者切替条件を維持。 |
 | [#8](https://github.com/CSFreshmenUnion/koko/issues/8) | CLOSED | [P0] F04・F05 ホーム・メンバー発見画面 | GitHubでCLOSED。今回全受入条件を独立に再検証した意味ではない。 |
 | [#9](https://github.com/CSFreshmenUnion/koko/issues/9) | OPEN | [P0] F03 つながりマップ画面 | 既存Issueの残作業を確認。旧グラフ/活動等の範囲は別途判断。 |
 | [#10](https://github.com/CSFreshmenUnion/koko/issues/10) | OPEN | [P0] F05・F06 活動募集・参加・成果投稿画面 | 既存Issueの残作業を確認。旧グラフ/活動等の範囲は別途判断。 |
@@ -34,7 +40,7 @@
 | [#47](https://github.com/CSFreshmenUnion/koko/issues/47) | CLOSED | [バックエンド] 投稿編集・削除API | 本人編集/会話保持削除APIはmain cc640b1へ反映済み。クラウド0010で架空投稿の編集/いいね/削除済み表示を確認。専用DBで所有者/会話/競合を検証済み。 追加実装PRは不要。既存投稿を保持。DB削除禁止。全体確認は#27で追跡する。 |
 | [#48](https://github.com/CSFreshmenUnion/koko/issues/48) | CLOSED | [フロントエンド] 投稿編集・削除画面 | GitHubでCLOSED。今回全受入条件を独立に再検証した意味ではない。 |
 | [#56](https://github.com/CSFreshmenUnion/koko/issues/56) | OPEN | Issue：サイドバーの開閉UI・レスポンシブ対応の改善 | 既存UI改善Issueの受入条件に沿って対応。 |
-| [#57](https://github.com/CSFreshmenUnion/koko/issues/57) | OPEN | [フロントエンド] 複数ログイン方式対応（Google・メール・Discord・GitHub・Slack） | 採用5方式に範囲を整理予定。メール/Discord/GitHub/Slack設定済み、Google資格情報待ち。 |
+| [#57](https://github.com/CSFreshmenUnion/koko/issues/57) | OPEN | [フロントエンド] 複数ログイン方式対応（Google・メール・Discord・GitHub・Slack） | 採用5方式が対象。メール/Discord/GitHub/Slack設定済み、Google設定有効化済み・実ログイン未確認。 |
 | [#59](https://github.com/CSFreshmenUnion/koko/issues/59) | OPEN | [フロントエンド] 未ログイン時に「トップに戻る」でログイン画面に戻ってしまう | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#60](https://github.com/CSFreshmenUnion/koko/issues/60) | OPEN | [フロントエンド] スマホでメニューを開いても別の画面を選べない | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#61](https://github.com/CSFreshmenUnion/koko/issues/61) | OPEN | [フロントエンド] 投稿作成中にホームへ戻ると入力内容が確認なしで消える | 既存UI改善Issueの受入条件に沿って対応。 |
@@ -55,5 +61,11 @@
 | [#76](https://github.com/CSFreshmenUnion/koko/issues/76) | OPEN | [フロントエンド] ログイン画面のリンクが暗い背景に埋もれて読みにくい | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#77](https://github.com/CSFreshmenUnion/koko/issues/77) | OPEN | [フロントエンド] タブのタイトルでログイン・ホーム・投稿作成を区別できるようにする | 既存UI改善Issueの受入条件に沿って対応。 |
 | [#78](https://github.com/CSFreshmenUnion/koko/issues/78) | OPEN | [フロントエンド] サイドバーのリンクで新しいタブを開く操作を維持する | 既存UI改善Issueの受入条件に沿って対応。 |
+| [#106](https://github.com/CSFreshmenUnion/koko/issues/106) | OPEN | [フロントエンド] 投稿関連度表示とコミュニティ泡フィールド（/posts/field・/related拡張対応） | PR #105（main反映済み）の /posts/field と /related 拡張を泡ホーム・詳細パネルへ接続する。 |
+| [#88](https://github.com/CSFreshmenUnion/koko/issues/88) | CLOSED | [バックエンド] [P1] DB接続障害を共通JSONエラーで返す | OperationalError/TimeoutError/設定不備を503 DATABASE_UNAVAILABLE、その他SQLAlchemyError/想定外例外を500 INTERNAL_ERRORのJSON応答へ統一・検証済み。 |
+| [#89](https://github.com/CSFreshmenUnion/koko/issues/89) | CLOSED | [バックエンド] [P1] DB疎通とスキーマ状態を確認するreadinessを用意する | `GET /api/ready` と `python -m app.db --check-schema` を追加し、DB疎通とAlembic head一致（503 `SCHEMA_NOT_READY`/`DATABASE_UNAVAILABLE`）を検証済み。 |
+| [#93](https://github.com/CSFreshmenUnion/koko/issues/93) | CLOSED | [バックエンド] [P1] 実行中SQL・ロック待ちのタイムアウトを設計する | トランザクションごとに `SET LOCAL statement_timeout` / `lock_timeout` と接続・プールタイムアウトを実装し、ロック競合タイムアウト→rollback→後続回復を検証済み。 |
+| [#94](https://github.com/CSFreshmenUnion/koko/issues/94) | CLOSED | [バックエンド] [P1] DBテストの誤接続と無実行成功を防止する | `tests/db_guard.py`（Supabase常時拒否・ローカル専用検査）とCIの `REQUIRE_DB_TESTS=1` を導入・検証済み。 |
+| [#96](https://github.com/CSFreshmenUnion/koko/issues/96) | CLOSED | [バックエンド] リクエスト単位で障害を追跡できるようにする | `X-Request-ID` サニタイズ付与と秘匿済みのJSON構造化リクエストログ（`karno.request`）を実装・検証済み。 |
 
 各OAuthの有効化と実ログインは別。DB削除禁止。既存担当/ラベルを保持し、開発以外の相談・テストIssueは変更しない。

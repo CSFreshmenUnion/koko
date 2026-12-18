@@ -54,6 +54,85 @@ test('touch scrolls over a bubble, drags by its handle and taps for details', as
   await bubble.tap();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.close();
+test('bubble pause and resume survive navigation and reload in this tab only', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/preview/home');
+  const bubble = page.locator('.bubbles button').first();
+  await page.getByText('動きを止める').click();
+  await page.getByRole('link', { name: /マイページ/ }).click();
+  await page.getByText('ホームに戻る').click();
+  await expect(page.getByText('動きを再開')).toBeVisible();
+  await expect(bubble).toHaveCSS('animation-play-state', 'paused');
+  await page.reload();
+  await expect(bubble).toHaveCSS('animation-play-state', 'paused');
+  const other = await context.newPage();
+  await other.emulateMedia({ reducedMotion: 'no-preference' });
+  await other.goto('/preview/home');
+  await expect(other.getByText('動きを止める')).toBeVisible();
+  await other.close();
+  await page.getByText('動きを再開').click();
+  await page.getByText('＋ 投稿する').click();
+  await page.goBack();
+  await expect(page.getByText('動きを止める')).toBeVisible();
+  await expect(bubble).toHaveCSS('animation-play-state', 'running');
+  await page.reload();
+  await expect(bubble).toHaveCSS('animation-play-state', 'running');
+});
+
+test('bubble motion follows OS changes without losing a manual pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/preview/home');
+  const bubble = page.locator('.bubbles button').first();
+  await expect(bubble).toHaveCSS('animation-name', 'none');
+  await expect(page.getByText('OS設定で停止中')).toBeDisabled();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(bubble).toHaveCSS('animation-play-state', 'running');
+  await page.getByText('動きを止める').click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByText('OS設定で停止中')).toBeDisabled();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.getByText('動きを再開')).toBeEnabled();
+  await expect(bubble).toHaveCSS('animation-play-state', 'paused');
+});
+
+test('reset overlapping search results with keyboard, touch or a width change', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 375, height: 800 } });
+  await page.goto('/preview/home');
+  await page.getByText('動きを止める').tap();
+  const tag = page.getByRole('searchbox', { name: 'タグ' });
+  await tag.fill('写真');
+  await page.getByRole('button', { name: '検索', exact: true }).tap();
+  const bubbles = page.locator('.bubbles button');
+  await expect(bubbles).toHaveCount(2);
+  const posts = await bubbles.allTextContents();
+  const reset = page.getByRole('button', { name: '配置を戻す' });
+  async function overlap() {
+    await bubbles.first().scrollIntoViewIfNeeded();
+    const a = (await bubbles.first().boundingBox())!;
+    const b = (await bubbles.last().boundingBox())!;
+    const x = a.x + a.width / 2;
+    await page.mouse.move(x, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+    expect((await bubbles.first().boundingBox())!.y).toBeGreaterThan(b.y - 15);
+  }
+  async function aligned() {
+    await expect(bubbles).toHaveText(posts);
+    await expect(tag).toHaveValue('写真');
+    await expect(page.getByText('動きを再開')).toBeVisible();
+    for (const bubble of await bubbles.all()) await expect(bubble).toHaveCSS('translate', '0px');
+  }
+  await overlap();
+  await reset.press('Enter');
+  await aligned();
+  await overlap();
+  await reset.tap();
+  await aligned();
+  await overlap();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await aligned();
+  await page.close();
 });
 
 test('home protects member posts', async ({ page }) => {

@@ -13,6 +13,14 @@
 
 ## 記録
 
+### 049 外部AIなしの投稿関連度判定とコミュニティ集約APIをPR #105で実装、FEをIssue #106へ整理
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーの依頼（外部AIを使わず似た投稿を集めてコミュニティを作る関連度・マッチング設計、BEは実装継続・FEはIssue化、Codex文書PR #103取り込み後に文書同期）。
+- 内容 — `apps/api/app/matching.py` にローカル5シグナル（共通タグ・タグ×本文クロス一致・IDFキーワード/漢字複合語/2-gram・LoGeek関連語辞書・公開プロフィールタグ/鮮度）の0〜100点関連度判定とコミュニティ自動集約を実装。`GET /api/v1/posts/{id}/related` を後方互換拡張（`score`, `summary` 等）し、`GET /api/v1/posts/field` を新設。DBマイグレーション不要、認証/Supabase/Codex作業領域へ非接触。フロントエンドのコミュニティ泡島・関連度表示・投稿導線は Issue #106 に整理。
+- 検証 — GitHub Actions CI の `api`（PostgreSQL 17 統合テスト含む268件・skipなし）および `verify` が PASS。
+- 反映状況 — 隔離worktreeの `feat/post-relevance-clustering`（PR #105）へ `origin/main`（PR #103 `bbac255`）を取り込み、`status`/`backend`/`api`/`F11`/`issues-summary`/`tasks`/`tests`/`gijiroku` とサンプル（`related.json`/`field.json`）を同期。共有 `main` と Codex の worktree は未変更。
+
 ### 048 バックエンド監査と新規Issue14件の投稿案
 
 - 日付 — 2026-12-18

@@ -16,6 +16,7 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 | access.py/db.py | 接続・トランザクション・有効所属。成功レスポンス前にcommit |
 | me.py/invitations.py | 初回利用者、プロフィール、招待参加、招待発行/再発行CLI |
 | posts.py/likes.py | 元投稿/返信、会話、タグ、関連候補、検索、いいね追加/解除 |
+| matching.py | 外部AIなしのローカル5シグナル関連度スコアとコミュニティ自動クラスタリング（PR #105） |
 | members.py/tags.py | 公開プロフィール・タグ、検索、理由付きルール推薦 |
 | activities.py/activity_posts.py | 活動作成/招待/参加/状態/成果投稿 |
 | main.py/api_errors.py | ルーターと共通エラー。422を400へ変換 |

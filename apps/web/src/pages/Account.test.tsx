@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createAccounts } from './profileApi';
@@ -9,6 +9,47 @@ import HomePreview from './HomePreview';
 afterEach(() => { cleanup(); history.replaceState(null, '', '/'); });
 const profile = { id: 'a', displayName: '杏', bio: '写真',
   tags: [{ name: '秘密', kind: 'interest', visibility: 'private' }], visibility: 'org' };
+
+it('blocks only the overlong bio and saves after correction to 500 characters', async () => {
+  const bio = 'あ'.repeat(499) + '🌸';
+  const send = vi.fn().mockResolvedValueOnce(Response.json(profile))
+    .mockResolvedValueOnce(Response.json({ ...profile, bio }));
+  render(<Account api={createAccounts(send)} editing memberId={null} edit={vi.fn()} saved={vi.fn()} />);
+  const input = await screen.findByLabelText(/自己紹介/);
+  const save = screen.getByText('保存する');
+  fireEvent.change(input, { target: { value: bio + 'い' } });
+  expect(input).toHaveAccessibleDescription(/501 \/ 500文字.*1文字減らしてください/);
+  expect(input).toBeInvalid();
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  expect(screen.getByLabelText(/表示名/)).toBeValid();
+  expect(screen.getByLabelText('タグ名 1')).toBeValid();
+  expect(save).toBeDisabled();
+  fireEvent.change(input, { target: { value: bio } });
+  expect(input).toHaveAccessibleDescription('500 / 500文字');
+  expect(input).toBeValid();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(save).toBeEnabled();
+  await userEvent.click(save);
+  await screen.findByText('保存しました');
+  expect(send).toHaveBeenLastCalledWith('/api/v1/me', expect.objectContaining({ body: JSON.stringify({ bio }) }));
+});
+
+it('associates validation messages with the affected name and tag only', async () => {
+  const send = vi.fn().mockResolvedValueOnce(Response.json(profile));
+  render(<Account api={createAccounts(send)} editing memberId={null} edit={vi.fn()} saved={vi.fn()} />);
+  const name = await screen.findByLabelText(/表示名/);
+  await userEvent.clear(name);
+  await userEvent.click(screen.getByText(/タグを追加/));
+  const tag = screen.getByLabelText('タグ名 2');
+  expect(name).toHaveAccessibleDescription('表示名を入力してください。');
+  expect(tag).toHaveAccessibleDescription('タグ名を入力してください。');
+  expect(screen.getByLabelText('タグ名 1')).toBeValid();
+  fireEvent.change(name, { target: { value: '名'.repeat(31) } });
+  fireEvent.change(tag, { target: { value: '名'.repeat(21) } });
+  expect(name).toHaveAccessibleDescription(/30文字以内/);
+  expect(tag).toHaveAccessibleDescription(/20文字以内/);
+  expect(screen.getByText('保存する')).toBeDisabled();
+});
 
 it('reopens saved settings and opens another author from a bubble', async () => {
   history.replaceState(null, '', '/preview/home');

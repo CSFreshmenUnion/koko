@@ -1,15 +1,30 @@
-.bubbles { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr)); gap:24px; padding:16px 0 }
+.bubbles { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr)); gap:24px; padding:16px 0; justify-items:center; align-content:start; container-type:inline-size }
+.bubbles:not(:empty) { min-height:360px }
 .timeline .bubbles button {
+  position:relative; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; cursor:grab;
   border-radius:50%; aspect-ratio:1; width:100%; display:grid; align-content:center; gap:8px;
   overflow:hidden; overflow-wrap:anywhere; grid-template-columns:minmax(0,1fr); padding:14%; color:#183638; border:1px solid #fff;
   background:radial-gradient(circle at 30% 16%,white,transparent 12%),radial-gradient(circle at 55% 60%,#fff9 25%,var(--tint,#b2eddc) 75%,white);
   box-shadow:inset 0 -8px 14px #ffffffbf,0 8px 24px #28485d12;
   animation:float-post 7s ease-in-out infinite alternate;
 }
+.timeline .bubbles button:focus { z-index:1 }
+.timeline .bubbles button[data-dragging=true] { z-index:2; cursor:grabbing; animation-play-state:paused; box-shadow:inset 0 -8px 14px #ffffffbf,0 14px 32px #28485d35 }
+@container (width < 464px) {
+  .timeline .bubbles button { width:min(75%,260px); padding:10% }
+}
 .bubbles button:nth-child(3n+2) { --tint:#dad3ff; animation-delay:-4s }
 .bubbles button:nth-child(3n) { --tint:#ffd9bd; animation-delay:-2s }
 .bubbles strong,.bubbles small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .bubbles span { font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.bubbles .bubble-handle { display:none }
+@media (any-pointer:coarse) {
+  .bubbles .bubble-handle {
+    display:grid; place-items:center; position:absolute; bottom:2%; left:50%; translate:-50%;
+    width:44px; height:44px; border-radius:50%; background:#ffffffba; color:#116954;
+    font-size:22px; touch-action:none; cursor:grab;
+  }
+}
 .timeline .bubbles button:is(:hover,:focus),.timeline .bubbles[data-paused=true] button { animation-play-state:paused }
 @keyframes float-post { from {transform:translateY(-7px)} to {transform:translateY(7px)} }
 @media(prefers-reduced-motion:reduce){.timeline .bubbles button {animation:none}}

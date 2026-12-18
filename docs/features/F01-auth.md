@@ -4,7 +4,13 @@
 
 ## 処理
 
+現在の対象はGoogle・メールリンク・Discord・GitHub・Slack。最新指示でApple/Azureは保留、X/Twitter/Spotifyは対象から削除。APIはSupabaseが検証したUUIDを共通利用し、プロバイダー別の認証APIやDB列を追加しない。外部metadataを所属/権限に利用しない。詳細・設定手順・未完了範囲は[auth-providers.md](../auth-providers.md)。今回フロントコードは変更しない。
+
 /loginでSupabase Googleログインし、BearerトークンをFastAPIへ渡す。GET /meで所属を確認、未所属は/onboardingで招待参加、初期表示名1〜30字をPATCH /meへ保存。完了後はホームへ進む。1人1団体、二重参加409、無効コード404、毎分10試行を超えると429。
+
+ユーザー指示でメールリンク認証も追加。通常の/loginではGoogleとメールの両方を表示し、SupabaseのsignInWithOtpでログインリンクを送る。パスワードは設けない。送信中の二重操作を防ぎ、失敗時はアドレスを保持、成功時は同じブラウザでリンクを開く案内を出す。リンクから復帰した後はGoogleと同じBearer認証・団体参加・初期設定へ進む。
+
+クラウドでメールを使う場合はSupabaseのEmail provider、送信設定、送信制限、実際の/loginのRedirect URL許可を確認する。ローカルHTTP許可フラグをクラウドメールのために有効にしない。PKCEのため送信時と同じブラウザでリンクを開く。
 
 同じ利用者のトークン更新でホーム/検索/停止状態を保持する。401は更新を1回試し復帰不可ならログイン、NOT_MEMBERの403は所属再確認。ログアウト/利用者切替で旧データを残さない。
 

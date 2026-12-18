@@ -6,7 +6,7 @@
 
 | 画面 | 状況 | API・動作 | 対応Issue |
 | --- | --- | --- | --- |
-| ログイン | `/login` 実装済み。実アカウントでの疎通確認待ち | Supabase Auth の Google ログイン（開発時はメールリンク）を開始し、復帰後に `GET /api/v1/me` で所属を確認する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
+| ログイン | `/login` 実装済み。メールリンクでの実認証を確認済み | Supabase Auth のGoogleまたはメールリンクで開始し、復帰後に `GET /api/v1/me` で所属を確認する。ローカルメールモードは専用案内 | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
 | 団体参加・初期プロフィール | `/onboarding` 実装済み。検証環境での招待コード登録・ブラウザ通し確認待ち | 招待コード（`POST /api/v1/organizations/join`）と表示名（`PATCH /api/v1/me`）を順に登録する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
 | アカウント | `/me`、`/members/:id`、`/settings` 実装済み・実環境確認待ち | [F02](features/F02-profile.md)。元の投稿と返信の一覧には追加バックエンド `9ebd4f1` が必要 | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) |
 | フォロー | プロフィールの操作と `/members/:id/following`、`/members/:id/followers` を実装済み・実環境確認待ち | [F02](features/F02-profile.md)。追加バックエンド `9ebd4f1` が必要 | [#46](https://github.com/CSFreshmenUnion/koko/issues/46) |

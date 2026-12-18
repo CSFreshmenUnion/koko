@@ -52,6 +52,50 @@ it('starts Google OAuth with the app login URL as the return destination', async
   });
 });
 
+it('offers email links alongside Google outside local development', async () => {
+  vi.stubEnv('DEV', false);
+  auth.onAuthStateChange.mockImplementation(callback => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithOtp.mockResolvedValue({ error: null });
+  render(<LoginPage />);
+  expect(await screen.findByRole('button', { name: 'Googleでログイン' })).toBeVisible();
+  const submit = screen.getByRole('button', { name: 'ログインリンクを送る' });
+  expect(submit).toBeDisabled();
+  await userEvent.type(screen.getByLabelText('メールアドレス'), 'member@example.com');
+  await userEvent.click(submit);
+  expect(auth.signInWithOtp).toHaveBeenCalledWith({
+    email: 'member@example.com',
+    options: { emailRedirectTo: new URL('/login', window.location.origin).href },
+  });
+  expect(await screen.findByText(/このブラウザでログインリンク/)).toBeVisible();
+  expect(screen.queryByText(/ローカルのメール受信箱/)).toBeNull();
+});
+
+it('keeps the email on failure and prevents duplicate submissions while sending', async () => {
+  auth.onAuthStateChange.mockImplementation(callback => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  let finish!: (value: { error: Error }) => void;
+  auth.signInWithOtp.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  render(<LoginPage />);
+  const email = await screen.findByLabelText('メールアドレス');
+  await userEvent.type(email, 'member@example.com');
+  const submit = screen.getByRole('button', { name: 'ログインリンクを送る' });
+  await userEvent.click(submit);
+  expect(submit).toBeDisabled();
+  expect(email).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Googleでログイン' })).toBeDisabled();
+  await act(async () => finish({ error: new Error('rate limited') }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('ログインリンクを送信できませんでした。');
+  expect(email).toHaveValue('member@example.com');
+  expect(submit).toBeEnabled();
+  expect(screen.queryByText(/このブラウザでログインリンク/)).toBeNull();
+  expect(auth.signInWithOtp).toHaveBeenCalledTimes(1);
+});
+
 it.each(['?error=access_denied', '#error=access_denied&error_description=cancelled'])(
   'explains a failed Google sign-in returned as %s', async (suffix) => {
     window.history.replaceState(null, '', '/login' + suffix);

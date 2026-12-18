@@ -281,7 +281,6 @@ export default function LoginPage() {
         ))}
         {token && <button type="button" disabled={busy} onClick={signOut}>ログアウト</button>}
         {failure && <p role="alert">{failure}</p>}
-        <a href="/">トップに戻る</a>
       </section>
     </main>
   );

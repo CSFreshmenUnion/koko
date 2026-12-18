@@ -6,7 +6,14 @@
 
 Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招待参加を除く非公開APIは有効所属が必要。認証401、所属なし403、他団体の個別対象404、入力400。FastAPIの422は400 VALIDATION_ERRORに変換する。APIを通してDB所有ロールでアクセスし、公開クライアントへDBを開放しない。
 
-エラー形式は `{ "error": { "code": "NOT_FOUND", "message": "…" } }`。画面分岐はcodeで行う。招待無効404 INVALID_INVITE_CODE、参加済み409 ALREADY_JOINED、試行制限429 RATE_LIMITED/Retry-After、認証サービス障害503 AUTH_UNAVAILABLE。別人のF12更新403はFORBIDDEN。
+エラー形式は `{ "error": { "code": "NOT_FOUND", "message": "…" } }`。画面分岐はcodeで行う。招待無効404 INVALID_INVITE_CODE、参加済み409 ALREADY_JOINED、試行制限429 RATE_LIMITED/Retry-After、認証サービス障害503 AUTH_UNAVAILABLE、DB接続・タイムアウト・設定障害503 DATABASE_UNAVAILABLE、スキーマ未適用/不整合503 SCHEMA_NOT_READY、想定外サーバー障害500 INTERNAL_ERROR。別人のF12更新403はFORBIDDEN。全応答ヘッダに安全な範囲の `X-Request-ID`（英数字・`._-`・最大64文字、不正値時は新規採番）を付与する。
+
+## 運用エンドポイント（`/api` 直下）
+
+| API | 内容 |
+| --- | --- |
+| GET /api/health | プロセス生存確認（liveness）。DB非依存で常に200 |
+| GET /api/ready | DB疎通（`SELECT 1`）と Alembic head 一致確認（readiness）。正常時200、DB障害503 `DATABASE_UNAVAILABLE`、スキーマ未移行・不一致503 `SCHEMA_NOT_READY`。接続文字列や秘密値は返さない |
 
 ## mainにあるAPI
 

@@ -13,14 +13,15 @@
 | F12 9ebd4f1 | 専用ローカルPostgreSQL | API223件、0010巻戻し/再適用・権限/競合成功。現在はmain反映済み |
 | PR #79のmain統合版 | 0010対応の専用ローカルDB | API262件成功・skipなし |
 | 同じPRのWeb | 隔離worktree | 型、38テスト、Web本番ビルド成功。pnpmの自動再配置を避け既存ツールを直接実行 |
-| PR #105（feat/post-relevance-clustering） | GitHub Actions CI（PostgreSQL 17 / Web） | API268件成功・skipなし、verify（型・Webテスト・Webビルド）成功 |
+| PR #105（feat/post-relevance-clustering） | GitHub Actions CI（PostgreSQL 17 / Web） | API268件成功・skipなし、verify（型・Webテスト・Webビルド）成功（mainマージ済み） |
+| P1信頼性・readiness・タイムアウト・DB保護（#88/#89/#93/#94/#96） | ローカル単体＋GitHub Actions CI（PostgreSQL 17） | DB障害JSON応答（503/500・rollback・非漏えい）、`/api/ready`、ロック競合タイムアウト＋復旧、`X-Request-ID`、`TEST_DATABASE_URL`誤接続拒否・`REQUIRE_DB_TESTS=1`ガードを追加・検証 |
 | 統合前の全体ビルド | ローカル | Plasmicを含むpnpm build成功。main統合後の再確認はWebビルド |
 | 実メール認証1人 | クラウドAuth＋アプリDB | 招待参加/表示名/投稿/再取得/いいねを確認 |
 | クラウドDB移行/0010 | Supabase PostgreSQL | 内容照合/RLS、限定API保存・編集削除確認。本人ID指定の制御呼び出しを含む |
 
 ## 必須チェック
 
-pnpm typecheck、pnpm test、pnpm build、API変更時はpnpm test:api。DBテストは専用ローカルDBへ接続し、TEST_DATABASE_URLなしのskipを成功件数へ混ぜない。クラウド実データへpytestを実行しない。DB削除禁止。
+pnpm typecheck、pnpm test、pnpm build、API変更時はpnpm test:api。DBテストは専用ローカルDBへ接続し、CIでは `REQUIRE_DB_TESTS=1` により `TEST_DATABASE_URL` なしの無言skipを禁止する。`db_guard.py` により Supabase 接続先および明示許可のないリモートDBへの pytest 接続は起動前に遮断される。クラウド実データへpytestを実行しない。DB削除禁止。
 
 ## 未確認
 

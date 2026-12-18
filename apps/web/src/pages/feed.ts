@@ -7,13 +7,24 @@ export type Post = Reaction & {
 };
 export type Page = { items: Post[]; nextCursor: string | null };
 export type Draft = { body: string; title?: string; tags: string[]; replyToId?: string };
-export type RelatedPost = { post: Post; reason: { commonTags: string[] } };
+export type RelatedReason = {
+  commonTags: string[]; crossMatchedTags?: string[]; matchedKeywords?: string[];
+  sharedTopics?: string[]; summary?: string;
+};
+export type RelatedPost = { post: Post; reason: RelatedReason; score?: number };
+export type FieldEdge = { sourceId: string; targetId: string; score: number; reason: RelatedReason };
+export type FieldCluster = {
+  id: string; label: string; primaryTag: string | null; tags: string[]; keywords: string[];
+  postCount: number; memberCount: number; activityCount: number; posts: Post[]; edges: FieldEdge[];
+};
+export type FieldResponse = { clusters: FieldCluster[]; isolated: Post[]; bridgeEdges: FieldEdge[] };
 export type PostPatch = Partial<Pick<Post, 'title' | 'body' | 'tags'>>;
 export function deletedPost(post: Post): Post {
   return { ...post, isDeleted: true, body: '', title: null, tags: [], likedByMe: false, likeCount: 0 };
 }
 export class InvalidLikeCursor extends Error {}
 export type Feed = {
+  field: (signal: AbortSignal) => Promise<FieldResponse>;
   likes: (cursor: string | null, signal: AbortSignal) => Promise<Page>;
   edit: (id: string, changes: PostPatch) => Promise<Post>;
   remove: (id: string) => Promise<void>;
@@ -35,6 +46,7 @@ export function createFeed(send: (path: string, options: RequestInit) => Promise
     return response.json();
   }
   return {
+    field: signal => request('/field?limit=60', 'GET', signal),
     async likes(cursor, signal) {
       const query = cursor ? '?' + new URLSearchParams({ cursor }) : '';
       const response = await send('/api/v1/me/likes' + query, { method: 'GET', signal });

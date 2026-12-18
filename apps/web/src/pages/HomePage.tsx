@@ -49,10 +49,10 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
     return () => window.removeEventListener('popstate', sync);
   }, [compose]);
 
-  function navigate(path: string, replace = false) {
+  function navigate(path: string, replace = false, topic?: string) {
     setInitialTag('');
     if (replace) history.replaceState(null, '', path);
-    else history.pushState(null, '', path);
+    else history.pushState(topic ? { topic } : null, '', path);
     setPath(path);
   }
 
@@ -76,10 +76,10 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
         openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
         likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
         edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />
-    </> : writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
+    </> : writing ? <PostForm feed={feed} initialTag={history.state?.topic} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
       : <>
-        <Timeline initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} memory={memory} />
+        <Timeline initialTag={initialTag} feed={feed} created={created} compose={topic => navigate(compose, false, topic)} memory={memory} />
         {accounts && viewer && <Discovery recommended api={accounts} viewer={viewer}
           browse={() => navigate(url('/members'))} settings={() => navigate(url('/settings'))} />}
       </>}

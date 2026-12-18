@@ -209,13 +209,13 @@ it('keeps the search and paused state on refresh, and uses the new token', async
   const { request, refresh } = sessionMock();
   request.mockImplementation(async () => Response.json({ items: [], nextCursor: null }));
   render(<LoginPage />);
-  await userEvent.type(await screen.findByLabelText('キーワード'), 'test{Enter}');
   await userEvent.click(await screen.findByText('動きを止める'));
+  await userEvent.type(await screen.findByLabelText('キーワード'), 'test{Enter}');
   refresh();
   expect(screen.getByLabelText('キーワード')).toHaveValue('test');
-  expect(screen.getByText('動きを再開')).toBeVisible();
   await userEvent.click(screen.getByText('検索を解除'));
-  expect(request).toHaveBeenLastCalledWith('/api/v1/posts', expect.objectContaining({
+  expect(screen.getByText('動きを再開')).toBeVisible();
+  expect(request).toHaveBeenLastCalledWith('/api/v1/posts?limit=60', expect.objectContaining({
     headers: { Authorization: 'Bearer next' },
   }));
 });

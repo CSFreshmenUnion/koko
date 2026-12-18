@@ -1,6 +1,6 @@
 .account { overflow-wrap:anywhere }
 .follow-links { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 }
-.timeline .follow-links button { color:#116954; padding:7px 12px; font-size:14px }
+.timeline .follow-links :is(button, .org-link) { color:#116954; padding:7px 12px; font-size:14px }
 .timeline .member-row { display:grid; width:100%; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; text-align:left; gap:14px; padding:16px; margin-bottom:10px; overflow-wrap:anywhere }
 .member-row b { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:#ddf3ea; color:#12604d }
 .member-row small { display:block; color:#526a65; margin-top:4px }

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { OpenProfile } from './Author';
+import OrganizationLink from './OrganizationLink';
 import { InvalidFollowCursor, type Accounts, type FollowKind, type FollowPage } from './profileApi';
 
 type Props = { api: Accounts; id: string };
@@ -71,13 +72,13 @@ export function FollowList({ api, id, kind }: Props & { kind: FollowKind }) {
 
   return <section className="follow-list">
     <h1>{kind === 'following' ? 'フォロー中' : 'フォロワー'}</h1>
-    {result.items.map(member => <button className="member-row" key={member.id} onClick={() => open?.(member.id)}>
+    {result.items.map(member => <OrganizationLink memberId={member.id} className="member-row" key={member.id} onClick={() => open?.(member.id)}>
       <b aria-hidden="true">{Array.from(member.displayName)[0]}</b>
       <span><strong>{member.displayName}</strong>
         <small>{member.tags.filter(t => t.visibility === 'org').map(t => '#' + t.name).join('　')}</small>
       </span>
       <span aria-hidden="true">›</span>
-    </button>)}
+    </OrganizationLink>)}
     {status === 'loading' && <p role="status">一覧を読み込み中…</p>}
     {status === 'error' && <p role="alert">一覧を読み込めませんでした。
       <button onClick={() => setPage({ ...page })}>再試行</button></p>}

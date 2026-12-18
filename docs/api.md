@@ -1,5 +1,7 @@
 # API契約
 
+将来の複数団体APIは[F13](features/F13-multi-organization.md)の設計案に分離した。/accountと/orgs/{organizationId}/...案は未実装・レビュー前で、この文書の現行APIとして呼び出さない。団体非指定APIの複数所属時の互換応答も実装前に合意する。
+
 更新: 2026-12-18。ベースパス `/api/v1`。実装の正は対象コードで生成するOpenAPI `/api/v1/openapi.json`、Swagger UIは `/api/docs`。[mainとF12の区別](status.md) を先に確認する。
 
 ## 共通

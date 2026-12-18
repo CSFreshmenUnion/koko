@@ -1,5 +1,9 @@
 # 未決事項
 
+## 複数団体の実装前レビュー
+
+[F13](../features/F13-multi-organization.md)の体験・全体から団体への初期コピーは合意済み。残るのはAPIパス/応答、団体非指定APIの互換、団体プロフィール列・新revision順・移行公開手順の技術レビュー。再取り込みUI・退会/再参加・団体作成は今回範囲外。Issue作成承認と未決契約の採用は区別する。
+
 更新: 2026-12-18。確定済みの項目は [decided.md](decided.md) と [F12](../features/F12-account-social-management.md) に置く。
 
 | 残る判断 | 影響/関連 |

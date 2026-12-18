@@ -1,5 +1,7 @@
 # DB仕様
 
+変更予定：[F13](features/F13-multi-organization.md)の複数所属・organization_profiles追加案は未適用。memberships.user_id一意の変更と既存プロフィールの移行は、API認可/互換対応と合わせて実施する。新revisionは未採番で、保留中0011と調整する。今回DB操作はしない。
+
 更新: 2026-12-18。PostgreSQL。実スキーマの正は対象コードの `apps/api/migrations/versions/`。
 
 ユーザー指示でアプリデータもSupabaseクラウドDBへ集約する。接続・既存データ移行・切り替え状況は[cloud-database.md](cloud-database.md)。設定を用意したことと、移行完了を区別する。

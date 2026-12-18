@@ -1,5 +1,7 @@
 # バックエンド仕様
 
+複数団体・全体/団体プロフィールの追加は[F13](features/F13-multi-organization.md)と[BE1〜BE5](multi-organization-issues.md)に仕様/Issue案を記載。現在のaccess.pyは単一所属をscalar取得するため、DBの一意制約変更だけで公開しない。製品実装は今回未変更。
+
 ## 監査で見つかった改善候補（2026-12-18）
 
 [監査・Issue投稿案](backend-audit.md)の14件のうち、非OAuth・非デプロイ系のP1運用信頼性タスク（#88 DB障害JSON化、#89 readiness、#93 SQL・ロックタイムアウト、#94 テストDB誤接続/skip防止、および関連する #96 リクエストID追跡ログ）を実装済み。一覧ページング（A03〜A05）やOAuth/実環境検証（A12〜A14）は引き続き範囲合意・環境確認の上で対応する。

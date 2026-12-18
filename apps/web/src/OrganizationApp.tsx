@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
+import Avatar from './pages/Avatar';
 import {
   CreateOrganization,
   createOrganizationAdmin,
@@ -141,12 +142,6 @@ export default function OrganizationApp({ request, identity, logout, authFailure
 }
 
 const json = (value: unknown): RequestInit => ({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
-function Avatar({ profile }: { profile: Account }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [profile.avatarUrl]);
-  return profile.avatarUrl && !failed ? <img className="profile-avatar" src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-    : <span className="profile-avatar" aria-hidden="true">{Array.from(profile.displayName)[0]}</span>;
-}
 function ProfileEditor({ initial, heading, note, save, done }: {
   initial?: Account; heading: string; note: string; save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
 }) {

@@ -13,6 +13,19 @@
 
 ## 記録
 
+### 062 本番サーバー公開の保留方針と BE 監査検証（#95 TLS・#97 100人規模計測・#98 Auth並列耐性）を実施
+
+- 日付 — 2026-12-19
+- 根拠 — ユーザー指示（「本番環境のサーバーを保留にしたい」「supabaseなら進めていい」「他にissueとか各種文書見てやれることをやりまくって」、および Copilot 並列作業のための隔離 worktree 分離）。
+- 実施 —
+  1. 本番サーバー構築（Render 等）は保留とし、ローカルアプリ＋クラウド DB 構成を維持。
+  2. `.dockerignore` へ `.env`・`.env.*`・`.env.cloud-backup` を追記し秘密情報のビルドコンテキスト混入を防止。
+  3. **#95 リモート DB TLS 検証（`app/db.py`, `test_db.py`）**: `DB_REQUIRE_TLS_REMOTE=1` 時に非ローカル接続先へ `sslmode=require`/`verify-ca`/`verify-full` を必須化（秘密値・ホスト名非出力）し、`python -m app.db --check-tls` CLI を追加。クラウド DB に対し読み取り専用で `--check-schema --check-tls` を実行し `remote TLS active` を確認。
+  4. **Supabase Auth 読み取り確認**: 採用 5 方式（メール・Google・Discord・GitHub・Slack）有効および `http://127.0.0.1:47310/login` / `http://localhost:47310/login` の登録済みを無変更で確認。
+  5. **#98 Auth 並列遅延・障害耐性（`test_auth_resilience.py`）**: 16 並列の遅延正常応答・401/403/匿名拒否・429/5xx/タイムアウト/破損 JSON の 503 fail-closed と再試行増幅なし（呼出 1 回）を検証。
+  6. **#97 100人規模ローカル性能計測（`scripts/benchmark_feed.py`, `docs/benchmarks.md`）**: 専用 `koko_latest_test` へ架空 100人・元投稿 300件・返信 300件を投入・計測後全削除し、一覧/返信/関連/泡コミュニティ/いいね全操作で p99 ＜ 125 ms と `EXPLAIN ANALYZE` を記録。
+- 検証 — API **321 passed / 0 skipped**（`REQUIRE_DB_TESTS=1`）、Web 型チェック・**76 passed**・Web/Storybook 両ビルド成功、隔離 Playwright E2E **27 passed / 0 skipped**。Copilot 作業中の共有 `koko/`・`apps/web/src/**`・`e2e/**`・`docs/demo.md`・クラウド実データ・GitHub Issue 状態は一切未変更。
+
 ### 061 [重要] F14 のクラウド `0013` 移行・承認済み作成者 1 組設定・サービス再起動を完了（Stage 2）
 
 - 日付 — 2026-12-19

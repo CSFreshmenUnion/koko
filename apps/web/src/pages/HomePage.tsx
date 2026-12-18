@@ -6,6 +6,7 @@ import Discovery from './Discovery';
 import { FollowList } from './Follow';
 import { OpenProfile } from './Author';
 import type { Accounts } from './profileApi';
+import { OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
 import { DraftScope } from './drafts';
@@ -14,7 +15,18 @@ import { usePageTitle } from '../pageTitle';
 import PostForm from './PostForm';
 import './bubbles.css';
 
-type Props = { organization?: { id: string; name: string }; feed: Feed; accounts?: Accounts; viewer?: string; member: string; logout?: () => void; busy?: boolean; failure?: string; draftScope?: string };
+type Props = {
+  organization?: { id: string; name: string; role?: 'member' | 'admin'; isOwner?: boolean };
+  feed: Feed;
+  accounts?: Accounts;
+  admin?: OrganizationAdminApi;
+  viewer?: string;
+  member: string;
+  logout?: () => void;
+  busy?: boolean;
+  failure?: string;
+  draftScope?: string;
+};
 
 function confirmLeave(dirty: boolean) {
   return !dirty || window.confirm('プロフィールの未保存の変更を破棄しますか？\nキャンセルすると編集を続けられます。');
@@ -49,7 +61,7 @@ export function useBubbleMotion(scope?: string) {
   return { paused: manualPause || reduced, reduced, toggle };
 }
 
-export default function HomePage({ feed, failure, accounts, viewer, draftScope, organization, ...sidebar }: Props) {
+export default function HomePage({ feed, failure, accounts, admin, viewer, draftScope, organization, ...sidebar }: Props) {
   const motion = useBubbleMotion(draftScope);
   const preview = import.meta.env.DEV && !sidebar.logout;
   const base = organization ? '/orgs/' + encodeURIComponent(organization.id) : '';
@@ -66,6 +78,7 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
   const memberId = memberRoute?.[1];
   const list = memberRoute?.[2];
   const editing = route === '/settings';
+  const managing = Boolean(organization && admin && route === '/admin');
   const discovering = route === '/members';
   const viewing = Boolean(accounts && (route === '/me' || editing || memberId));
   const writing = path === compose;
@@ -73,7 +86,7 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
   const [lastChange, setLastChange] = useState<Post>();
   const [initialTag, setInitialTag] = useState('');
   const memory = useRef<HomeMemory | null>(null);
-  usePageTitle(writing ? '新規投稿' : !accounts ? 'ホーム' : discovering ? 'メンバー検索' : editing ? 'プロフィール編集'
+  usePageTitle(writing ? '新規投稿' : managing ? '団体管理' : !accounts ? 'ホーム' : discovering ? 'メンバー検索' : editing ? 'プロフィール編集'
     : list === 'following' ? 'フォロー中' : list === 'followers' ? 'フォロワー'
     : memberId && memberId !== viewer ? 'メンバー' : viewing ? 'マイページ' : 'ホーム');
   function changed(post: Post) {
@@ -124,12 +137,26 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
     logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
     account={accounts && url('/me')} viewing={viewing}>
-    {organization && <nav className="organization-bar" aria-label="団体メニュー"><strong>{organization.name}</strong><a href="/organizations">団体を切り替える</a><a href="/account">全体プロフィール</a></nav>}
+    {organization && <nav className="organization-bar" aria-label="団体メニュー">
+      <strong>{organization.name}</strong>
+      <a href="/organizations">団体を切り替える</a>
+      <a href="/account">全体プロフィール</a>
+      {admin && (organization.isOwner || organization.role === 'admin') && (
+        <a href={url('/admin')} aria-current={managing ? 'page' : undefined} onClick={event => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          navigate(url('/admin'));
+        }}>団体管理</a>
+      )}
+    </nav>}
     {failure && <p role="alert">{failure}</p>}
     <DraftScope.Provider value={draftScope ?? (preview ? 'preview' : null)}>
     <Management.Provider value={{ viewer, feed, lastChange, changed }}>
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
-    {accounts && viewer && discovering ? <>
+    {managing && admin ? <>
+      <button onClick={() => navigate(home)}>ホームに戻る</button>
+      <OrganizationAdminPage api={admin} back={() => navigate(home)} />
+    </> : accounts && viewer && discovering ? <>
       <button onClick={() => navigate(home)}>ホームに戻る</button>
       <Discovery api={accounts} viewer={viewer} />
     </> : accounts && memberId && (list === 'following' || list === 'followers') ? <>

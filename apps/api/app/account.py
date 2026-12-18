@@ -1,7 +1,8 @@
 """Private account template and explicit organization membership entry points."""
-from typing import Annotated, Self
-from urllib.parse import urlsplit
 from datetime import datetime
+from secrets import token_hex
+from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 from uuid import UUID
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -32,13 +33,37 @@ class AccountUpdate(BaseModel):
 
 class Membership(OrganizationSummary):
     joinedAt: datetime
+    role: Literal["member", "admin"] = "member"
+    isOwner: bool = False
+
 
 class MembershipPage(BaseModel):
     items: list[Membership]
 
+
 class JoinedOrganization(BaseModel):
     organization: OrganizationSummary
     profile: Me
+
+
+class CreateOrganizationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+        AfterValidator(check_storable),
+    ]
+    description: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, max_length=500),
+        AfterValidator(check_storable),
+    ] = ""
+
+
+class CreatedOrganization(BaseModel):
+    organization: Membership
+    profile: Me
+    inviteCode: str
 
 def initial_metadata(request: Request):
     metadata=getattr(request.state,'auth_metadata',{})
@@ -81,8 +106,72 @@ def patch_account(payload: AccountUpdate,user_id: UserId,connection: Database,re
 @router.get('/organizations')
 def organizations(user_id: UserId,connection: Database,request: Request)->MembershipPage:
     ensure_account(connection,user_id,request)
-    rows=connection.execute(text('SELECT o.id,o.name,m.joined_at AS "joinedAt" FROM memberships m JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=:id AND m.status=\'active\' ORDER BY o.name,o.id'),{'id':user_id}).mappings().all()
+    rows=connection.execute(text("""
+        SELECT o.id, o.name, m.joined_at AS "joinedAt",
+               CASE WHEN o.created_by = m.user_id THEN 'admin' ELSE m.role END AS role,
+               (o.created_by = m.user_id) IS TRUE AS "isOwner"
+        FROM memberships m
+        JOIN organizations o ON o.id = m.organization_id
+        WHERE m.user_id = :id AND m.status = 'active'
+        ORDER BY o.name, o.id
+    """),{'id':user_id}).mappings().all()
     return MembershipPage(items=[Membership.model_validate(row) for row in rows])
+
+
+@router.post("/organizations", status_code=201, response_model=CreatedOrganization, responses=VALIDATION_ERRORS)
+def create_organization(
+    payload: CreateOrganizationRequest,
+    user_id: UserId,
+    connection: Database,
+    request: Request,
+) -> CreatedOrganization:
+    ensure_account(connection, user_id, request)
+    # Lock the user row before creating the org/membership/profile atomically.
+    connection.execute(text("SELECT id FROM users WHERE id = :id FOR UPDATE"), {"id": user_id})
+    invite_code = token_hex(16)
+    invite_hash = hash_invite_code(invite_code)
+    org_row = connection.execute(
+        text("""
+            INSERT INTO organizations (name, description, invite_code_hash, created_by)
+            VALUES (:name, :description, :hash, :created_by)
+            RETURNING id, name
+        """),
+        {
+            "name": payload.name,
+            "description": payload.description,
+            "hash": invite_hash,
+            "created_by": user_id,
+        },
+    ).mappings().one()
+    org_id = org_row["id"]
+    joined_at = connection.execute(
+        text("""
+            INSERT INTO memberships (organization_id, user_id, role, status)
+            VALUES (:org, :user, 'admin', 'active')
+            RETURNING joined_at
+        """),
+        {"org": org_id, "user": user_id},
+    ).scalar_one()
+    connection.execute(
+        text("""
+            UPDATE organization_profiles
+            SET profile_completed = true
+            WHERE organization_id = :org AND user_id = :user
+        """),
+        {"org": org_id, "user": user_id},
+    )
+    profile = read_org_me(connection, user_id, org_id)
+    return CreatedOrganization(
+        organization=Membership(
+            id=org_id,
+            name=org_row["name"],
+            joinedAt=joined_at,
+            role="admin",
+            isOwner=True,
+        ),
+        profile=profile,
+        inviteCode=invite_code,
+    )
 
 @router.post('/organizations/join',status_code=201,response_model=JoinedOrganization,responses={
     **VALIDATION_ERRORS,

@@ -10,6 +10,7 @@ test('shows an empty organization list without forcing an invitation form', asyn
   const request = vi.fn(async (path: string) => Response.json(path.endsWith('/organizations') ? { items: [] } : profile));
   render(<OrganizationApp identity="user" request={request} logout={vi.fn()} />);
   expect(await screen.findByRole('heading', { name: '所属団体一覧' })).toBeVisible();
+  expect(screen.getByRole('link', { name: '団体を作成' })).toHaveAttribute('href', '/organizations/new');
   expect(screen.getByRole('link', { name: '招待コードで団体に参加' })).toHaveAttribute('href', '/organizations/join');
   expect(screen.queryByLabelText('招待コード')).not.toBeInTheDocument();
 });

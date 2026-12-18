@@ -6,6 +6,7 @@ import { FollowList } from './Follow';
 import { OpenProfile } from './Author';
 import type { Accounts } from './profileApi';
 import Conversation from './Conversation';
+import Bubble from './Bubble';
 import { type Feed, type Post } from './feed';
 
 import PostForm from './PostForm';
@@ -142,13 +143,7 @@ function Results({ created, query, feed, paused, search }: {
     (a.tags[0] ?? '').localeCompare(b.tags[0] ?? '', 'ja', { sensitivity: 'base' }));
   return <>
     <div className="bubbles" data-paused={paused}>
-      {grouped.map(p => (
-        <button key={p.id} onClick={() => select(p)} aria-haspopup="dialog">
-          {p.title && <strong>{p.title}</strong>}
-          <span>{p.body}</span>
-          {p.tags.length > 0 && <small>{p.tags.map(t => '#' + t).join(' ')}</small>}
-        </button>
-      ))}
+      {grouped.map(p => <Bubble key={p.id} post={p} open={select} />)}
     </div>
     {current && <dialog aria-label="投稿詳細" ref={node => {
       if (node && !node.open) node.showModal();

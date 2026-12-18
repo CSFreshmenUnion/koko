@@ -1,4 +1,3 @@
-from os import environ
 from uuid import uuid4
 
 import pytest
@@ -9,6 +8,7 @@ from app.auth import get_authenticated_user_id
 from app.db import create_db_engine, get_db_engine
 from app.invitations import hash_invite_code, issue_invite
 from app.main import app
+from tests.db_guard import resolve_test_database_url_or_skip
 
 
 def test_me_requires_authentication():
@@ -18,9 +18,8 @@ def test_me_requires_authentication():
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
 
 
-@pytest.mark.skipif(not environ.get("TEST_DATABASE_URL"), reason="requires a migrated test database")
 def test_me_creates_profile_once_and_returns_membership(monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("DATABASE_URL", resolve_test_database_url_or_skip())
     engine = create_db_engine()
     user_id, organization_id = uuid4(), None
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user_id, lambda: user_id)

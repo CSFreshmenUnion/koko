@@ -13,6 +13,19 @@
 
 ## 記録
 
+### 050 バックエンドP1運用信頼性・readiness・SQLタイムアウト・テストDB保護・追跡ログの実装
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーの依頼（CodexがSupabase Google認証作業中でVS Code非接触の間に未対応作業を実施）。`docs/backend-audit.md` のうちOAuth・公開デプロイに依存せず仕様確度が高いP1運用課題（#88/#89/#93/#94）と診断ログ（#96）を対象化。
+- 内容 — 隔離worktree `koko-reliability-worktree`（ブランチ `fix/backend-p1-reliability`）上で以下を実施:
+  1. **#88 DB/想定外例外の共通JSON化（`app/main.py`, `app/db.py`）**: `OperationalError`/`TimeoutError`/`DatabaseConfigurationError`・ロック/文タイムアウト（`55P03`/`57014`）を503 `DATABASE_UNAVAILABLE`、非過渡的 `SQLAlchemyError` や想定外例外を500 `INTERNAL_ERROR` の共通JSONで返し、秘密値・SQL文を非露出化。
+  2. **#89 Readiness（`GET /api/ready`, `python -m app.db --check-schema`）**: `/api/health`（liveness）を維持しつつDB疎通＋Alembic head一致検査を追加（未移行・不一致時は503 `SCHEMA_NOT_READY`）。
+  3. **#93 SQL・ロック待ち期限（`app/db.py`, `app/access.py`, `app/me.py`）**: 接続/プール待機上限に加え、トランザクションごとにプーラー互換の `SET LOCAL statement_timeout`（既定10s）・`SET LOCAL lock_timeout`（既定3s）を適用し、プール再利用時の残留を防止。
+  4. **#94 テストDB誤接続・無実行成功防止（`tests/db_guard.py`, `tests/conftest.py`, `.github/workflows/ci.yml`）**: `pytest_configure` とDBフィクスチャで `*.supabase.co`/`*.supabase.com` を常時拒否しローカル専用ホスト以外を遮断、CIへ `REQUIRE_DB_TESTS=1` を追加。
+  5. **#96 診断ログ（`app/main.py`）**: `X-Request-ID` の厳格サニタイズ/応答付与と、`karno.request` 構造化JSONログ（トークン/本文/DB URL非出力）を実装。
+- 範囲保護 — `auth.py`, `auth_setup.py`, `.env*`, マイグレーションファイル、共有 `main` 作業コピー、および Codex の worktree には一切非接触。
+- 反映状況 — 関連文書（`api.md`/`backend.md`/`deploy.md`/`tests.md`/`status.md`/`tasks.md`/`issues-summary.md`）を更新。ローカル単体テスト・誤接続ガード検証後、PR経由でCI検証とマージを実施。
+
 ### 049 外部AIなしの投稿関連度判定とコミュニティ集約APIをPR #105で実装、FEをIssue #106へ整理
 
 - 日付 — 2026-12-18

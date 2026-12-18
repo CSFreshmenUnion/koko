@@ -16,6 +16,10 @@ import './bubbles.css';
 
 type Props = { feed: Feed; accounts?: Accounts; viewer?: string; member: string; logout?: () => void; busy?: boolean; failure?: string; draftScope?: string };
 
+function confirmLeave(dirty: boolean) {
+  return !dirty || window.confirm('プロフィールの未保存の変更を破棄しますか？\nキャンセルすると編集を続けられます。');
+}
+
 const pauseKey = 'logeek.bubbles.paused';
 const motionQuery = '(prefers-reduced-motion: reduce)';
 
@@ -52,6 +56,8 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
   const url = (path: string) => preview ? home + '?account=' + path : path;
   const currentPath = () => location.pathname + location.search;
   const [path, setPath] = useState(currentPath);
+  const [dirty, setDirty] = useState(false);
+  const index = useRef<number>(history.state?.pageIndex ?? 0);
   const [name, setName] = useState(sidebar.member);
   const route = preview ? new URLSearchParams(path.split('?')[1]).get('account') : path.split('?')[0];
   const memberRoute = route?.match(/^\/members\/([^/]+)(?:\/(following|followers))?$/);
@@ -73,19 +79,46 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
     setCreated(old => old?.id === post.id ? null : old);
   }
   useEffect(() => {
-    const sync = () => { setInitialTag(''); setPath(currentPath()); };
+    if (history.state?.pageIndex == null) {
+      history.replaceState({ ...history.state, pageIndex: index.current }, '');
+    }
+    const sync = () => {
+      const next = history.state?.pageIndex;
+      if (currentPath() === path) return;
+      if (!confirmLeave(dirty)) {
+        // popstate fires after traversal. Restore the original entry without adding a duplicate.
+        if (typeof next === 'number' && next !== index.current) history.go(index.current - next);
+        else history.pushState({ pageIndex: index.current }, '', path);
+        return;
+      }
+      index.current = next ?? 0;
+      setInitialTag('');
+      setPath(currentPath());
+    };
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
-  }, [compose]);
+  }, [path, dirty]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   function navigate(path: string, replace = false) {
+    if (!confirmLeave(dirty)) return;
     setInitialTag('');
-    if (replace) history.replaceState(null, '', path);
-    else history.pushState(null, '', path);
+    if (replace) history.replaceState({ pageIndex: index.current }, '', path);
+    else history.pushState({ pageIndex: ++index.current }, '', path);
     setPath(path);
   }
 
   return <Layout {...sidebar} member={name} writing={writing} home={home} compose={compose} navigate={navigate}
+    logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
     account={accounts && url('/me')} viewing={viewing}>
     {failure && <p role="alert">{failure}</p>}
@@ -102,6 +135,7 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
       <button onClick={() => navigate(editing ? url('/me') : home)}>{editing ? 'マイページに戻る' : 'ホームに戻る'}</button>
       {preview && <p>架空データの変更は再読み込みで消えます。</p>}
       <Account key={path} api={accounts} editing={editing} memberId={memberId && memberId !== viewer ? memberId : null}
+        onDirtyChange={setDirty}
         openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
         likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
         edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />

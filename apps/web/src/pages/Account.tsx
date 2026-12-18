@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { kinds, type Accounts, type Changes, type HistoryKind, type Profile, type ProfileTag, type Visibility } from './profileApi';
 import MemberPosts from './MemberPosts';
 import Likes from './Likes';
@@ -8,13 +8,14 @@ import type { Feed } from './feed';
 import './account.css';
 
 type Props = {
+  onDirtyChange?: (dirty: boolean) => void;
   openList?: (id: string, kind: FollowKind) => void;
   likes?: { feed: Feed; search: (tag: string) => void };
   api: Accounts; memberId: string | null; editing: boolean;
   edit: () => void; saved: (profile: Profile) => void;
 };
 
-export default function Account({ api, memberId, editing, edit, saved, likes, openList }: Props) {
+export default function Account({ api, memberId, editing, edit, saved, likes, openList, onDirtyChange }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -37,7 +38,7 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
 
   if (error) return <p role="alert">{error}<button onClick={() => setAttempt(n => n + 1)}>再試行</button></p>;
   if (!profile) return <p role="status">プロフィールを読み込み中…</p>;
-  if (own && editing) return <Editor api={api} initial={profile} saved={saved} />;
+  if (own && editing) return <Editor api={api} initial={profile} saved={saved} onDirtyChange={onDirtyChange} />;
   return <section className="account">
     <article>
       <header><h1>{profile.displayName}</h1>
@@ -84,7 +85,7 @@ function sameTags(tags: ProfileTag[], saved: ProfileTag[]) {
   });
 }
 
-function Editor({ api, initial, saved }: { api: Accounts; initial: Profile; saved: Props['saved'] }) {
+function Editor({ api, initial, saved, onDirtyChange }: Pick<Props, 'api' | 'saved' | 'onDirtyChange'> & { initial: Profile }) {
   const [base, setBase] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'done'>('idle');
@@ -113,7 +114,12 @@ function Editor({ api, initial, saved }: { api: Accounts; initial: Profile; save
   if (!sameTags(draft.tags, base.tags)) {
     changes.tags = draft.tags.map(tag => ({ ...tag, name: normalizeTagName(tag.name) }));
   }
-  const disabled = saving || invalid || !Object.keys(changes).length;
+  const dirty = Object.keys(changes).length > 0;
+  useLayoutEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
+  const disabled = saving || invalid || !dirty;
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (disabled) return;

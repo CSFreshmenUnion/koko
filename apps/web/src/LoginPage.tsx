@@ -18,6 +18,19 @@ async function readMe(response: Response): Promise<Me> {
   throw new Error(typeof message === 'string' ? message : 'APIに接続できませんでした。');
 }
 
+// fetch() rejects with a TypeError when the network fails; show the shared message, not the browser's.
+function failureMessage(error: unknown, fallback: string) {
+  if (error instanceof TypeError) return '接続を確認できませんでした。再試行してください';
+  return error instanceof Error ? error.message : fallback;
+}
+
+// Supabase returns a failed or cancelled sign-in as ?error=... or #error=...
+function signInError() {
+  const { search, hash } = window.location;
+  return [search, hash.replace(/^#/, '?')].some(part => new URLSearchParams(part).has('error'))
+    ? 'ログインできませんでした。もう一度お試しください。' : '';
+}
+
 export default function LoginPage() {
   const localEmailAuth = import.meta.env.DEV
     && import.meta.env.VITE_SUPABASE_LOCAL_EMAIL_AUTH === 'true';
@@ -31,8 +44,15 @@ export default function LoginPage() {
   const [mailSent, setMailSent] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState('');
+  const [failure, setFailure] = useState(signInError);
   const [retry, setRetry] = useState(0);
+
+  // Going back from Google can restore this page from the cache with the button still disabled.
+  useEffect(() => {
+    const enable = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false); };
+    window.addEventListener('pageshow', enable);
+    return () => window.removeEventListener('pageshow', enable);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -186,7 +206,7 @@ export default function LoginPage() {
       if (activeUser.current !== identity || !activeToken.current) return;
       setAccount(updated);
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : 'プロフィールを保存できませんでした。');
+      setFailure(failureMessage(error, 'プロフィールを保存できませんでした。'));
     } finally {
       setBusy(false);
     }
@@ -208,7 +228,7 @@ export default function LoginPage() {
       setAccount(updated);
       setInviteCode('');
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : '団体に参加できませんでした。');
+      setFailure(failureMessage(error, '団体に参加できませんでした。'));
     } finally {
       setBusy(false);
     }

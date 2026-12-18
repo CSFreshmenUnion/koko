@@ -50,12 +50,14 @@ function Icon({ name }: { name: View }) {
   </svg>;
 }
 
-export default function Timeline({ feed, created, compose, initialTag, memory }: {
+export type Motion = { paused: boolean; reduced: boolean; toggle: () => void };
+
+export default function Timeline({ feed, created, compose, initialTag, memory, motion }: {
   feed: Feed; created: Post | null; compose: () => void; initialTag: string;
-  memory: RefObject<HomeMemory | null>;
+  memory: RefObject<HomeMemory | null>; motion: Motion;
 }) {
   const remembered = initialTag ? null : memory.current;
-  const [paused, setPaused] = useState(false);
+  const { paused, reduced, toggle } = motion;
   const [view, setView] = useState(savedView);
   const [q, setQ] = useState(remembered?.q ?? '');
   const normalizedInitialTag = normalizeTagSearch(initialTag);
@@ -97,7 +99,9 @@ export default function Timeline({ feed, created, compose, initialTag, memory }:
               onClick={() => choose(name)}><Icon name={name} /><span>{name === 'bubbles' ? 'バブル' : 'リスト'}</span></button>;
           })}
         </div>
-        {view === 'bubbles' && <button onClick={() => setPaused(!paused)}>{paused ? '動きを再開' : '動きを止める'}</button>}
+        {view === 'bubbles' && <button disabled={reduced} onClick={toggle}>
+          {reduced ? 'OS設定で停止中' : paused ? '動きを再開' : '動きを止める'}
+        </button>}
         <button className="compose" onClick={compose}>＋ 投稿する</button>
       </div>
     </header>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import HomePage from './HomePage';
+import { previewField, previewRelated } from './previewField';
 import { deletedPost, type Feed, type Post } from './feed';
 import type { Accounts, Profile } from './profileApi';
 
@@ -11,13 +12,16 @@ const samples: [string,string,string,string][] = [
   ['海','Pythonで写真整理','撮影日ごとにフォルダを作るスクリプトが完成！','Python'],
   ['澪','','フィルムカメラを借りました。おすすめの撮影スポットを教えてください。','写真'],
   ['灯','もくもく会','土曜日に図書館でデータ分析の続きをやります。一緒にどうですか？','Python'],
+  ['空','文化祭ゲームの敵AI','迷路の最短経路を探索してプレイヤーを追いかけます。',''],
+  ['葵','AtCoderでBFS','幅優先探索で最短経路を求めました。',''],
+  ['翠','読書会のお誘い','来週のお昼に短編小説を持ち寄りませんか？','読書'],
 ];
 
 function mockFeed() {
   let me: Profile = { id: 'self', displayName: 'プレビュー', bio: '週末に写真を撮っています。',
     visibility: 'org', tags: [{ name: '写真', kind: 'hobby', visibility: 'private' }] };
   const posts: Post[] = samples.map(([displayName,title,body,tag], i) => ({
-    id: String(i), author: { id: 'member-' + i, displayName }, title: title || null, body, tags: [tag],
+    id: String(i), author: { id: 'member-' + i, displayName }, title: title || null, body, tags: tag ? [tag] : [],
     createdAt: new Date(Date.now() - (i * 21 + 3) * 60000).toISOString(),
     likeCount: 8 - i, likedByMe: false, replyCount: 0,
   }));
@@ -96,12 +100,8 @@ function mockFeed() {
       if (post.replyToId) find(post.replyToId).replyCount--;
       if (post.rootPostId && post.rootPostId !== post.replyToId) find(post.rootPostId).replyCount--;
     },
-    async related(id) {
-      // Fixed pairs for the preview only, in sample order.
-      const pairs = ['2', '4', '0', '5', '1', '3'];
-      const other = pairs[Number(id)];
-      return other ? [{ post: find(other), reason: { commonTags: find(id).tags } }] : [];
-    },
+    async field() { return previewField(posts); },
+    async related(id) { return previewRelated(find(id), [...posts, ...conversation].filter(p => p.author.id !== me.id)); },
     async detail(id) { return { ...find(id) }; },
     async replies(id) {
       return { items: conversation.filter(p => p.rootPostId === id), nextCursor: null };

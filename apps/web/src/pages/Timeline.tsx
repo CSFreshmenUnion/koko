@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Management } from './PostActions';
 import Conversation from './Conversation';
-import Bubble from './Bubble';
+import CommunityField from './CommunityField';
 import { elapsed, type Feed, type Post } from './feed';
 
 export type View = 'bubbles' | 'list';
@@ -51,7 +51,7 @@ function Icon({ name }: { name: View }) {
 }
 
 export default function Timeline({ feed, created, compose, initialTag, memory }: {
-  feed: Feed; created: Post | null; compose: () => void; initialTag: string;
+  feed: Feed; created: Post | null; compose: (topic?: string) => void; initialTag: string;
   memory: RefObject<HomeMemory | null>;
 }) {
   const remembered = initialTag ? null : memory.current;
@@ -90,15 +90,15 @@ export default function Timeline({ feed, created, compose, initialTag, memory }:
     <header>
       <h1>ホーム</h1>
       <div className="home-tools">
-        <div className="view-switch" role="group" aria-label="表示形式">
+        {!query && <div className="view-switch" role="group" aria-label="表示形式">
           {(['bubbles', 'list'] as const).map(name => {
-            const label = name === 'bubbles' ? 'バブル表示' : 'リスト表示';
+            const label = name === 'bubbles' ? 'コミュニティ表示' : '一覧表示';
             return <button key={name} type="button" aria-pressed={view === name} title={label} aria-label={label}
-              onClick={() => choose(name)}><Icon name={name} /><span>{name === 'bubbles' ? 'バブル' : 'リスト'}</span></button>;
+              onClick={() => choose(name)}><Icon name={name} /><span>{label}</span></button>;
           })}
-        </div>
-        {view === 'bubbles' && <button onClick={() => setPaused(!paused)}>{paused ? '動きを再開' : '動きを止める'}</button>}
-        <button className="compose" onClick={compose}>＋ 投稿する</button>
+        </div>}
+        {!query && view === 'bubbles' && <button onClick={() => setPaused(!paused)}>{paused ? '動きを再開' : '動きを止める'}</button>}
+        <button className="compose" onClick={() => compose()}>＋ 投稿する</button>
       </div>
     </header>
     <form role="search" onSubmit={e => { e.preventDefault(); search(tag); }}>
@@ -119,11 +119,12 @@ export default function Timeline({ feed, created, compose, initialTag, memory }:
       </div>}
     </div>
     <Results key={query} created={query ? null : created} query={query} feed={feed} paused={paused}
-      view={view} search={search} clear={clearAll} memory={memory} q={q} tag={tag} />
+      view={query ? 'list' : view} compose={compose} search={search} clear={clearAll} memory={memory} q={q} tag={tag} />
   </>;
 }
 
-function Results({ created, query, feed, paused, view, search, clear, memory, q, tag }: {
+function Results({ created, query, feed, paused, view, search, clear, memory, q, tag, compose }: {
+  compose: (topic?: string) => void;
   created: Post | null; query: string; feed: Feed; paused: boolean; view: View;
   search: (tag: string) => void; clear: () => void;
   memory: RefObject<HomeMemory | null>; q: string; tag: string;
@@ -155,6 +156,7 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
     const controller = new AbortController();
     const params = new URLSearchParams(query);
     if (page.cursor) params.set('cursor', page.cursor);
+    else if (!query) params.set('limit', '60');
     setStatus('loading');
     feed.list(params, controller.signal).then(result => {
       if (controller.signal.aborted) return;
@@ -219,9 +221,7 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
     {missing && <p role="alert" className="notice">開いていた投稿は削除されたか、表示できなくなりました。
       <button onClick={() => setMissing(false)}>閉じる</button></p>}
     {view === 'bubbles'
-      ? <div className="bubbles" data-paused={paused}>
-        {listed.map(p => <Bubble key={p.id} post={p} open={select} />)}
-      </div>
+      ? <CommunityField feed={feed} posts={listed} paused={paused} open={select} compose={compose} change={change} />
       : <ul className="post-list" aria-label="投稿一覧">
         {listed.map(p => <li key={p.id}><PostRow post={p} open={() => select(p)} /></li>)}
       </ul>}

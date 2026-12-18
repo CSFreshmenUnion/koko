@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
 import {
   CreateOrganization,
@@ -118,7 +118,8 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     {!account || !organizations ? <p role="status">アカウントを読み込んでいます…</p>
       : orgId ? !organization ? <><h1>この団体は開けません</h1><p>所属団体一覧から選び直してください。</p></>
         : path === `/orgs/${orgId}/profile/setup` ? <ProfileEditor key={orgId} initial={member}
-          heading="団体プロフィールの確認" note="全体プロフィールを引き継ぎました。この団体向けに変更できます。"
+          heading="団体プロフィールの確認" cancelLabel="変更せずホームへ"
+          note={organization.name + 'のプロフィールに全体プロフィールをコピーしました。ここで変更しても、全体プロフィールや他の団体には反映されません。'}
           save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(setMember)}
           done={() => navigate(`/orgs/${orgId}/home`)} /> : <p role="status">団体を確認しています…</p>
       : path.startsWith('/account') ? path === '/account/settings' ? <ProfileEditor initial={account}
@@ -147,15 +148,15 @@ function Avatar({ profile }: { profile: Account }) {
   return profile.avatarUrl && !failed ? <img className="profile-avatar" src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
     : <span className="profile-avatar" aria-hidden="true">{Array.from(profile.displayName)[0]}</span>;
 }
-function ProfileEditor({ initial, heading, note, save, done }: {
-  initial?: Account; heading: string; note: string; save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
-}) {
+type ProfileProps = {
+  heading: string; note: string; cancelLabel?: string;
+  save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
+};
+function ProfileEditor({ initial, ...props }: ProfileProps & { initial?: Account }) {
   if (!initial) return <p role="status">プロフィールを読み込み中…</p>;
-  return <ProfileFields key={initial.id} initial={initial} heading={heading} note={note} save={save} done={done} />;
+  return <ProfileFields key={initial.id} initial={initial} {...props} />;
 }
-function ProfileFields({ initial, heading, note, save, done }: {
-  initial: Account; heading: string; note: string; save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
-}) {
+function ProfileFields({ initial, heading, note, save, done, cancelLabel = '変更せず戻る' }: ProfileProps & { initial: Account }) {
   const [name, setName] = useState(initial.displayName), [bio, setBio] = useState(initial.bio);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const dirty = name !== initial.displayName || bio !== initial.bio;
@@ -187,26 +188,54 @@ function ProfileFields({ initial, heading, note, save, done }: {
     <p>{Array.from(bio.trim()).length} / 500文字</p>
     {error && <p role="alert">{error}</p>}
     <button disabled={busy || !name.trim() || Array.from(name.trim()).length > 30 || Array.from(bio.trim()).length > 500}>{busy ? '保存中…' : '保存して進む'}</button>
-    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm('未保存の変更を破棄しますか？')) done(); }}>変更せず戻る</button>
+    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm('未保存の変更を破棄しますか？')) done(); }}>{cancelLabel}</button>
   </form></section>;
 }
 function Join({ request, joined }: { request: Request; joined: (org: Organization, profile: Account) => void }) {
   const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const [retryAt, setRetryAt] = useState(0), [now, setNow] = useState(Date.now());
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const pending = useRef(false);
+  const [retryAt, setRetryAt] = useState(0);
+  const [remaining, setRemaining] = useState(0);
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) { setRetryAt(0); setError(''); }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
+    if (pending.current || !code.trim() || remaining) return;
+    pending.current = true;
+    setBusy(true); setError('');
     try {
       const response = await request('/api/v1/account/organizations/join', { ...json({ inviteCode: code.trim() }), method: 'POST' });
-      if (response.status === 429) setRetryAt(Date.now() + Number(response.headers.get('Retry-After') ?? 60) * 1000);
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        if (response.status === 429) {
+          const retry = Number(response.headers.get('Retry-After'));
+          const seconds = Number.isSafeInteger(retry) && retry > 0 ? retry : 60;
+          setRemaining(seconds);
+          setRetryAt(Date.now() + seconds * 1000);
+          setError('時間をおいて再試行してください。');
+        } else if (data?.error?.code === 'ALREADY_JOINED') {
+          setError('この団体への参加記録があります。所属団体一覧を確認してください。');
+        } else if (data?.error?.code === 'INVALID_INVITE_CODE') {
+          setError('招待コードが無効です。');
+        } else setError('参加できませんでした。招待コードと接続を確認して再試行してください。');
+        return;
+      }
       const result = await read<{ organization: Organization; profile: Account }>(response);
       setCode(''); joined(result.organization, result.profile);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : '参加できませんでした。'); }
-    finally { setBusy(false); }
+    } catch { setError('参加できませんでした。接続を確認して再試行してください。'); }
+    finally { pending.current = false; setBusy(false); }
   }
   return <section><h1>団体に参加</h1><p>全体プロフィールをひな形に、団体用のプロフィールを作成します。</p><form onSubmit={submit}>
     <label>招待コード<input value={code} onChange={event => setCode(event.target.value)} disabled={busy} autoComplete="off" /></label>
-    {error && <p role="alert">{error}</p>}{retryAt > now && <p>{Math.ceil((retryAt - now) / 1000)}秒後に再試行できます。</p>}
-    <button disabled={busy || !code.trim() || retryAt > now}>{busy ? '参加中…' : '団体に参加'}</button>
+    {error && <p role="alert">{error}</p>}{remaining > 0 && <p>{remaining}秒後に再試行できます。</p>}
+    <button disabled={busy || !code.trim() || remaining > 0}>{busy ? '参加中…' : '団体に参加'}</button>
+    <a href="/organizations">所属団体一覧に戻る</a>
   </form></section>;
 }

@@ -12,6 +12,8 @@ FastAPIは既存の`GET {SUPABASE_URL}/auth/v1/user`でBearerトークンを検�
 
 ## 管理者が準備する設定
 
+管理用CLI `python -m app.auth_setup` を追加する。既定は公開設定の状態確認と資格情報の準備状況表示だけで、変更は`--apply`指定時のみ。資格情報がそろった方式だけを有効化し、未指定の方式・既存設定は無効化しない。管理用トークンとOAuth秘密値は環境変数から読み、出力しない。
+
 | 方式 | Supabase側の設定・必要情報 | 公式手順 |
 | --- | --- | --- |
 | メールリンク | Email provider、Site URL/Redirect URLs、送信設定・送信制限。パスワードなし | [メールリンク](https://supabase.com/docs/guides/auth/auth-email-passwordless) |
@@ -45,3 +47,30 @@ Twitterの現行公式例は`x`、Slackは`slack_oidc`。現在インストー�
 調査時点でクラウドSupabaseのEmailは有効。Googleと追加OAuth方式の有効化・資格情報登録、各方式の実ログインは未完了。APIの対応確認だけで「全方式ログイン可能」と表示しない。
 
 認証ブランチのAPIテストは既存183件＋追加18件の計201件が専用ローカルDBで成功、skipなし。外部Auth応答を代役にするテストであり、各社の実OAuth接続確認ではない。
+
+## 管理用トークン受領後に実施したこと
+
+Supabase Management APIの認証設定を読み取り、Email有効・全OAuthの資格情報未登録を確認した。Emailを維持し、`http://127.0.0.1:47310/login`と`http://localhost:47310/login`を許可済み戻り先へ追加して再取得で検証した。既存のSite URL・メール確認方針・未準備のOAuth方式を変更していない。DB操作・削除は行っていない。
+
+管理用トークンと各社OAuth資格情報は別物。現在はGoogle・Discord・X・Apple・Azure・GitHub・Slack・SpotifyのClient ID/Secretがすべて未登録なので、有効化は保留している。補助ツール起動エラーでブラウザ操作も使えず、各社アプリの作成は本人操作待ち。Supabaseプラグインも調べたが認証設定更新の専用ツールがなく、管理APIを使用した。
+
+### 資格情報を入れる場所
+
+ルートのGit対象外`.env.supabase-auth`に空の入力欄を作成済み。SUPABASE_ACCESS_TOKENは管理操作用。各方式には以下のClient IDとsecretを保存する。
+
+| 方式 | 変数の接頭辞 |
+| --- | --- |
+| Google | SUPABASE_AUTH_GOOGLE |
+| Discord | SUPABASE_AUTH_DISCORD |
+| X/Twitter | SUPABASE_AUTH_X |
+| Apple | SUPABASE_AUTH_APPLE |
+| Azure | SUPABASE_AUTH_AZURE |
+| GitHub | SUPABASE_AUTH_GITHUB |
+| Slack OIDC | SUPABASE_AUTH_SLACK_OIDC |
+| Spotify | SUPABASE_AUTH_SPOTIFY |
+
+各接頭辞に`_CLIENT_ID`と`_SECRET`を付ける。Appleのsecretは署名鍵そのものではなく生成したクライアントsecret。Azureは対象テナントURLを`SUPABASE_AUTH_AZURE_URL`へ明示する。チャットには貼らない。
+
+CLIは設定ファイルを自動探索しないため、実行時にルート.envと.env.supabase-authを環境へ読み込む。`python -m app.auth_setup`の既定は読み取りのみ。`--apply`で資格情報がそろった方式だけを有効化する。`--providers discord github`のように対象を絞れる。`--allow-redirect <正確なURL>`は既存リストを残して追加する。メール確認を無効化したり、DBの作成/削除/SQLを実行する機能は持たない。
+
+設定CLI19テスト成功。全API217件は戻り先追加前の版で成功し、その後の追加3ケースは戻り先保持/拒否の単体テストとして確認済み。フロントコードは今回変更していない。

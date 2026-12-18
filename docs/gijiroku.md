@@ -13,6 +13,16 @@
 
 ## 記録
 
+### 042 [重要] 認証管理APIの接続・戻り先設定、DB削除禁止
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーがSupabase各ログイン設定を可能な範囲で実施するよう依頼。管理用トークンをGit対象外ファイルへ保存し、「DB削除だけは絶対にしない」と明示した。今後もDB削除は行わない。
+- 実施 — 管理APIでAuth設定を読み取り、Email有効・Googleを含む全OAuthのClient ID/Secret未登録を確認。Emailを維持し、実Webの127.0.0.1/localhost:47310/loginをRedirect URLsへ追加して再確認。Site URL・メール確認方針・未準備のOAuth方式を保持し、DB操作は一切しなかった。秘密値は出力/コミットしない。
+- ツール — Browser UseとWindows Computer Useのhelperがパス不存在で起動不能。プラグインも調査したがAuth設定更新の専用ツールがなく管理APIを使用。ブラウザの認証情報を別手段で抽出することはしない。
+- 実装 — feat/backend-authのworktreeでapp.auth_setupを追加。既定は公開設定の読み取り、--apply時のみ準備済みproviderを有効化。各社資格情報は.env.supabase-auth、AzureはテナントURLも明示。戻り先は既存リストを保持して追加。SQL/DB操作の機能はない。
+- 検証 — 全API217件が専用ローカルDBで成功し、後続の戻り先追加3ケースを含むCLI19テストも成功。送信先固定・秘密値非表示・未準備provider保持・既定読み取り・URL検証を確認。フロントコードは変更しない。
+- 残作業 — 各社OAuthアプリ作成とClient ID/Secret取得が必要。PATはこれらの代わりにならない。値がそろった方式からAPI設定反映→フロント接続→実ログインを確認する。現時点で全OAuthを使える状態にはしていない。記録と設定手順はauth-providers.md。
+
 ### 041 複数ログイン方式のバックエンド受入確認
 
 - 日付 — 2026-12-18

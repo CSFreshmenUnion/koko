@@ -14,7 +14,7 @@ import { usePageTitle } from '../pageTitle';
 import PostForm from './PostForm';
 import './bubbles.css';
 
-type Props = { feed: Feed; accounts?: Accounts; viewer?: string; member: string; logout?: () => void; busy?: boolean; failure?: string; draftScope?: string };
+type Props = { organization?: { id: string; name: string }; feed: Feed; accounts?: Accounts; viewer?: string; member: string; logout?: () => void; busy?: boolean; failure?: string; draftScope?: string };
 
 function confirmLeave(dirty: boolean) {
   return !dirty || window.confirm('プロフィールの未保存の変更を破棄しますか？\nキャンセルすると編集を続けられます。');
@@ -23,9 +23,10 @@ function confirmLeave(dirty: boolean) {
 const pauseKey = 'logeek.bubbles.paused';
 const motionQuery = '(prefers-reduced-motion: reduce)';
 
-export function useBubbleMotion() {
+export function useBubbleMotion(scope?: string) {
+  const storageKey = scope ? pauseKey + "." + scope : pauseKey;
   const [manualPause, setManualPause] = useState(() => {
-    try { return sessionStorage.getItem(pauseKey) === 'true'; }
+    try { return sessionStorage.getItem(storageKey) === 'true'; }
     catch { return false; }
   });
   const [reduced, setReduced] = useState(() => window.matchMedia?.(motionQuery).matches ?? false);
@@ -42,24 +43,25 @@ export function useBubbleMotion() {
   function toggle() {
     const next = !manualPause;
     setManualPause(next);
-    try { sessionStorage.setItem(pauseKey, String(next)); }
+    try { sessionStorage.setItem(storageKey, String(next)); }
     catch { /* HomePage still retains the choice during in-app navigation. */ }
   }
   return { paused: manualPause || reduced, reduced, toggle };
 }
 
-export default function HomePage({ feed, failure, accounts, viewer, draftScope, ...sidebar }: Props) {
-  const motion = useBubbleMotion();
+export default function HomePage({ feed, failure, accounts, viewer, draftScope, organization, ...sidebar }: Props) {
+  const motion = useBubbleMotion(draftScope);
   const preview = import.meta.env.DEV && !sidebar.logout;
-  const home = preview ? '/preview/home' : '/';
-  const compose = preview ? '/preview/home?new' : '/posts/new';
-  const url = (path: string) => preview ? home + '?account=' + path : path;
+  const base = organization ? '/orgs/' + encodeURIComponent(organization.id) : '';
+  const home = preview ? '/preview/home' : base ? base + '/home' : '/';
+  const compose = preview ? '/preview/home?new' : base + '/posts/new';
+  const url = (path: string) => preview ? home + '?account=' + path : base + path;
   const currentPath = () => location.pathname + location.search;
   const [path, setPath] = useState(currentPath);
   const [dirty, setDirty] = useState(false);
   const index = useRef<number>(history.state?.pageIndex ?? 0);
   const [name, setName] = useState(sidebar.member);
-  const route = preview ? new URLSearchParams(path.split('?')[1]).get('account') : path.split('?')[0];
+  const route = preview ? new URLSearchParams(path.split('?')[1]).get('account') : path.split('?')[0].slice(base.length);
   const memberRoute = route?.match(/^\/members\/([^/]+)(?:\/(following|followers))?$/);
   const memberId = memberRoute?.[1];
   const list = memberRoute?.[2];
@@ -122,6 +124,7 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
     logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
     account={accounts && url('/me')} viewing={viewing}>
+    {organization && <nav className="organization-bar" aria-label="団体メニュー"><strong>{organization.name}</strong><a href="/organizations">団体を切り替える</a><a href="/account">全体プロフィール</a></nav>}
     {failure && <p role="alert">{failure}</p>}
     <DraftScope.Provider value={draftScope ?? (preview ? 'preview' : null)}>
     <Management.Provider value={{ viewer, feed, lastChange, changed }}>
@@ -144,7 +147,7 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
       done={post => { setCreated(post); navigate(home, true); }} />
       : <>
         <Timeline motion={motion} initialTag={initialTag} feed={feed} created={created}
-          compose={topic => navigate(compose, false, topic)} memory={memory} />
+          compose={topic => navigate(compose, false, topic)} memory={memory} storageScope={draftScope} />
         {accounts && viewer && <Discovery recommended api={accounts} viewer={viewer}
           browse={() => navigate(url('/members'))} settings={() => navigate(url('/settings'))} />}
       </>}

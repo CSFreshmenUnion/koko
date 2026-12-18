@@ -50,7 +50,7 @@ class ActivityPost(BaseModel):
 
 POST_COLUMNS = """
     SELECT p.id, p.kind, p.content, p.created_at AS "createdAt",
-           jsonb_build_object('id', u.id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url) AS author
+           jsonb_build_object('id', u.user_id, 'displayName', u.display_name, 'avatarUrl', u.avatar_url) AS author
 """
 
 
@@ -94,8 +94,8 @@ def create_activity_post(
                 INSERT INTO activity_posts (activity_id, author_id, kind, content)
                 VALUES (:activity, :author, :kind, :content) RETURNING *
             )
-        """ + POST_COLUMNS + "FROM p JOIN users u ON u.id = p.author_id"),
-        {"activity": activity_id, "author": user_id, "kind": payload.kind, "content": payload.content},
+        """ + POST_COLUMNS + "FROM p JOIN organization_profiles u ON u.user_id = p.author_id AND u.organization_id = :org"),
+        {"org": organization_id, "activity": activity_id, "author": user_id, "kind": payload.kind, "content": payload.content},
     ).mappings().one()
     return ActivityPost.model_validate(row)
 
@@ -108,10 +108,10 @@ def list_activity_posts(
         require_participant(connection, activity_id, user_id)
     rows = connection.execute(
         text(POST_COLUMNS + """
-            FROM activity_posts p JOIN users u ON u.id = p.author_id
+            FROM activity_posts p JOIN organization_profiles u ON u.user_id = p.author_id AND u.organization_id = :org
             WHERE p.activity_id = :activity
             ORDER BY p.created_at, p.id
         """),
-        {"activity": activity_id},
+        {"org": organization_id, "activity": activity_id},
     ).mappings()
     return [ActivityPost.model_validate(row) for row in rows]

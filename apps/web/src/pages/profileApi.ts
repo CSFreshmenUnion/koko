@@ -4,7 +4,7 @@ export const kinds = { hobby: '趣味', interest: '興味', skill: '得意分野
 export type Visibility = 'org' | 'private';
 export type ProfileTag = { name: string; kind: keyof typeof kinds; visibility: Visibility };
 export type Profile = {
-  id: string; displayName: string; bio: string; tags: ProfileTag[]; visibility?: Visibility;
+  id: string; displayName: string; avatarUrl?: string | null; bio: string; tags: ProfileTag[]; visibility?: Visibility;
 };
 export type Changes = Partial<Omit<Profile, 'id'>>;
 export type HistoryKind = 'posts' | 'replies';

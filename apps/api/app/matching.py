@@ -374,7 +374,7 @@ def build_clusters(signals: Sequence[PostSignal]) -> FieldClusters:
     if not signals:
         return FieldClusters(clusters=[], isolated_ids=[], bridge_edges=[])
 
-    prepared = [prepare_signal(item) for item in signals]
+    prepared = sorted((prepare_signal(item) for item in signals), key=lambda item: item.signal.id)
     idf = compute_idf(prepared)
     by_id = {item.signal.id: item for item in prepared}
 
@@ -393,6 +393,7 @@ def build_clusters(signals: Sequence[PostSignal]) -> FieldClusters:
         key=lambda edge: (
             -edge.match.score,
             -max(by_id[edge.source_id].signal.created_at, by_id[edge.target_id].signal.created_at).timestamp(),
+            tuple(sorted((str(edge.source_id), str(edge.target_id)))),
         )
     )
 
@@ -436,7 +437,7 @@ def build_clusters(signals: Sequence[PostSignal]) -> FieldClusters:
         internal_edges = [
             edge for edge in candidate_edges if edge.source_id in member_set and edge.target_id in member_set
         ]
-        internal_edges.sort(key=lambda edge: -edge.match.score)
+        internal_edges.sort(key=lambda edge: (-edge.match.score, str(edge.source_id), str(edge.target_id)))
         label, primary_tag, tags, keywords = _pick_cluster_label(members, internal_edges)
         sorted_ids = sorted(str(mid) for mid in member_ids)
         cluster_id = "cluster-" + sha256("|".join(sorted_ids).encode("utf-8")).hexdigest()[:12]
@@ -463,6 +464,7 @@ def build_clusters(signals: Sequence[PostSignal]) -> FieldClusters:
             len(cluster.post_ids),
             cluster.activity_count,
             max(by_id[pid].signal.created_at for pid in cluster.post_ids).timestamp(),
+            cluster.id,
         ),
         reverse=True,
     )
@@ -470,7 +472,7 @@ def build_clusters(signals: Sequence[PostSignal]) -> FieldClusters:
     bridge_edges = [
         edge for edge in candidate_edges if owner[edge.source_id] != owner[edge.target_id]
     ]
-    bridge_edges.sort(key=lambda edge: -edge.match.score)
+    bridge_edges.sort(key=lambda edge: (-edge.match.score, str(edge.source_id), str(edge.target_id)))
     return FieldClusters(
         clusters=clusters,
         isolated_ids=[item.signal.id for item in isolated],

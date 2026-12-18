@@ -1,12 +1,8 @@
 # GitHub Issueの現在地
 
-F13はPR #123マージ・クラウド0012適用・通常Web/API起動まで完了。#112〜#121はOPENのまま。次担当は現状の要約を承認後に本文/クローズを整理する。F14の新規Issueは未作成。[引継ぎ書](antigravity-handover.md)。
+F13・F14（PR #125）および監査P2の `#95/#97/#98`（PR #129）は `main` 反映・クラウド `0013` 適用・通常Web/API起動まで完了。`#112〜#121` および `#95/#97/#98` はユーザー要約承認まで OPEN を維持する。公開デプロイ（#101）はユーザー指示により一旦保留。現在地の詳細は [status.md](status.md)。
 
-
-F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API299/Web73・型/全体ビルド、E2E全26件、保持移行と危険な巻戻し拒否を確認。PR #123マージ・クラウド0012移行済み。実OAuthは未確認、Issueの状態は次回要約承認までOPEN維持。承認済みの10件の進捗本文を反映済み。
-
-
-更新：2026-12-18。GitHubから再取得した状態を記録。CLOSEDは今回すべての受入条件を独立再検証した意味ではない。
+更新：2026-12-19。GitHubの状態とローカル検証記録を整理。CLOSEDは今回すべての受入条件を独立再検証した意味ではない。
 
 ## 現行アプリの残作業
 
@@ -16,17 +12,18 @@ F13進捗：#112〜#121はfeat/multi-organizationで実装・検証済み。API2
 | [#90](https://github.com/CSFreshmenUnion/koko/issues/90) | OPEN | [バックエンド] [P2] メンバー一覧の取得件数に上限とページングを設ける | メンバー一覧ページングの契約検討。 |
 | [#91](https://github.com/CSFreshmenUnion/koko/issues/91) | OPEN | [バックエンド] [P2] 活動一覧を上限付きで取得できるようにする | 活動一覧の範囲・ページング検討。 |
 | [#92](https://github.com/CSFreshmenUnion/koko/issues/92) | OPEN | [バックエンド] [P2] 活動内投稿の全件取得を見直す | 活動内投稿ページング検討。 |
-| [#95](https://github.com/CSFreshmenUnion/koko/issues/95) | OPEN | [バックエンド] [P2] リモートDB接続のTLS設定を検証する | リモートDBのTLS設定検証。現接続はTLS確認済み。 |
-| [#97](https://github.com/CSFreshmenUnion/koko/issues/97) | OPEN | [バックエンド] [P2] フィード・関連候補の性能を架空データで計測する | フィード・関連SQLの架空データ性能計測。 |
-| [#98](https://github.com/CSFreshmenUnion/koko/issues/98) | OPEN | [バックエンド] [P2] Supabase認証確認の遅延と障害時挙動を計測する | 認証問い合わせの遅延・障害計測。 |
+| [#95](https://github.com/CSFreshmenUnion/koko/issues/95) | OPEN | [バックエンド] [P2] リモートDB接続のTLS設定を検証する | PR #129でTLS強制設定・`--check-tls`・クラウドDB確認完了。承認後クローズ候補。 |
+| [#97](https://github.com/CSFreshmenUnion/koko/issues/97) | OPEN | [バックエンド] [P2] フィード・関連候補の性能を架空データで計測する | PR #129で100人規模ローカル計測完了（全p99＜125ms・[benchmarks.md](benchmarks.md)）。承認後クローズ候補。 |
+| [#98](https://github.com/CSFreshmenUnion/koko/issues/98) | OPEN | [バックエンド] [P2] Supabase認証確認の遅延と障害時挙動を計測する | PR #129で16並列遅延・429/5xx/タイムアウト503失敗テスト追加完了。承認後クローズ候補。 |
 | [#99](https://github.com/CSFreshmenUnion/koko/issues/99) | OPEN | [バックエンド] [P1] 採用OAuth方式の設定と実ログインを検証する | OAuth実ログイン→/meを各方式で確認。設定有効化だけで完了としない。 |
 | [#100](https://github.com/CSFreshmenUnion/koko/issues/100) | OPEN | [バックエンド] [P1] 実認証を通した複数ユーザー・別団体の最終確認をする | 現行実認証・複数利用者/別団体の通し。F13の自動検証は#116/#121。 |
-| [#101](https://github.com/CSFreshmenUnion/koko/issues/101) | OPEN | [バックエンド] [P1] 公開環境でのAPI・DB接続を検証する | 公開先・URL決定後のAPI/DB検証。未デプロイ。 |
+| [#101](https://github.com/CSFreshmenUnion/koko/issues/101) | OPEN | [バックエンド] [P1] 公開環境でのAPI・DB接続を検証する | ユーザー指示により本番サーバー公開は一旦保留中。再開決定後に検証。 |
 | [#106](https://github.com/CSFreshmenUnion/koko/issues/106) | OPEN | [フロントエンド] 投稿関連度表示とコミュニティ泡フィールド（/posts/field・/related拡張対応） | PR #109はmain反映済み。全受入確認と未通過E2Eを残す。 |
+| [#127](https://github.com/CSFreshmenUnion/koko/issues/127) | OPEN | [フロントエンド] F14・OAuth・コミュニティ表示の最終受入確認 | F14導線・採用OAuth実画面・関連/コミュニティ表示の最終受入確認。 |
 
-## F13 複数団体・ひな形プロフィール（機能ブランチ実装済み）
+## F13 複数団体・ひな形プロフィール（main反映・クラウド0012以降稼働済み）
 
-体験とAPI/DB契約はユーザー承認済み。BE/FE実装・main反映・クラウド0012移行・通常画面起動確認が完了。[F13](features/F13-multi-organization.md)と[詳細な作業・受入条件](multi-organization-issues.md)。
+体験とAPI/DB契約はユーザー承認済み。BE/FE実装・main反映・クラウド移行・通常画面起動確認が完了。承認後にクローズ整理予定。[F13](features/F13-multi-organization.md)と[詳細な作業・受入条件](multi-organization-issues.md)。
 
 | Issue | 状態 | 内容 | 依存・着手条件 |
 | --- | --- | --- | --- |

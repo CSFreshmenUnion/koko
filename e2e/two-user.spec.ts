@@ -84,7 +84,14 @@ test('A posts and B reads and likes it, and it survives a reload', async ({ brow
   await signIn(pageB, b);
   await pageB.getByRole('button', { name: new RegExp(body) }).press('Enter');
   const dialog = pageB.getByRole('dialog', { name: '投稿詳細' });
-  await expect(dialog.getByRole('button', { name: '検証A', exact: true })).toBeVisible();
+  const author = dialog.getByRole('link', { name: '検証A', exact: true });
+  const org = new URL(pageB.url()).pathname.replace(/\/home$/, '');
+  await expect(author).toHaveAttribute('href', org + '/members/' + users.get(a));
+  const [profile] = await Promise.all([pageB.context().waitForEvent('page'), author.click({ modifiers: ['ControlOrMeta'] })]);
+  await expect(profile.getByRole('heading', { name: '検証A' })).toBeVisible();
+  await expect(profile.getByRole('link', { name: 'フォロワー', exact: true }))
+    .toHaveAttribute('href', org + '/members/' + users.get(a) + '/followers');
+  await profile.close();
   await dialog.getByRole('button', { name: /いいね 0/ }).click();
   await expect(dialog.getByRole('button', { name: /いいね 1/ })).toHaveAttribute('aria-pressed', 'true');
 

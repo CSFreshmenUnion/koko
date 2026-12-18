@@ -1,10 +1,35 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import OrganizationApp from './OrganizationApp';
 
 beforeEach(() => { history.replaceState(null, '', '/organizations'); localStorage.clear(); });
 afterEach(cleanup);
 const profile = { id: 'user', displayName: '全体の名前', avatarUrl: null, bio: 'ひな形' };
+
+test('waits for the destination membership before mounting a different organization feed', async () => {
+  history.replaceState(null, '', '/orgs/a/home');
+  let resolve!: (response: Response) => void;
+  const pending = new Promise<Response>(done => { resolve = done; });
+  const request = vi.fn(async (path: string) => {
+    if (path.endsWith('/organizations')) return Response.json({ items: [{ id: 'a', name: '団体A' }, { id: 'b', name: '団体B' }] });
+    if (path === '/api/v1/orgs/b/me') return pending;
+    if (path.includes('/posts')) return Response.json({ items: [], nextCursor: null });
+    if (path.includes('/recommendations')) return Response.json([]);
+    return Response.json(profile);
+  });
+  render(<OrganizationApp identity="user" request={request} logout={vi.fn()} />);
+  await screen.findByRole('heading', { name: 'ホーム' });
+  act(() => {
+    history.pushState(null, '', '/orgs/b/home');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  expect(screen.queryByText('全体の名前')).toBeNull();
+  expect(request.mock.calls.some(([path]) => path.startsWith('/api/v1/orgs/b/posts'))).toBe(false);
+  resolve(Response.json({ ...profile, displayName: 'Bの名前' }));
+  expect(await screen.findByText('Bの名前')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'マイページ' })).toHaveAttribute('href', '/orgs/b/me');
+  expect(request.mock.calls.some(([path]) => path.startsWith('/api/v1/orgs/b/posts'))).toBe(true);
+});
 
 test('shows an empty organization list without forcing an invitation form', async () => {
   const request = vi.fn(async (path: string) => Response.json(path.endsWith('/organizations') ? { items: [] } : profile));

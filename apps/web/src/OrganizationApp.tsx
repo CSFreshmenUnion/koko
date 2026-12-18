@@ -64,15 +64,25 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     const controllers = new Set<AbortController>();
     const send: Request = async (url, options = {}) => {
       const controller = new AbortController();
+      const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+      function checkTab() {
+        if (signal.aborted || !orgId || !location.pathname.startsWith('/orgs/' + orgId + '/')) {
+          throw new DOMException('Aborted', 'AbortError');
+        }
+      }
+      checkTab();
+      const prefix = '/api/v1/orgs/' + encodeURIComponent(orgId!) + '/';
       controllers.add(controller);
       try {
-        const result = await request(url.replace('/api/v1/', '/api/v1/orgs/' + encodeURIComponent(orgId ?? '') + '/'),
-          { ...options, signal: options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal });
-        if (controller.signal.aborted || !location.pathname.startsWith('/orgs/' + orgId + '/')) throw new DOMException('Aborted', 'AbortError');
-        if (result.status === 404) {
-          const membership = url === '/api/v1/me' ? result : await request('/api/v1/orgs/' + orgId + '/me', { signal: controller.signal });
-          if (membership.status === 404 && !controller.signal.aborted) {
-            setMember(undefined);
+        const result = await request(url.replace(/^\/api\/v1\//, prefix), { ...options, signal });
+        checkTab();
+        if (result.status === 404 || result.status === 403) {
+          const membership = url === '/api/v1/me' ? result : await request(prefix + 'me', { signal });
+          checkTab();
+          if (membership.status === 404 || (membership.status === 403 &&
+            (await membership.clone().json().catch(() => null))?.error?.code === 'NOT_MEMBER')) {
+            checkTab();
+            setMembership(undefined);
             setOrgError('この団体の参加状態を確認できません。所属団体一覧から選び直してください。');
             setOrganizations(current => current?.filter(org => org.id !== orgId));
           }
@@ -91,14 +101,15 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     };
   }, [orgId, request]);
   useEffect(() => () => scoped.abort(), [scoped]);
-  const [member, setMember] = useState<Account>();
+  const [membership, setMembership] = useState<{ orgId: string; profile: Account }>();
+  const member = membership && membership.orgId === orgId ? membership.profile : undefined;
   const [orgError, setOrgError] = useState('');
   useEffect(() => {
-    setMember(undefined); setOrgError('');
+    setMembership(undefined); setOrgError('');
     if (!orgId) return;
     const controller = new AbortController();
     scoped.send('/api/v1/me', { signal: controller.signal }).then(read<Account>).then(value => {
-      if (!controller.signal.aborted) setMember(value);
+      if (!controller.signal.aborted) setMembership({ orgId, profile: value });
     }).catch(reason => { if (!controller.signal.aborted) setOrgError(reason.message); });
     return () => controller.abort();
   }, [orgId, scoped, retry]);
@@ -119,7 +130,7 @@ export default function OrganizationApp({ request, identity, logout, authFailure
       : orgId ? !organization ? <><h1>この団体は開けません</h1><p>所属団体一覧から選び直してください。</p></>
         : path === `/orgs/${orgId}/profile/setup` ? <ProfileEditor key={orgId} initial={member}
           heading="団体プロフィールの確認" note="全体プロフィールを引き継ぎました。この団体向けに変更できます。"
-          save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(setMember)}
+          save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(profile => setMembership({ orgId, profile }))}
           done={() => navigate(`/orgs/${orgId}/home`)} /> : <p role="status">団体を確認しています…</p>
       : path.startsWith('/account') ? path === '/account/settings' ? <ProfileEditor initial={account}
           heading="全体プロフィールの編集" note="新しく参加する団体のひな形です。既存の団体プロフィールは変わりません。"
@@ -127,11 +138,11 @@ export default function OrganizationApp({ request, identity, logout, authFailure
         : <section><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p>{account.bio || '自己紹介はまだありません。'}</p>
           <p>初回ログイン時の情報をもとに作成しました。団体参加時のひな形に使われます。</p><a href="/account/settings">全体プロフィールを編集</a></section>
       : path === '/organizations/new' ? <CreateOrganization<Account> request={request}
-          created={(org, profile) => { setOrganizations(old => [...(old ?? []), org]); setMember(profile); }}
+          created={org => setOrganizations(old => [...(old ?? []), org])}
           open={destination => navigate(destination)}
           back={() => navigate('/organizations')} />
-      : path === '/organizations/join' ? <Join request={request} joined={(org, profile) => {
-          setOrganizations(old => [...(old ?? []), org]); setMember(profile); navigate(`/orgs/${org.id}/profile/setup`);
+      : path === '/organizations/join' ? <Join request={request} joined={org => {
+          setOrganizations(old => [...(old ?? []), org]); navigate(`/orgs/${org.id}/profile/setup`);
         }} />
       : <section><h1>所属団体一覧</h1><p>{account.displayName}さんの参加先です。別タブで別の団体も開けます。</p>
           {!organizations.length && <p>まだ所属している団体はありません。新しい団体を作成するか、招待コードで参加してください。</p>}

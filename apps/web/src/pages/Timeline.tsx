@@ -102,7 +102,7 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
         {view === 'bubbles' && <button disabled={reduced} onClick={toggle}>
           {reduced ? 'OS設定で停止中' : paused ? '動きを再開' : '動きを止める'}
         </button>}
-        <button className="compose" onClick={compose}>＋ 投稿する</button>
+        <button className="compose" onClick={() => compose()}>＋ 投稿する</button>
       </div>
     </header>
     <form role="search" onSubmit={e => { e.preventDefault(); search(tag); }}>

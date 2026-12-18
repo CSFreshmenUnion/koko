@@ -1,5 +1,7 @@
 # 仕様書の入口（SDD運用）
 
+追加予定：[F13 複数団体・全体/団体プロフィール](features/F13-multi-organization.md)、[BE/FE別Issue10件案](multi-organization-issues.md)。体験はユーザー合意済み、API/DB設計はレビュー用、実装とIssue投稿は未実施。
+
 バックエンドの監査結果・新規Issue14件の投稿案は [backend-audit.md](backend-audit.md)。承認後にIssue #88〜#101登録済みであり、改善案を決定済み仕様と扱わない。
 
 現在の実装場所・検証結果は最初に [status.md](status.md) で確認する。main、未マージのローカル実装、画面接続待ちを混同しない。過去の進捗は議事録とGit履歴へ残し、現在版の文書に古い状態を重ねない。

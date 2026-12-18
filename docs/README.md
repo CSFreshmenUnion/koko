@@ -10,6 +10,7 @@
 | [spec.md](spec.md) | 全体仕様（原本） |
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |
+| [cloud-database.md](cloud-database.md) | SupabaseクラウドDBへの接続・データ移行・切り替え |
 | [backend.md](backend.md) | バックエンド設計 |
 | [backend-handover.md](backend-handover.md) | バックエンド引継ぎ書（実装状況・環境・残作業） |
 | [mvp-verification.md](mvp-verification.md) | MVPの統合確認の範囲・手順・結果 |

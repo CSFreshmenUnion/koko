@@ -22,6 +22,7 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 
 ## 接続とセキュリティ
 
+- クラウドDBへの集約方針と切り替えは[cloud-database.md](cloud-database.md)。Dockerではcompose.supabase.yamlを併用し、標準ComposeのローカルDB固定接続を上書きする。
 - DATABASE_URLにはAPI用のDB所有ロール/BYPASSRLS権限を持つロールを使う。全アプリテーブルでRLS有効、公開クライアントから直接使うポリシーはない。
 - SUPABASE_URL / SUPABASE_PUBLISHABLE_KEYで認証を検証。SUPABASE_LOCAL_EMAIL_AUTH=trueの時だけ指定ローカルHTTPを許可。検証/本番はHTTPS。
 - 認証と所属は全非公開APIで検証。同団体の別人が本人専用更新をする場合403、他団体の個別対象は404。

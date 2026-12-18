@@ -2,6 +2,8 @@
 
 更新: 2026-12-18。PostgreSQL。実スキーマの正は対象コードの `apps/api/migrations/versions/`。
 
+ユーザー指示でアプリデータもSupabaseクラウドDBへ集約する。接続・既存データ移行・切り替え状況は[cloud-database.md](cloud-database.md)。設定を用意したことと、移行完了を区別する。
+
 | リビジョン | mainの内容 |
 | --- | --- |
 | 0001_baseline | 初期基準 |

@@ -26,3 +26,9 @@ def test_openapi_describes_authentication_and_error_responses():
             assert response_body["schema"]["$ref"] == "#/components/schemas/ErrorResponse"
     join_responses = paths["/api/v1/organizations/join"]["post"]["responses"]
     assert "Retry-After" in join_responses["429"]["headers"]
+    field_operation = paths["/api/v1/posts/field"]["get"]
+    assert {"HTTPBearer": []} in field_operation["security"]
+    assert "422" not in field_operation["responses"]
+    for status in ("400", "401", "403", "503"):
+        response_body = field_operation["responses"][status]["content"]["application/json"]
+        assert response_body["schema"]["$ref"] == "#/components/schemas/ErrorResponse"

@@ -10,6 +10,7 @@ import { OrganizationAdminPage, type OrganizationAdminApi } from './Organization
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
 import { DraftScope } from './drafts';
+import { readEntry, updateEntry } from './tabState';
 import { usePageTitle } from '../pageTitle';
 
 import PostForm from './PostForm';
@@ -127,9 +128,10 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
   function navigate(path: string, replace = false, topic?: string) {
     if (!confirmLeave(dirty)) return;
     setInitialTag('');
-    const state = { pageIndex: index.current, ...(topic ? { topic } : {}) };
+    const state = { pageIndex: index.current };
     if (replace) history.replaceState(state, '', path);
     else history.pushState({ ...state, pageIndex: ++index.current }, '', path);
+    if (topic) updateEntry(draftScope, { topic });
     setPath(path);
   }
 
@@ -170,7 +172,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
         openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
         likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
         edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />
-    </> : writing ? <PostForm feed={feed} initialTag={history.state?.topic} preview={preview} back={() => navigate(home, true)}
+    </> : writing ? <PostForm feed={feed} initialTag={readEntry(draftScope).topic} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
       : <>
         <Timeline motion={motion} initialTag={initialTag} feed={feed} created={created}

@@ -8,7 +8,13 @@ import HomePage from './pages/HomePage';
 import { createAccounts } from './pages/profileApi';
 
 vi.mock('./supabase', () => ({ supabase: null }));
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  history.replaceState(null, '', '/');
+  sessionStorage.clear();
+  localStorage.clear();
+});
 
 it('keeps the feed private without Supabase', () => {
   render(<App />);

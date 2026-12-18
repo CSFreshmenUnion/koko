@@ -74,6 +74,15 @@ function Scope({ label, value, change }: { label: string; value: Visibility; cha
 }
 
 const length = (s: string) => Array.from(s.trim()).length;
+const normalizeTagName = (name: string) => name.normalize('NFKC').trim();
+
+function sameTags(tags: ProfileTag[], saved: ProfileTag[]) {
+  return tags.length === saved.length && tags.every((tag, i) => {
+    const other = saved[i];
+    return tag.kind === other.kind && tag.visibility === other.visibility &&
+      normalizeTagName(tag.name).toLowerCase() === normalizeTagName(other.name).toLowerCase();
+  });
+}
 
 function Editor({ api, initial, saved }: { api: Accounts; initial: Profile; saved: Props['saved'] }) {
   const [base, setBase] = useState(initial);
@@ -101,7 +110,9 @@ function Editor({ api, initial, saved }: { api: Accounts; initial: Profile; save
   if (draft.displayName.trim() !== base.displayName) changes.displayName = draft.displayName.trim();
   if (draft.bio.trim() !== base.bio) changes.bio = draft.bio.trim();
   if (draft.visibility !== base.visibility) changes.visibility = draft.visibility;
-  if (draft.tags !== base.tags) changes.tags = draft.tags.map(tag => ({ ...tag, name: tag.name.normalize('NFKC').trim() }));
+  if (!sameTags(draft.tags, base.tags)) {
+    changes.tags = draft.tags.map(tag => ({ ...tag, name: normalizeTagName(tag.name) }));
+  }
   const disabled = saving || invalid || !Object.keys(changes).length;
   async function submit(event: FormEvent) {
     event.preventDefault();

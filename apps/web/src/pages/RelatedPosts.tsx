@@ -29,11 +29,12 @@ export default function RelatedPosts({ feed, id, open }: Props) {
   if (!items) return <p role="status">関連する投稿を読み込み中…</p>;
   if (!items.length) return <p role="status">関連する投稿がありません</p>;
   return <div className="related-posts">
-    {items.map(({ post, reason }) => (
+    {items.map(({ post, reason, score }) => (
       <button key={post.id} onClick={() => open(post)}>
         <strong>{post.author.displayName}の{post.rootPostId ? '返信' : '投稿'}</strong>
         <span>{post.title && post.title + '　'}{post.body}</span>
-        <small>共通のタグ：{reason.commonTags.join('、')}</small>
+        <small>{typeof score === 'number' && score > 0 && <b className="match-score">関連度 {score}%</b>}
+          {reason.summary || '共通のタグ：' + reason.commonTags.join('、')}</small>
       </button>
     ))}
   </div>;

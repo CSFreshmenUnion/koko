@@ -29,12 +29,13 @@ export function validate({ body, title, tags }: { body: string; title: string; t
   return problems;
 }
 
-export default function PostForm({ feed, preview, back, done, replyToId, editing }: {
+export default function PostForm({ feed, preview, back, done, replyToId, editing, initialTag = '' }: {
+  initialTag?: string;
   editing?: Post;
   feed: Feed; replyToId?: string; preview?: boolean; back?: () => void; done: (post: Post) => void;
 }) {
-  const draft = useDraft(editing ? null : replyToId ? 'reply.' + replyToId : 'new', {
-    body: editing?.body ?? '', title: editing?.title ?? '', tags: editing?.tags.join(', ') ?? '',
+  const draft = useDraft(editing ? null : replyToId ? 'reply.' + replyToId : initialTag ? 'topic.' + initialTag : 'new', {
+    body: editing?.body ?? '', title: editing?.title ?? '', tags: editing?.tags.join(', ') ?? initialTag,
   });
   const { body, title, tags: rawTags } = draft.fields;
   const reply = Boolean(replyToId || editing?.rootPostId || editing?.replyToId);

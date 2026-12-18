@@ -70,6 +70,20 @@
 .timeline .open-conversation { font-size:14px; padding:6px 14px }
 .timeline .reply-target { margin:12px 0 6px; padding:10px 14px; border-radius:12px; background:white; border:1px solid #e0e8e5; font-size:14px; color:#415652; overflow-wrap:anywhere }
 @media(prefers-reduced-motion:reduce){ .post-list,.bubbles { animation:none } .timeline .view-switch button { transition:none } }
-@media(max-width:480px){ .view-switch span { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) } }
+.community-field { display:grid; grid-template-columns:minmax(0,1fr); gap:24px }
+.island { padding:clamp(12px,2vw,24px); border-radius:24px; background:linear-gradient(145deg,#e2f6ef,#f6fbfa); border:1px solid #c8e6dd; overflow-wrap:anywhere }
+.island:nth-child(even) { background:linear-gradient(145deg,#eeedff,#fafaff); border-color:#deddf4 }
+.island.waiting { background:transparent; border:1px dashed #8aaea5 }
+.island-head,.island-stats { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.island-head { justify-content:space-between }
+.island h2 { font-size:1.18rem; margin:0; color:#153e38 }
+.timeline .island-head button { font-size:14px; color:#095743; border-color:#a5d2c6 }
+.island-stats { margin-top:10px; font-size:13px; color:#36534f }
+.island-stats strong,.match-score { background:#116954; color:white; padding:4px 9px; border-radius:20px }
+.match-score { display:inline-block; margin-right:8px }
+.island-terms { font-size:14px; color:#425e59; margin:8px 0 }
+.island .bubbles:not(:empty) { grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)) }
+.island .bubbles button { max-width:260px; padding:min(10%,28px) }
+@media(max-width:480px){ .timeline .view-switch button { font-size:13px; padding:6px 8px } }
 @media(max-width:480px){ .home-tools { width:100%; gap:8px } .home-tools .compose { margin-left:auto } .timeline .home-tools > button:not(.compose) { padding:8px 12px } }
 .bubble-tools { display:flex; justify-content:flex-end; margin-top:-6px } .timeline .bubble-tools button { font-size:13px; padding:6px 12px }

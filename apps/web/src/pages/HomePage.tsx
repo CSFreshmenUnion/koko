@@ -109,11 +109,12 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  function navigate(path: string, replace = false) {
+  function navigate(path: string, replace = false, topic?: string) {
     if (!confirmLeave(dirty)) return;
     setInitialTag('');
-    if (replace) history.replaceState({ pageIndex: index.current }, '', path);
-    else history.pushState({ pageIndex: ++index.current }, '', path);
+    const state = { pageIndex: index.current, ...(topic ? { topic } : {}) };
+    if (replace) history.replaceState(state, '', path);
+    else history.pushState({ ...state, pageIndex: ++index.current }, '', path);
     setPath(path);
   }
 
@@ -139,10 +140,11 @@ export default function HomePage({ feed, failure, accounts, viewer, draftScope, 
         openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
         likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
         edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />
-    </> : writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
+    </> : writing ? <PostForm feed={feed} initialTag={history.state?.topic} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
       : <>
-        <Timeline motion={motion} initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} memory={memory} />
+        <Timeline motion={motion} initialTag={initialTag} feed={feed} created={created}
+          compose={topic => navigate(compose, false, topic)} memory={memory} />
         {accounts && viewer && <Discovery recommended api={accounts} viewer={viewer}
           browse={() => navigate(url('/members'))} settings={() => navigate(url('/settings'))} />}
       </>}

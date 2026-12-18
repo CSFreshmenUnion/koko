@@ -33,6 +33,7 @@ function fakeFeed(items: Post[]): Feed & { list: ReturnType<typeof vi.fn> } {
   return {
     list, detail: vi.fn(async (id: string) => items.find(p => p.id === id) ?? Promise.reject(new Error('404'))),
     replies: vi.fn(async () => ({ items: [], nextCursor: null })), related: vi.fn(async () => []),
+    field: async () => ({ clusters: [], isolated: items, bridgeEdges: [] }),
     create: vi.fn(async draft => post('9', { body: draft.body })), like: never, edit: never, remove: never, likes: never,
   };
 }
@@ -134,8 +135,8 @@ it('switches between bubbles and a list with author, time, tags and counts, and 
   const feed = fakeFeed([post('1', { title: '夜の地図' }), post('2')]);
   render(<Home feed={feed} />);
   await screen.findByText('夜の地図');
-  expect(screen.getByRole('button', { name: 'バブル表示' })).toHaveAttribute('aria-pressed', 'true');
-  await userEvent.click(screen.getByRole('button', { name: 'リスト表示' }));
+  expect(screen.getByRole('button', { name: 'コミュニティ表示' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   const list = screen.getByRole('list', { name: '投稿一覧' });
   expect(list).toHaveTextContent('凪1');
   expect(list).toHaveTextContent('#写真');
@@ -147,7 +148,30 @@ it('switches between bubbles and a list with author, time, tags and counts, and 
   expect(screen.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
   cleanup();
   render(<Home feed={feed} />);
-  expect(screen.getByRole('button', { name: 'リスト表示' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: '一覧表示' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('keeps paged posts in both views without reviving stale field content', async () => {
+  const posts = [post('1'), post('2')];
+  const feed = fakeFeed(posts);
+  feed.list.mockResolvedValueOnce({ items: posts, nextCursor: 'next' })
+    .mockResolvedValueOnce({ items: [post('3')], nextCursor: null });
+  feed.field = async () => ({
+    clusters: [{ id: 'photos', label: '写真の話', primaryTag: '写真', tags: ['写真'], keywords: ['撮影'],
+      postCount: 2, memberCount: 2, activityCount: 0, edges: [], posts: [post('1', { body: '古い本文' }), post('2')] }],
+    isolated: [post('4')], bridgeEdges: [],
+  });
+  render(<Home feed={feed} />);
+  await screen.findByText('写真の話');
+  await userEvent.click(screen.getByText('もっと見る'));
+  await screen.findByText('本文3');
+  expect(screen.queryByText('古い本文')).toBeNull();
+  expect(screen.queryByText('本文4')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
+  expect(screen.getByRole('list', { name: '投稿一覧' }).querySelectorAll('li')).toHaveLength(3);
+  await userEvent.click(screen.getByRole('button', { name: 'コミュニティ表示' }));
+  expect(await screen.findByText('本文3')).toBeVisible();
+  expect(feed.list).toHaveBeenCalledTimes(2);
 });
 
 it('shows applied conditions as chips that can be removed one by one', async () => {

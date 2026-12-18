@@ -1,0 +1,113 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { CreateOrganization, OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  history.replaceState(null, '', '/organizations/new');
+});
+afterEach(cleanup);
+
+test('creates an organization, shows invite code once without storage, and prevents double submit', async () => {
+  let resolveSubmit!: (res: Response) => void;
+  const request = vi.fn(
+    () =>
+      new Promise<Response>(resolve => {
+        resolveSubmit = resolve;
+      })
+  );
+  const created = vi.fn();
+  const open = vi.fn();
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.assign(navigator, { clipboard: { writeText } });
+
+  render(<CreateOrganization request={request} created={created} open={open} back={vi.fn()} />);
+
+  fireEvent.change(screen.getByLabelText('団体名（必須）'), { target: { value: '新しいサークル' } });
+  fireEvent.change(screen.getByLabelText('説明（任意）'), { target: { value: '説明文' } });
+
+  const submitButton = screen.getByRole('button', { name: '団体を作成' });
+  fireEvent.click(submitButton);
+  fireEvent.click(submitButton);
+  expect(request).toHaveBeenCalledTimes(1);
+
+  resolveSubmit(
+    Response.json(
+      {
+        organization: { id: 'org-new', name: '新しいサークル', joinedAt: '2026-12-19T00:00:00Z', role: 'admin', isOwner: true },
+        profile: { id: 'user-1', displayName: '作成者', avatarUrl: null, bio: '', tags: [], visibility: 'org', organization: { id: 'org-new', name: '新しいサークル' }, profileCompleted: true },
+        inviteCode: 'secret-once-code-1234',
+      },
+      { status: 201 }
+    )
+  );
+
+  expect(await screen.findByText('secret-once-code-1234')).toBeVisible();
+  expect(created).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(localStorage)).not.toContain('secret-once-code-1234');
+  expect(JSON.stringify(sessionStorage)).not.toContain('secret-once-code-1234');
+  expect(location.href).not.toContain('secret-once-code-1234');
+
+  fireEvent.click(screen.getByRole('button', { name: '招待コードをコピー' }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('secret-once-code-1234'));
+  fireEvent.click(screen.getByRole('button', { name: '団体プロフィールを確認して進む' }));
+  expect(open).toHaveBeenCalledWith('/orgs/org-new/profile/setup');
+});
+
+test('owner sees rotate and administrator role buttons while appointed admin only sees rotate', async () => {
+  const ownerApi: OrganizationAdminApi = {
+    getAdministration: vi.fn().mockResolvedValue({
+      organization: { id: 'org-1', name: 'テスト団体' },
+      viewerRole: 'admin',
+      viewerIsOwner: true,
+      canRotateInviteCode: true,
+      canManageAdministrators: true,
+      members: [
+        { id: 'u-owner', displayName: '作成者さん', avatarUrl: null, role: 'admin', isOwner: true },
+        { id: 'u-member', displayName: 'メンバーさん', avatarUrl: null, role: 'member', isOwner: false },
+      ],
+    }),
+    rotateInviteCode: vi.fn().mockResolvedValue({ organizationId: 'org-1', inviteCode: 'rotated-code-9999' }),
+    setAdministrator: vi.fn().mockResolvedValue({
+      id: 'u-member',
+      displayName: 'メンバーさん',
+      avatarUrl: null,
+      role: 'admin',
+      isOwner: false,
+    }),
+  };
+
+  render(<OrganizationAdminPage api={ownerApi} back={vi.fn()} />);
+  expect(await screen.findByText('作成者（解除不可）')).toBeVisible();
+  expect(screen.getByRole('button', { name: '管理者に指定' })).toBeVisible();
+
+  fireEvent.click(screen.getByRole('button', { name: '管理者に指定' }));
+  expect(await screen.findByRole('button', { name: '管理者を解除' })).toBeVisible();
+
+  fireEvent.click(screen.getByRole('button', { name: '招待コードを再発行' }));
+  fireEvent.click(screen.getByRole('button', { name: '新しいコードを発行する' }));
+  expect(await screen.findByText('rotated-code-9999')).toBeVisible();
+
+  cleanup();
+
+  const appointedApi: OrganizationAdminApi = {
+    ...ownerApi,
+    getAdministration: vi.fn().mockResolvedValue({
+      organization: { id: 'org-1', name: 'テスト団体' },
+      viewerRole: 'admin',
+      viewerIsOwner: false,
+      canRotateInviteCode: true,
+      canManageAdministrators: false,
+      members: [
+        { id: 'u-owner', displayName: '作成者さん', avatarUrl: null, role: 'admin', isOwner: true },
+        { id: 'u-member', displayName: 'メンバーさん', avatarUrl: null, role: 'admin', isOwner: false },
+      ],
+    }),
+  };
+
+  render(<OrganizationAdminPage api={appointedApi} back={vi.fn()} />);
+  expect(await screen.findByRole('button', { name: '招待コードを再発行' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: '管理者に指定' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '管理者を解除' })).not.toBeInTheDocument();
+});

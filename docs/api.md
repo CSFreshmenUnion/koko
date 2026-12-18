@@ -1,6 +1,6 @@
 # API契約
 
-F14（未実装）の団体作成・コード再発行・管理者操作は[追加仕様](features/F14-organization-administration.md)を参照。APIパス/bodyは実装者の契約レビュー前の案で、現在のAPIとして呼び出さない。
+F14の団体作成・コード再発行・管理者操作はBE/FE実装およびテスト検証を完了（詳細は[F14仕様](features/F14-organization-administration.md)）。クラウドDBの0013適用・承認済み既存作成者割当・稼働中サービス再起動は次工程。
 
 
 
@@ -85,3 +85,13 @@ F12 PostはupdatedAt（未編集null）とisDeletedを追加。削除時はbody=
 | /orgs/{organization_id}/me・posts・members等 | 既存APIの末尾・メソッド・応答を維持。全団体ルーターに明示団体パスを追加 |
 
 UUID形式不正400、未所属の明示団体404。旧APIはactive所属が複数なら409 ORGANIZATION_REQUIRED、0件の団体限定操作403、GET /meは従来通り未所属200。旧joinは従来の単一所属互換として参加履歴があれば409。複数団体への追加は/account/organizations/joinを使う。
+
+## F14 API（団体作成・招待コード再発行・管理者指定）
+
+| API | 応答・権限契約 |
+| --- | --- |
+| GET /account/organizations | `{ items: [{ id, name, joinedAt, role, isOwner }] }`。active所属のみ |
+| POST /account/organizations | 入力 `{ name (1..100字), description? (0..500字) }`（未知キー400）。作成・`created_by`設定・creatorの`admin`所属・団体プロフィール初期コピー（`profileCompleted=true`）を原子的に作成し、`201 { organization, profile, inviteCode }`。平文コードは応答直後のみ |
+| GET /orgs/{organization_id}/administration | 当該団体の作成者または指定管理者（active所属）のみ。最小一覧 `{ organization, viewerRole, viewerIsOwner, canRotateInviteCode, canManageAdministrators, members: [{ id, displayName, avatarUrl, role, isOwner }] }`（非公開bio/タグ/他団体情報なし）。一般メンバー403、非所属/退会済み/他団体404 |
+| POST /orgs/{organization_id}/invite-code | 作成者または指定管理者のみ。旧コードを即時無効化して再発行し、`{ organizationId, inviteCode }` を返す（一般メンバー403、非所属404） |
+| PUT /orgs/{organization_id}/administrators/{member_id} | 作成者のみ（指定管理者は403）。入力 `{ isAdmin: boolean }`（未知キー400）。同団体activeメンバーを`admin`/`member`へ切替。作成者自身の降格は `409 OWNER_IMMUTABLE`、他団体・退会済み・不存在は404 |

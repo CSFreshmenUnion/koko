@@ -1,6 +1,6 @@
 # DB仕様
 
-クラウドは0012適用済み。F14のcreated_by等は未追加で、承認済みの既存owner割当も未適用。新migrationと権限実装後にactive所属を再確認して設定する。[F14](features/F14-organization-administration.md)。
+F14の `0013_organization_admin` はコード・専用テストDB（upgrade/downgrade/re-upgrade）で実装・検証済み。クラウドは0012適用済みで、0013適用および承認済み既存owner1組の割当は次工程でバックアップ取得後に実施する。[F14](features/F14-organization-administration.md)。
 
 
 
@@ -49,3 +49,7 @@ F13の0011/0012は機能ブランチに追加済み。専用DBで保持移行を
 0011_validate_feed_limitsは既存の本文/タグ長制約をVALIDATEするだけ。0012_multiple_organizationsはorganization_profiles（団体/利用者の複合PK/FK、表示名/画像/自己紹介/公開範囲/完了状態/更新日時）、membershipのjoined_atと利用者検索索引を追加。既存ユーザーからプロフィールをバックフィルし、user_id単独UNIQUEを外す。新規membership時はトリガーで全体から初期コピー。全体の変更は同期しない。RLS有効。
 
 0012のdowngradeは複数所属があれば変更前に拒否。単一所属でも追加表/列/プロフィールは削除せず残すため、旧コードへの本番切り戻しは別の運用判断が必要。コードの巻戻しだけで更新内容を同期できるとは扱わない。クラウドへのpytestやDB削除は禁止。
+
+## F14追加スキーマ（0013_organization_admin）
+
+`0013_organization_admin`（親 `0012_multiple_organizations`）は `organizations` に `created_by uuid REFERENCES users(id) ON DELETE SET NULL` と非NULL部分索引 `organizations_created_by_idx` を追加する。既存団体は初期値 `NULL` のまま保持し、既存の `memberships.role`（`'member' | 'admin'`）と組み合わせて作成者・指定管理者権限を管理する。`organizations` テーブルの RLS は 0005 から継続して有効。

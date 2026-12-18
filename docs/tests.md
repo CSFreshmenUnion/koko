@@ -1,36 +1,25 @@
 # テストと受入確認
 
-更新: 2026-12-18。実装の場所と検証の場所を分けて記録する。
-
-## 確認済み
+更新：2026-12-18。対象コードと検証環境を分ける。
 
 | 対象 | 環境 | 結果 |
 | --- | --- | --- |
-| main API | PostgreSQL 17を使う既存CI | 183件成功 |
-| PR #41 c25877dの画面 | ローカル | 型チェック、単体10件、E2E3件、全体ビルド成功 |
-| F12 9ebd4f1 | 専用PostgreSQL、0010 | API223件成功、skipなし。巻戻し/再適用、権限・非公開・ページング・競合・サンプル/OpenAPI |
-| F12ブランチの既存画面 | ローカル | 型チェック、単体10件、全体ビルド成功 |
+| F12 9ebd4f1 | 専用ローカルPostgreSQL | API223件、0010巻戻し/再適用・権限/競合成功。現在はmain反映済み |
+| PR #79のmain統合版 | 0010対応の専用ローカルDB | API262件成功・skipなし |
+| 同じPRのWeb | 隔離worktree | 型、38テスト、Web本番ビルド成功。pnpmの自動再配置を避け既存ツールを直接実行 |
+| 統合前の全体ビルド | ローカル | Plasmicを含むpnpm build成功。main統合後の再確認はWebビルド |
+| 実メール認証1人 | クラウドAuth＋アプリDB | 招待参加/表示名/投稿/再取得/いいねを確認 |
+| クラウドDB移行/0010 | Supabase PostgreSQL | 内容照合/RLS、限定API保存・編集削除確認。本人ID指定の制御呼び出しを含む |
 
-文書整理ブランチはmainのコードなので、APIテストは183件が対象。TEST_DATABASE_URLなしではDBテストがskipする。F12用サンプルはmainのrootサンプル検証へ混ぜない。
+## 必須チェック
 
-## 必須コマンド
+pnpm typecheck、pnpm test、pnpm build、API変更時はpnpm test:api。DBテストは専用ローカルDBへ接続し、TEST_DATABASE_URLなしのskipを成功件数へ混ぜない。クラウド実データへpytestを実行しない。DB削除禁止。
 
-```sh
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm test:api
-```
+## 未確認
 
-APIのDBテストは [backend.md](backend.md#postgresql統合テスト) に従い専用DBで実行する。E2Eは開発サーバーに対して `pnpm test:e2e`。Chromium未導入はアプリ不具合と区別し `pnpm exec playwright install chromium` で用意する。
+- Discord/GitHub/Slackの実OAuth。Googleは資格情報待ち。
+- 実認証・別ブラウザでの同団体A/Bと別団体C、投稿/関連/返信/F12の通し。
+- 公開デプロイ環境での動作と発表用デモ。
+- UI改善Issueの各受入条件。GitHubでCLOSEDでも、今回独立に全項目を再検証した意味ではない。
 
-## 残る受入条件
-
-- 実Supabaseログイン、招待、初期設定、別ブラウザの同団体2人＋別団体1人。
-- 投稿→理由付き関連→返信→返信への返信→再取得、他団体404。
-- アカウント編集、本人いいね一覧、フォロー、本人編集/削除をFEへ接続して確認。
-- 削除後の会話の印、他人の返信、件数・関連・いいね整合。
-- 401/403/404、通信切断、トークン更新、ログアウト/利用者切替、ページ追加、375px幅/キーボード。
-- 検証環境への移行・デプロイと録画。プレビュー成功と実認証/DB成功を分ける。
-
-実行日時・コミット・接続先の種別・成功/失敗/skip件数を [mvp-verification.md](mvp-verification.md) と議事録に残し、秘密値は書かない。
+再現手順と結果は[mvp-verification.md](mvp-verification.md)、各OAuthは[auth-providers.md](auth-providers.md)。秘密値を記録しない。

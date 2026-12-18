@@ -17,7 +17,7 @@
 | GitHub Issueの更新方法 | 更新要約を先に提示して承認後に反映。FE/BE別、既存担当は保持 |
 | 議事録 | docs/gijiroku.mdをコミット対象。最新10件と有効な重要記録を読む |
 
-F12の具体的な入力/出力/権限/削除後の扱いは [F12](../features/F12-account-social-management.md) と [API](../api.md)。コードはローカル9ebd4f1のみで、文書のmain反映とコード反映は別。
+F12の具体的な入力/出力/権限/削除後の扱いは [F12](../features/F12-account-social-management.md) と [API](../api.md)。F12コード9ebd4f1はmain反映済み。クラウド0010も適用済み。認証・クラウド設定のPR #79は別のmain反映済み差分。
 
 ## 初期計画の扱い
 

@@ -21,7 +21,7 @@
 
 プロフィール全体とタグごとに団体内（org）または非公開（private）を設定する。プロフィールが非公開でも共有フィールドの投稿者名は表示する。タグを変更しないときはPATCHから省き、変更時は非公開タグを含めて送る。
 
-「元の投稿」「返信」を切り替え、新しい順に追加取得する。追加バックエンド `9ebd4f1` の `GET /api/v1/members/{id}/posts?kind=posts|replies&cursor=...` を使用する。未導入時もプロフィールの閲覧・編集は利用できる。
+「元の投稿」「返信」を切り替え、新しい順に追加取得する。main F12 (`9ebd4f1`) の `GET /api/v1/members/{id}/posts?kind=posts|replies&cursor=...` を使用する。未導入時もプロフィールの閲覧・編集は利用できる。
 
 ## 入力・バリデーション
 - 表示名: 必須、1〜30文字。
@@ -64,7 +64,7 @@ F01
 
 本人と他の公開プロフィールから「フォロー中」(`/members/:id/following`) と「フォロワー」(`/members/:id/followers`) の専用ページを開く。表示するのはAPIが返す公開メンバーと公開タグだけ。一覧からプロフィールへ移動できる。一覧を開くたびに再取得し、追加読み込み・0件・取得失敗・再試行に対応する。無効なカーソルでは先頭から取得する。
 
-追加バックエンド `9ebd4f1` の `GET/PUT/DELETE /api/v1/members/{id}/follow` と `GET /api/v1/members/{id}/following`、`GET /api/v1/members/{id}/followers` を使用する。F03の相互承認、通知、専用フィードは対象外。
+main F12 (`9ebd4f1`) の `GET/PUT/DELETE /api/v1/members/{id}/follow` と `GET /api/v1/members/{id}/following`、`GET /api/v1/members/{id}/followers` を使用する。F03の相互承認、通知、専用フィードは対象外。
 
 ## 未決事項
 - アイコンは画像アップロードか URL か

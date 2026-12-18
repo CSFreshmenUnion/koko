@@ -63,7 +63,7 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
       {own && likes && <button aria-pressed={kind === 'likes'} onClick={() => setKind('likes')}>いいね</button>}
     </div>
     {kind === 'likes' ? own && likes && <Likes {...likes} />
-      : <MemberPosts key={kind} api={api} id={profile.id} kind={kind} />}
+      : <MemberPosts key={kind} api={api} id={profile.id} kind={kind} search={likes?.search} />}
   </section>;
 }
 

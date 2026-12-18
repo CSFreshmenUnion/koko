@@ -8,6 +8,15 @@ from sqlalchemy import Connection, text
 
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import MEMBER_ERRORS, ApiError, error_description
+from app.matching import (
+    RELATED_THRESHOLD,
+    MatchScore,
+    PostSignal,
+    compute_idf,
+    prepare_signal,
+    score_pair,
+    build_clusters,
+)
 from app.tags import check_storable, normalize_tag, unique_tags
 
 router = APIRouter(prefix="/api/v1/posts", tags=["posts"], responses=MEMBER_ERRORS)
@@ -85,11 +94,42 @@ class PostPage(BaseModel):
 
 class RelatedReason(BaseModel):
     commonTags: list[str]
+    crossMatchedTags: list[str] = Field(default_factory=list)
+    matchedKeywords: list[str] = Field(default_factory=list)
+    sharedTopics: list[str] = Field(default_factory=list)
+    summary: str = ""
 
 
 class RelatedPost(BaseModel):
     post: Post
+    score: int = Field(default=0, ge=0, le=100)
     reason: RelatedReason
+
+
+class PostEdge(BaseModel):
+    sourceId: UUID
+    targetId: UUID
+    score: int = Field(ge=0, le=100)
+    reason: RelatedReason
+
+
+class PostCluster(BaseModel):
+    id: str
+    label: str
+    primaryTag: str | None
+    tags: list[str]
+    keywords: list[str]
+    postCount: int
+    memberCount: int
+    activityCount: int
+    posts: list[Post]
+    edges: list[PostEdge]
+
+
+class FieldResponse(BaseModel):
+    clusters: list[PostCluster]
+    isolated: list[Post]
+    bridgeEdges: list[PostEdge]
 
 
 POST_COLUMNS = """
@@ -205,6 +245,96 @@ def list_posts(
     return read_page(connection, user_id, organization_id, None, cursor, limit, q, tag)
 
 
+def _load_author_tags(connection: Connection, organization_id: UUID, author_ids: set[UUID]) -> dict[UUID, frozenset[str]]:
+    if not author_ids:
+        return {}
+    rows = connection.execute(
+        text("""
+            SELECT ut.user_id, lower(t.name) AS tag
+            FROM user_tags ut
+            JOIN tags t ON t.id = ut.tag_id
+            WHERE ut.organization_id = :org AND ut.user_id = ANY(:ids) AND ut.visibility = 'org'
+        """),
+        {"org": organization_id, "ids": list(author_ids)},
+    ).mappings()
+    grouped: dict[UUID, set[str]] = {}
+    for row in rows:
+        grouped.setdefault(row["user_id"], set()).add(row["tag"])
+    return {uid: frozenset(values) for uid, values in grouped.items()}
+
+
+def _to_reason(match: MatchScore) -> RelatedReason:
+    return RelatedReason(
+        commonTags=match.common_tags,
+        crossMatchedTags=match.cross_matched_tags,
+        matchedKeywords=match.matched_keywords,
+        sharedTopics=match.shared_topics,
+        summary=match.summary,
+    )
+
+
+def _to_signal(post: Post, author_tags: dict[UUID, frozenset[str]]) -> PostSignal:
+    return PostSignal(
+        id=post.id,
+        author_id=post.author.id,
+        title=post.title,
+        body=post.body,
+        tags=post.tags,
+        created_at=post.createdAt,
+        author_tags=author_tags.get(post.author.id, frozenset()),
+        activity_count=post.likeCount + post.replyCount,
+    )
+
+
+@router.get("/field")
+def get_field_clusters(
+    user_id: UserId,
+    organization_id: OrganizationId,
+    connection: Database,
+    limit: Annotated[int, Query(ge=1, le=100)] = 60,
+) -> FieldResponse:
+    rows = connection.execute(
+        text(POST_SELECT + """
+            AND p.root_post_id IS NULL AND p.deleted_at IS NULL
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT :limit
+        """),
+        {"org": organization_id, "viewer": user_id, "limit": limit},
+    ).mappings().all()
+    posts = [Post.model_validate(row) for row in rows]
+    if not posts:
+        return FieldResponse(clusters=[], isolated=[], bridgeEdges=[])
+
+    author_tags = _load_author_tags(connection, organization_id, {post.author.id for post in posts})
+    by_id = {post.id: post for post in posts}
+    field = build_clusters([_to_signal(post, author_tags) for post in posts])
+    return FieldResponse(
+        clusters=[
+            PostCluster(
+                id=cluster.id,
+                label=cluster.label,
+                primaryTag=cluster.primary_tag,
+                tags=cluster.tags,
+                keywords=cluster.keywords,
+                postCount=len(cluster.post_ids),
+                memberCount=cluster.member_count,
+                activityCount=cluster.activity_count,
+                posts=[by_id[pid] for pid in cluster.post_ids],
+                edges=[
+                    PostEdge(sourceId=edge.source_id, targetId=edge.target_id, score=edge.match.score, reason=_to_reason(edge.match))
+                    for edge in cluster.edges
+                ],
+            )
+            for cluster in field.clusters
+        ],
+        isolated=[by_id[pid] for pid in field.isolated_ids],
+        bridgeEdges=[
+            PostEdge(sourceId=edge.source_id, targetId=edge.target_id, score=edge.match.score, reason=_to_reason(edge.match))
+            for edge in field.bridge_edges
+        ],
+    )
+
+
 @router.get("/{post_id}", responses=NOT_FOUND)
 def get_post(post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database) -> Post:
     return find_post(connection, organization_id, post_id, user_id)
@@ -226,34 +356,47 @@ def list_related_posts(
     post_id: UUID, user_id: UserId, organization_id: OrganizationId, connection: Database,
     limit: RelatedLimit = 3,
 ) -> list[RelatedPost]:
-    if find_post(connection, organization_id, post_id).isDeleted:
+    source = find_post(connection, organization_id, post_id, user_id)
+    if source.isDeleted:
         return []
     rows = connection.execute(
-        text(POST_COLUMNS + """
-            , matching.common_tags
-            FROM feed_posts p
-            JOIN users u ON u.id = p.author_id
-            JOIN (
-                SELECT candidate.post_id, array_agg(source.tag ORDER BY source.key) AS common_tags
-                FROM (
-                    SELECT DISTINCT ON (lower(tag)) lower(tag) AS key, tag
-                    FROM feed_post_tags WHERE post_id = :source ORDER BY lower(tag), tag
-                ) source
-                CROSS JOIN LATERAL (
-                    SELECT DISTINCT t.post_id FROM feed_post_tags t WHERE lower(t.tag) = source.key
-                ) candidate
-                GROUP BY candidate.post_id
-            ) matching ON matching.post_id = p.id
-            WHERE p.organization_id = :org AND p.id <> :source AND p.author_id <> :viewer
-              AND p.deleted_at IS NULL
-            ORDER BY cardinality(matching.common_tags) DESC, p.created_at DESC, p.id DESC
-            LIMIT :limit
+        text(POST_SELECT + """
+            AND p.deleted_at IS NULL AND p.id <> :source AND p.author_id <> :viewer
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT 100
         """),
-        {"org": organization_id, "source": post_id, "viewer": user_id, "limit": limit},
-    ).mappings()
+        {"org": organization_id, "viewer": user_id, "source": post_id},
+    ).mappings().all()
+    candidates = [Post.model_validate(row) for row in rows]
+    if not candidates:
+        return []
+
+    author_tags = _load_author_tags(
+        connection, organization_id, {source.author.id, *(post.author.id for post in candidates)}
+    )
+    all_signals = [_to_signal(source, author_tags), *(_to_signal(post, author_tags) for post in candidates)]
+    prepared = [prepare_signal(item) for item in all_signals]
+    idf = compute_idf(prepared)
+    source_prepared = prepared[0]
+
+    scored: list[tuple[Post, MatchScore]] = []
+    for post, candidate_prepared in zip(candidates, prepared[1:]):
+        match = score_pair(source_prepared, candidate_prepared, idf)
+        if match.score >= RELATED_THRESHOLD:
+            scored.append((post, match))
+
+    scored.sort(
+        key=lambda item: (
+            item[1].score,
+            len(item[1].common_tags),
+            item[0].createdAt,
+            str(item[0].id),
+        ),
+        reverse=True,
+    )
     return [
-        RelatedPost(post=Post.model_validate(row), reason=RelatedReason(commonTags=row["common_tags"]))
-        for row in rows
+        RelatedPost(post=post, score=match.score, reason=_to_reason(match))
+        for post, match in scored[:limit]
     ]
 
 

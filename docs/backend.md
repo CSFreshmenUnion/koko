@@ -1,5 +1,9 @@
 # バックエンド仕様
 
+## 監査で見つかった改善候補（2026-12-18）
+
+[監査・Issue投稿案](backend-audit.md)の14件のうち、非OAuth・非デプロイ系のP1運用信頼性タスク（#88 DB障害JSON化、#89 readiness、#93 SQL・ロックタイムアウト、#94 テストDB誤接続/skip防止、および関連する #96 リクエストID追跡ログ）を実装済み。一覧ページング（A03〜A05）やOAuth/実環境検証（A12〜A14）は引き続き範囲合意・環境確認の上で対応する。
+
 更新: 2026-12-18。現在地は [status.md](status.md)、契約は [api.md](api.md)、実テーブルはAlembicを参照する。
 
 ## 構成
@@ -9,12 +13,13 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 | モジュール | mainでの責務 |
 | --- | --- |
 | auth.py | Supabase /auth/v1/userで認証。匿名/無効トークン401、設定/サービス障害503 |
-| access.py/db.py | 接続・トランザクション・有効所属。成功レスポンス前にcommit |
+| access.py/db.py | 接続・トランザクション・有効所属・`SET LOCAL` SQL/ロックタイムアウト（既定10s/3s）・readiness検証（`--check-schema`対応）。成功レスポンス前にcommit |
 | me.py/invitations.py | 初回利用者、プロフィール、招待参加、招待発行/再発行CLI |
 | posts.py/likes.py | 元投稿/返信、会話、タグ、関連候補、検索、いいね追加/解除 |
+| matching.py | 外部AIなしのローカル5シグナル関連度スコアとコミュニティ自動クラスタリング（PR #105） |
 | members.py/tags.py | 公開プロフィール・タグ、検索、理由付きルール推薦 |
 | activities.py/activity_posts.py | 活動作成/招待/参加/状態/成果投稿 |
-| main.py/api_errors.py | ルーターと共通エラー。422を400へ変換 |
+| main.py/api_errors.py | ルーター、`GET /api/health`・`GET /api/ready`、`X-Request-ID`追跡ログ、DB/想定外例外を含む共通JSONエラー（503 `DATABASE_UNAVAILABLE`/`SCHEMA_NOT_READY`・500 `INTERNAL_ERROR`・422→400変換） |
 
 ## F12のmain反映
 
@@ -28,6 +33,8 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 - DATABASE_URLにはAPI用のDB所有ロール/BYPASSRLS権限を持つロールを使う。全アプリテーブルでRLS有効、公開クライアントから直接使うポリシーはない。
 - SUPABASE_URL / SUPABASE_PUBLISHABLE_KEYで認証を検証。SUPABASE_LOCAL_EMAIL_AUTH=trueの時だけ指定ローカルHTTPを許可。検証/本番はHTTPS。
 - 認証と所属は全非公開APIで検証。同団体の別人が本人専用更新をする場合403、他団体の個別対象は404。
+- APIリクエストごとのDBトランザクションではトランザクションプーラー（PgBouncer等）互換の `SET LOCAL statement_timeout`（`DB_STATEMENT_TIMEOUT_MS`、既定10000ms）と `SET LOCAL lock_timeout`（`DB_LOCK_TIMEOUT_MS`、既定3000ms）を適用し、プール返却時の設定残留を防止する。接続/プール待機は `DB_CONNECT_TIMEOUT_SECONDS` / `DB_POOL_TIMEOUT_SECONDS`（既定各5秒）で制御する。
+- 全リクエストに安全な `X-Request-ID`（64文字以内の `A-Za-z0-9._-`、不正文字時は再採番）を応答ヘッダ・JSON構造化ログ（`karno.request`、メソッド・ルート・状態コード・処理時間・エラーコードのみ、トークン/本文/DB URL非出力）へ紐付ける。
 - 実値は.env/サービスの秘密設定へ置き、文書・Issue・コミットに残さない。
 
 ## PostgreSQL統合テスト
@@ -40,4 +47,4 @@ uv run --frozen --directory apps/api pytest
 Remove-Item Env:TEST_DATABASE_URL
 ```
 
-TEST_DATABASE_URLなしではDBテストがskipする。テストのfixtureは架空データを作成/削除するため、実利用者のいるDBを指定しない。mainは183件、F12コード9ebd4f1は223件という対象の違いを記録する。マイグレーションを自動で本番へ適用しない。
+`TEST_DATABASE_URL` なしではDBテストがskipするが、CIでは `REQUIRE_DB_TESTS=1` を有効化し未実行・無言skip時に即失敗させる。また `apps/api/tests/db_guard.py` により `*.supabase.co` / `*.supabase.com` は常に拒否し、ローカル専用ホスト（`localhost` / `127.0.0.1` / `::1` / `db`）以外へのテスト実行も明示指定なしでは接続前に遮断する。テストのfixtureは架空データを作成/削除するため、実利用者のいるDBを指定しない。mainは183件、F12コード9ebd4f1は223件、PR #105は268件という対象の違いを記録する。マイグレーションを自動で本番へ適用しない。

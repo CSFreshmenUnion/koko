@@ -20,7 +20,7 @@ def test_conversation_survives_refetch_and_stays_inside_the_organization(mvp):
     # B reads A's post, and sees why B's own post is related to it.
     assert root["id"] in ids(b.get(POSTS))
     assert [item["post"]["id"] for item in a.get(f"{POSTS}/{root['id']}/related")] == [other["id"]]
-    assert a.get(f"{POSTS}/{root['id']}/related")[0]["reason"] == {"commonTags": ["写真"]}
+    assert a.get(f"{POSTS}/{root['id']}/related")[0]["reason"]["commonTags"] == ["写真"]
 
     reply = b.post(POSTS, {"body": "フォルダを日付で作るといいよ", "replyToId": root["id"]})
     answer = a.post(POSTS, {"body": "ありがとう、試してみる", "replyToId": reply["id"]})

@@ -127,7 +127,7 @@ it('does not send while Japanese input is still being converted', async () => {
 function Home({ feed, memory }: { feed: Feed; memory?: { current: HomeMemory | null } }) {
   const own = useRef<HomeMemory | null>(null);
   return <div className="timeline"><main>
-    <Timeline feed={feed} created={null} compose={vi.fn()} initialTag="" memory={memory ?? own} />
+    <Timeline feed={feed} created={null} compose={vi.fn()} initialTag="" memory={memory ?? own} motion={{ paused: false, reduced: false, toggle: vi.fn() }} />
   </main></div>;
 }
 

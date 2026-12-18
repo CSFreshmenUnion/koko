@@ -15,7 +15,7 @@ function constrain(button: HTMLButtonElement, [x, y]: Point): Point {
   ];
 }
 
-export default function Bubble({ post, open }: { post: Post; open: (post: Post) => void }) {
+export default function Bubble({ post, open, layout }: { post: Post; open: (post: Post) => void; layout: number }) {
   const button = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState<Point>([0, 0]);
   const [dragging, setDragging] = useState(false);
@@ -33,17 +33,10 @@ export default function Bubble({ post, open }: { post: Post; open: (post: Post) 
   });
 
   useLayoutEffect(() => {
-    const node = button.current;
-    if (!node || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => {
-      setPosition(old => {
-        const next = constrain(node, old);
-        return next[0] === old[0] && next[1] === old[1] ? old : next;
-      });
-    });
-    observer.observe(node.parentElement!);
-    return () => observer.disconnect();
-  }, []);
+    canDrag.current = false;
+    setDragging(false);
+    setPosition(old => old[0] || old[1] ? [0, 0] : old);
+  }, [layout]);
 
   return <button {...bind()} ref={button} aria-haspopup="dialog"
     onPointerDownCapture={event => {

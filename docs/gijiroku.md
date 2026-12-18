@@ -13,6 +13,44 @@
 
 ## 記録
 
+### 052 Antigravityの文書・実装更新を取り込み現在地を同期
+
+- 日付 — 2026-12-18
+- 区分・根拠 — Antigravity更新取り込みと文書/Issue更新のユーザー指示。origin/main 1990205とGitHub状態を再取得。
+- 取り込み — PR #105の関連度/field APIとPR #110の信頼性整備を取り込み。議事録050の番号重複は、mainのP1実装記録を050、Google設定記録を051として両方保持した。
+- 整理 — status/backend-handover/auth-providers/backend-audit/issues-summary/tasks/testsを更新。#88/#89/#93/#94/#96は既にCLOSED。Google設定有効と実ログイン未確認、PR #109未マージを区別する。
+- Issue — 9件の本文同期と#108クローズの要約を提示し、ユーザー承認後に反映済み。#88/#89/#93/#94/#96/#99/#108/#57/#106が対象。実ログイン確認は#99へ引き継いだ。既存の担当/ラベル・他Issueの状態は維持。
+- 確認 — PR #110のapi/verify全件成功をGitHubから確認。今回製品コードの編集やDB操作は行わず、取り込んだコードと新たな実装を混同しない。
+
+### 051 Google OAuth資格情報をSupabaseへ反映
+
+- 日付 — 2026-12-18
+- 区分・根拠 — Google認証追加のユーザー指示と、資格情報をローカルへ保存済みとの連絡。
+- 実施 — 保存値を表示せず管理APIでGoogleだけを有効化。再取得で管理設定の有効状態・Client ID一致・公開設定のGoogle有効を確認。他方式の有効状態は不変。直後の公開設定は反映待ちだったが再確認で解消。
+- 残作業 — 実ブラウザでGoogleログイン→/meを確認する。設定有効化だけで実ログイン成功としない。
+- 制約 — DB・製品コード・他providerは変更なし。秘密値は文書・Gitへ掲載しない。結果はauth-providers.mdにも記録。
+
+### 050 バックエンドP1運用信頼性・readiness・SQLタイムアウト・テストDB保護・追跡ログの実装
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーの依頼（CodexがSupabase Google認証作業中でVS Code非接触の間に未対応作業を実施）。`docs/backend-audit.md` のうちOAuth・公開デプロイに依存せず仕様確度が高いP1運用課題（#88/#89/#93/#94）と診断ログ（#96）を対象化。
+- 内容 — 隔離worktree `koko-reliability-worktree`（ブランチ `fix/backend-p1-reliability`）上で以下を実施:
+  1. **#88 DB/想定外例外の共通JSON化（`app/main.py`, `app/db.py`）**: `OperationalError`/`TimeoutError`/`DatabaseConfigurationError`・ロック/文タイムアウト（`55P03`/`57014`）を503 `DATABASE_UNAVAILABLE`、非過渡的 `SQLAlchemyError` や想定外例外を500 `INTERNAL_ERROR` の共通JSONで返し、秘密値・SQL文を非露出化。
+  2. **#89 Readiness（`GET /api/ready`, `python -m app.db --check-schema`）**: `/api/health`（liveness）を維持しつつDB疎通＋Alembic head一致検査を追加（未移行・不一致時は503 `SCHEMA_NOT_READY`）。
+  3. **#93 SQL・ロック待ち期限（`app/db.py`, `app/access.py`, `app/me.py`）**: 接続/プール待機上限に加え、トランザクションごとにプーラー互換の `SET LOCAL statement_timeout`（既定10s）・`SET LOCAL lock_timeout`（既定3s）を適用し、プール再利用時の残留を防止。
+  4. **#94 テストDB誤接続・無実行成功防止（`tests/db_guard.py`, `tests/conftest.py`, `.github/workflows/ci.yml`）**: `pytest_configure` とDBフィクスチャで `*.supabase.co`/`*.supabase.com` を常時拒否しローカル専用ホスト以外を遮断、CIへ `REQUIRE_DB_TESTS=1` を追加。
+  5. **#96 診断ログ（`app/main.py`）**: `X-Request-ID` の厳格サニタイズ/応答付与と、`karno.request` 構造化JSONログ（トークン/本文/DB URL非出力）を実装。
+- 範囲保護 — `auth.py`, `auth_setup.py`, `.env*`, マイグレーションファイル、共有 `main` 作業コピー、および Codex の worktree には一切非接触。
+- 反映状況 — 関連文書（`api.md`/`backend.md`/`deploy.md`/`tests.md`/`status.md`/`tasks.md`/`issues-summary.md`）を更新。ローカル単体テスト・誤接続ガード検証後、PR経由でCI検証とマージを実施。
+
+### 049 外部AIなしの投稿関連度判定とコミュニティ集約APIをPR #105で実装、FEをIssue #106へ整理
+
+- 日付 — 2026-12-18
+- 区分・根拠 — ユーザーの依頼（外部AIを使わず似た投稿を集めてコミュニティを作る関連度・マッチング設計、BEは実装継続・FEはIssue化、Codex文書PR #103取り込み後に文書同期）。
+- 内容 — `apps/api/app/matching.py` にローカル5シグナル（共通タグ・タグ×本文クロス一致・IDFキーワード/漢字複合語/2-gram・LoGeek関連語辞書・公開プロフィールタグ/鮮度）の0〜100点関連度判定とコミュニティ自動集約を実装。`GET /api/v1/posts/{id}/related` を後方互換拡張（`score`, `summary` 等）し、`GET /api/v1/posts/field` を新設。DBマイグレーション不要、認証/Supabase/Codex作業領域へ非接触。フロントエンドのコミュニティ泡島・関連度表示・投稿導線は Issue #106 に整理。
+- 検証 — GitHub Actions CI の `api`（PostgreSQL 17 統合テスト含む268件・skipなし）および `verify` が PASS。
+- 反映状況 — 隔離worktreeの `feat/post-relevance-clustering`（PR #105）へ `origin/main`（PR #103 `bbac255`）を取り込み、`status`/`backend`/`api`/`F11`/`issues-summary`/`tasks`/`tests`/`gijiroku` とサンプル（`related.json`/`field.json`）を同期。共有 `main` と Codex の worktree は未変更。
+
 ### 048 バックエンド監査と新規Issue14件の投稿案
 
 - 日付 — 2026-12-18

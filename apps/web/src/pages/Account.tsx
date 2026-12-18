@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { kinds, type Accounts, type Changes, type HistoryKind, type Profile, type ProfileTag, type Visibility } from './profileApi';
 import MemberPosts from './MemberPosts';
 import Likes from './Likes';
@@ -8,13 +8,14 @@ import type { Feed } from './feed';
 import './account.css';
 
 type Props = {
+  onDirtyChange?: (dirty: boolean) => void;
   openList?: (id: string, kind: FollowKind) => void;
   likes?: { feed: Feed; search: (tag: string) => void };
   api: Accounts; memberId: string | null; editing: boolean;
   edit: () => void; saved: (profile: Profile) => void;
 };
 
-export default function Account({ api, memberId, editing, edit, saved, likes, openList }: Props) {
+export default function Account({ api, memberId, editing, edit, saved, likes, openList, onDirtyChange }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -37,7 +38,7 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
 
   if (error) return <p role="alert">{error}<button onClick={() => setAttempt(n => n + 1)}>再試行</button></p>;
   if (!profile) return <p role="status">プロフィールを読み込み中…</p>;
-  if (own && editing) return <Editor api={api} initial={profile} saved={saved} />;
+  if (own && editing) return <Editor api={api} initial={profile} saved={saved} onDirtyChange={onDirtyChange} />;
   return <section className="account">
     <article>
       <header><h1>{profile.displayName}</h1>
@@ -74,8 +75,17 @@ function Scope({ label, value, change }: { label: string; value: Visibility; cha
 }
 
 const length = (s: string) => Array.from(s.trim()).length;
+const normalizeTagName = (name: string) => name.normalize('NFKC').trim();
 
-function Editor({ api, initial, saved }: { api: Accounts; initial: Profile; saved: Props['saved'] }) {
+function sameTags(tags: ProfileTag[], saved: ProfileTag[]) {
+  return tags.length === saved.length && tags.every((tag, i) => {
+    const other = saved[i];
+    return tag.kind === other.kind && tag.visibility === other.visibility &&
+      normalizeTagName(tag.name).toLowerCase() === normalizeTagName(other.name).toLowerCase();
+  });
+}
+
+function Editor({ api, initial, saved, onDirtyChange }: Pick<Props, 'api' | 'saved' | 'onDirtyChange'> & { initial: Profile }) {
   const [base, setBase] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'done'>('idle');
@@ -87,17 +97,29 @@ function Editor({ api, initial, saved }: { api: Accounts; initial: Profile; save
   function tagChange(index: number, patch: Partial<ProfileTag>) {
     change({ tags: draft.tags.map((t, i) => i === index ? { ...t, ...patch } : t) });
   }
-  const invalid = !length(draft.displayName) || length(draft.displayName) > 30 || length(draft.bio) > 500 ||
-    draft.tags.some(tag => {
-      const n = length(tag.name.normalize('NFKC'));
-      return !n || n > 20;
-    });
+  const nameLength = length(draft.displayName);
+  const nameError = !nameLength ? '表示名を入力してください。' :
+    nameLength > 30 ? '表示名は30文字以内で入力してください。' : '';
+  const bioLength = length(draft.bio);
+  const bioError = bioLength > 500;
+  const tagErrors = draft.tags.map(tag => {
+    const n = length(tag.name.normalize('NFKC'));
+    return !n ? 'タグ名を入力してください。' : n > 20 ? 'タグ名は20文字以内で入力してください。' : '';
+  });
+  const invalid = Boolean(nameError) || bioError || tagErrors.some(Boolean);
   const changes: Changes = {};
   if (draft.displayName.trim() !== base.displayName) changes.displayName = draft.displayName.trim();
   if (draft.bio.trim() !== base.bio) changes.bio = draft.bio.trim();
   if (draft.visibility !== base.visibility) changes.visibility = draft.visibility;
-  if (draft.tags !== base.tags) changes.tags = draft.tags.map(tag => ({ ...tag, name: tag.name.normalize('NFKC').trim() }));
-  const disabled = saving || invalid || !Object.keys(changes).length;
+  if (!sameTags(draft.tags, base.tags)) {
+    changes.tags = draft.tags.map(tag => ({ ...tag, name: normalizeTagName(tag.name) }));
+  }
+  const dirty = Object.keys(changes).length > 0;
+  useLayoutEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
+  const disabled = saving || invalid || !dirty;
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (disabled) return;
@@ -114,29 +136,35 @@ function Editor({ api, initial, saved }: { api: Accounts; initial: Profile; save
     <h1>プロフィール編集</h1>
     <fieldset disabled={saving}>
       <label>表示名（必須・30文字まで）
-        <input required value={draft.displayName} onChange={e => change({ displayName: e.target.value })} />
+        <input required value={draft.displayName} onChange={e => change({ displayName: e.target.value })}
+          aria-invalid={!!nameError} aria-describedby={nameError ? 'profile-name-error' : undefined} />
       </label>
-      <label>自己紹介（500文字まで）
-        <textarea rows={4} value={draft.bio} onChange={e => change({ bio: e.target.value })} />
+      {nameError && <small role="alert" id="profile-name-error">{nameError}</small>}
+      <label>自己紹介
+        <textarea rows={4} value={draft.bio} onChange={e => change({ bio: e.target.value })}
+          aria-invalid={bioError} aria-describedby={bioError ? 'bio-count bio-error' : 'bio-count'} />
       </label>
+      <small id="bio-count">{bioLength} / 500文字</small>
+      {bioError && <small role="alert" id="bio-error">自己紹介をあと{bioLength - 500}文字減らしてください。</small>}
       <label>プロフィールの公開範囲
         <Scope label="プロフィールの公開範囲" value={draft.visibility ?? 'org'} change={visibility => change({ visibility })} />
       </label>
       <small>非公開でも投稿者名は表示されます。</small>
       <strong>タグ（各20文字・最大30件）</strong>
       {draft.tags.map((tag, i) => <div className="profile-tag" key={i}>
-        <input aria-label={'タグ名 ' + (i + 1)} required value={tag.name} onChange={e => tagChange(i, { name: e.target.value })} />
+        <input aria-label={'タグ名 ' + (i + 1)} required value={tag.name} onChange={e => tagChange(i, { name: e.target.value })}
+          aria-invalid={!!tagErrors[i]} aria-describedby={tagErrors[i] ? 'tag-error-' + i : undefined} />
         <select aria-label={'種類 ' + (i + 1)} value={tag.kind} onChange={e => tagChange(i, { kind: e.target.value as ProfileTag['kind'] })}>
           {Object.entries(kinds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </select>
         <Scope label={'タグの公開範囲 ' + (i + 1)} value={tag.visibility} change={visibility => tagChange(i, { visibility })} />
         <button type="button" aria-label={'タグを削除 ' + (i + 1)}
           onClick={() => change({ tags: draft.tags.filter((_, index) => index !== i) })}>削除</button>
+        {tagErrors[i] && <small role="alert" id={'tag-error-' + i}>{tagErrors[i]}</small>}
       </div>)}
       <button type="button" disabled={draft.tags.length >= 30}
         onClick={() => change({ tags: [...draft.tags, { name: '', kind: 'hobby', visibility: 'org' }] })}>＋ タグを追加</button>
     </fieldset>
-    {invalid && <p role="alert">表示名と各タグ名を入力し、文字数を確認してください。</p>}
     {status === 'error' && <p role="alert">保存できませんでした。入力内容と接続を確認してください。</p>}
     {status === 'done' && <p role="status">保存しました</p>}
     <button disabled={disabled}>{saving ? '保存中…' : '保存する'}</button>

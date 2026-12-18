@@ -30,6 +30,11 @@ function openInHistory(id: string | null) {
   history.replaceState({ ...base, open: id }, '');
 }
 
+// 再読み込みや新しく開いたときは会話を開き直さない（戻る・進むのときだけ復元する）。
+if (typeof history !== 'undefined' && history.state && typeof history.state === 'object' && 'open' in history.state) {
+  openInHistory(null);
+}
+
 function openFromHistory(): string | null {
   const state: unknown = history.state;
   if (!state || typeof state !== 'object' || !('open' in state)) return null;

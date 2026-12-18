@@ -52,6 +52,67 @@ it('starts Google OAuth with the app login URL as the return destination', async
   });
 });
 
+it.each(['?error=access_denied', '#error=access_denied&error_description=cancelled'])(
+  'explains a failed Google sign-in returned as %s', async (suffix) => {
+    window.history.replaceState(null, '', '/login' + suffix);
+    auth.onAuthStateChange.mockImplementation((callback) => {
+      callback('INITIAL_SESSION', null);
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    });
+    render(<LoginPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('ログインできませんでした。');
+    expect(screen.getByRole('button', { name: 'Googleでログイン' })).toBeEnabled();
+  });
+
+it('enables Google sign-in again when the browser restores the page from its cache', async () => {
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithOAuth.mockResolvedValue({ error: null });
+  render(<LoginPage />);
+  const button = await screen.findByRole('button', { name: 'Googleでログイン' });
+  await userEvent.click(button);
+  expect(button).toBeDisabled();
+  act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })); });
+  expect(button).toBeEnabled();
+});
+
+it.each([
+  [404, 'INVALID_INVITE_CODE', '招待コードが無効です。'],
+  [409, 'ALREADY_JOINED', '団体への参加記録があります。'],
+  [429, 'RATE_LIMITED', '時間をおいて再試行してください。'],
+])('shows the API message for an invite rejected with %i', async (status, code, message) => {
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', { access_token: 'token', user: { id: 'member-a' } });
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(Response.json({ displayName: 'メンバー', organization: null, profileCompleted: false }))
+    .mockResolvedValueOnce(Response.json({ error: { code, message } }, { status })));
+  render(<LoginPage />);
+  await userEvent.type(await screen.findByLabelText('招待コード'), 'wrong');
+  await userEvent.click(screen.getByRole('button', { name: '団体に参加' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  expect(screen.getByLabelText('招待コード')).toHaveValue('wrong');
+});
+
+it('shows a Japanese message and keeps the input when the network fails', async () => {
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', { access_token: 'token', user: { id: 'member-a' } });
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(Response.json({ displayName: 'メンバー', organization: { id: 'o', name: 'LoGeek' }, profileCompleted: false }))
+    .mockRejectedValueOnce(new TypeError('Failed to fetch')));
+  render(<LoginPage />);
+  await userEvent.type(await screen.findByLabelText('表示名'), 'やまだ');
+  await userEvent.click(screen.getByRole('button', { name: 'プロフィールを保存' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('接続を確認できませんでした。再試行してください');
+  expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
+  expect(screen.getByLabelText('表示名')).toHaveValue('やまだ');
+});
+
 it('checks membership and submits the invite with the Supabase access token', async () => {
   auth.onAuthStateChange.mockImplementation((callback) => {
     callback('INITIAL_SESSION', { access_token: 'test-access-token' });

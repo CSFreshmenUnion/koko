@@ -13,7 +13,36 @@ import './bubbles.css';
 
 type Props = { feed: Feed; accounts?: Accounts; viewer?: string; member: string; logout?: () => void; busy?: boolean; failure?: string };
 
+const pauseKey = 'logeek.bubbles.paused';
+const motionQuery = '(prefers-reduced-motion: reduce)';
+
+function useBubbleMotion() {
+  const [manualPause, setManualPause] = useState(() => {
+    try { return sessionStorage.getItem(pauseKey) === 'true'; }
+    catch { return false; }
+  });
+  const [reduced, setReduced] = useState(() => window.matchMedia?.(motionQuery).matches ?? false);
+
+  useEffect(() => {
+    const media = window.matchMedia?.(motionQuery);
+    if (!media) return;
+    const sync = () => setReduced(media.matches);
+    media.addEventListener('change', sync);
+    sync();
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  function toggle() {
+    const next = !manualPause;
+    setManualPause(next);
+    try { sessionStorage.setItem(pauseKey, String(next)); }
+    catch { /* HomePage still retains the choice during in-app navigation. */ }
+  }
+  return { paused: manualPause || reduced, reduced, toggle };
+}
+
 export default function HomePage({ feed, failure, accounts, viewer, ...sidebar }: Props) {
+  const motion = useBubbleMotion();
   const preview = import.meta.env.DEV && !sidebar.logout;
   const home = preview ? '/preview/home' : '/';
   const compose = preview ? '/preview/home?new' : '/posts/new';
@@ -65,14 +94,17 @@ export default function HomePage({ feed, failure, accounts, viewer, ...sidebar }
         edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />
     </> : writing ? <PostForm feed={feed} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
-      : <Timeline initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} />}
+      : <Timeline motion={motion} initialTag={initialTag} feed={feed} created={created} compose={() => navigate(compose)} />}
     </OpenProfile.Provider>
     </Management.Provider>
   </Layout>;
 }
 
-function Timeline({ feed, created, compose, initialTag }: { feed: Feed; created: Post | null; compose: () => void; initialTag: string }) {
-  const [paused, setPaused] = useState(false);
+function Timeline({ feed, created, compose, initialTag, motion }: {
+  feed: Feed; created: Post | null; compose: () => void; initialTag: string;
+  motion: ReturnType<typeof useBubbleMotion>;
+}) {
+  const { paused, reduced, toggle } = motion;
   const [q, setQ] = useState('');
   const [tag, setTag] = useState(initialTag);
   const [query, setQuery] = useState(() => initialTag ? new URLSearchParams({ tag: initialTag }).toString() : '');
@@ -86,7 +118,9 @@ function Timeline({ feed, created, compose, initialTag }: { feed: Feed; created:
   return <>
     <header>
       <h1>ホーム</h1>
-      <button onClick={() => setPaused(!paused)}>{paused ? '動きを再開' : '動きを止める'}</button>
+      <button disabled={reduced} onClick={toggle}>
+        {reduced ? 'OS設定で停止中' : paused ? '動きを再開' : '動きを止める'}
+      </button>
       <button className="compose" onClick={compose}>＋ 投稿する</button>
     </header>
     <form role="search" onSubmit={e => { e.preventDefault(); search(tag); }}>

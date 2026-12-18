@@ -7,8 +7,6 @@ import { enabledProviders, type AuthProvider } from './authProviders';
 import { usePageTitle } from './pageTitle';
 import { clearDrafts } from './pages/drafts';
 
-const providers = enabledProviders();
-
 type Me = {
   id: string;
   displayName: string;
@@ -50,6 +48,8 @@ export default function LoginPage() {
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState<AuthProvider | null>(null);
+  const providers = enabledProviders();
+  const googleReady = providers.some(provider => provider.id === 'google');
   const [failure, setFailure] = useState(signInError);
   const [retry, setRetry] = useState(0);
 
@@ -270,6 +270,7 @@ export default function LoginPage() {
               {starting === provider ? provider.label + 'に移動しています…' : provider.label + 'でログイン'}
             </button>)}
           </div>}
+          {!localEmailAuth && !googleReady && <p className="login-note">Googleログインは準備中です。ほかの方法でログインしてください。</p>}
           {!localEmailAuth && providers.length > 0 && <p className="login-divider">またはメールで受け取る</p>}
           <form onSubmit={sendLoginLink}>
             <label htmlFor="login-email">{localEmailAuth ? 'テスト用メールアドレス' : 'メールアドレス'}</label>

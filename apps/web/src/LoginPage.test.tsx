@@ -272,3 +272,46 @@ it('retries /me once after a 401 with the refreshed token', async () => {
     headers: { Authorization: 'Bearer valid' },
   }));
 });
+
+it.each([
+  ['google', 'Google'], ['discord', 'Discord'], ['github', 'GitHub'], ['slack_oidc', 'Slack'],
+])('starts %s OAuth returning to /login, and shows a retryable error when it cannot start', async (id, label) => {
+  vi.stubEnv('VITE_AUTH_PROVIDERS', 'google,discord,github,slack_oidc');
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithOAuth.mockResolvedValueOnce({ error: new Error('provider is not enabled') });
+  render(<LoginPage />);
+  const button = await screen.findByRole('button', { name: label + 'でログイン' });
+  await userEvent.click(button);
+  expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+    provider: id,
+    options: { redirectTo: new URL('/login', window.location.origin).href },
+  });
+  expect(await screen.findByRole('alert')).toHaveTextContent(label + 'ログインを開始できませんでした。');
+  for (const other of screen.getAllByRole('button', { name: /でログイン$/ })) expect(other).toBeEnabled();
+
+  let finish: (value: { error: null }) => void = () => {};
+  auth.signInWithOAuth.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  await userEvent.click(button);
+  expect(screen.getByRole('button', { name: label + 'に移動しています…' })).toBeDisabled();
+  for (const other of screen.getAllByRole('button', { name: /でログイン$/ })) expect(other).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: label + 'に移動しています…' }));
+  expect(auth.signInWithOAuth).toHaveBeenCalledTimes(2);
+  await act(async () => finish({ error: null }));
+});
+
+it('explains that Google is not ready when only the other providers are configured', async () => {
+  vi.stubEnv('VITE_AUTH_PROVIDERS', 'discord,github,slack_oidc');
+  auth.onAuthStateChange.mockImplementation((callback) => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  render(<LoginPage />);
+  expect(await screen.findByText(/Googleログインは準備中です/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Googleでログイン' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Slackでログイン' })).toBeVisible();
+  expect(screen.getByLabelText('メールアドレス')).toBeVisible();
+  expect(document.title).toBe('ログイン | LoGeek');
+});

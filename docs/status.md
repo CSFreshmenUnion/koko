@@ -2,7 +2,7 @@
 
 ## 2026-12-19 全PR統合と公開準備
 
-- GitHub main `16e89fc` に13件（#159、#657〜#668）を統合し、CI成功を確認。追加PR #669は競合を解消しローカルmain `824c6db` へ統合したが、push時にGitHubが「Repository is disabled」403を返したため未反映。
+- GitHub main `16e89fc` に13件（#159、#657〜#668）を統合し、CI成功を確認。追加PR #669は競合を解消しローカルmain `824c6db` へ統合したが、push時に一度GitHubが「Repository is disabled」403を返したが、再試行で追加修正を含む `2ab18ee` までGitHub mainへのpushが成功。
 - #533：サイドバーにもSPA遷移・未保存確認を接続。#647：モバイルメニューを開いたままPC幅へ変更した際にdialogを閉じ、開閉は関数型更新へ変更。#642：共通Avatarの空名・空白名に `?` を表示。
 - 検証：Web133件、API396件成功。変更後の認証/団体/団体編集45件と、#533の未保存キャンセル/許可の回帰テストも成功。ブラウザは20件成功・設定依存32件skip。#647の375px→1280px→375px回帰テスト成功。APIは専用ローカルDBのみを使用。
 - `https://koko.kurimogo.dev` のWeb公開と200応答を確認。Supabase設定ファイルがこの環境に未提供、Cloudflare Tunnel認証も未完了のため、公開API・実ログイン・投稿の通し確認は未完了。[公開手順](deploy.md)。

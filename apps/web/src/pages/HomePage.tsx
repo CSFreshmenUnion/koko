@@ -11,6 +11,7 @@ import { OrganizationAdminPage, type OrganizationAdminApi } from './Organization
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
 import { DraftScope } from './drafts';
+import { AppearanceSettings } from '../AppearanceSettings';
 import { readEntry, updateEntry } from './tabState';
 import { usePageTitle } from '../pageTitle';
 
@@ -179,6 +180,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
     </> : accounts && viewing ? <>
       <button onClick={() => navigate(editing ? url('/me') : home)}>{editing ? 'マイページに戻る' : 'ホームに戻る'}</button>
       {preview && <p>架空データの変更は再読み込みで消えます。</p>}
+      {editing && <AppearanceSettings />}
       <Account key={path} api={accounts} editing={editing} memberId={memberId && memberId !== viewer ? memberId : null}
         onDirtyChange={setDirty}
         openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}

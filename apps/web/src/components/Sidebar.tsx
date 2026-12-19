@@ -1,3 +1,5 @@
+import { AppearanceButton } from '../AppearanceSettings';
+
 const paths = {
   bell: 'M5 17h14l-2-4V9a5 5 0 0 0-10 0v4z M10 20q2 2 4 0',
   settings: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
@@ -51,6 +53,7 @@ export default function Sidebar({ member, logout, busy, home, compose, writing, 
           <Icon name={icon} /><span className="sidebar-text">{label}</span>
         </a>
       ))}
+      <AppearanceButton />
       <span className="pending-notice" aria-disabled="true" title="通知（準備中）">
         <Icon name="bell" /><span className="sidebar-text">通知（準備中）</span>
       </span>

@@ -195,9 +195,11 @@ test('reset moved community bubbles with keyboard, touch or a width change', asy
   await expect(bubbles).toHaveCount(5);
   await waitForBoard(bubbles.first());
   const posts = await bubbles.allTextContents();
+  const reset = page.getByRole('button', { name: '配置を戻す' });
+  // The orbs may have drifted between first paint and the pause gesture.
+  await reset.press('Enter');
   const original = (await bubbles.first().boundingBox())!;
   const originalY = original.y;
-  const reset = page.getByRole('button', { name: '配置を戻す' });
   async function moveDown() {
     await bubbles.first().scrollIntoViewIfNeeded();
     const a = (await bubbles.first().boundingBox())!;

@@ -8,10 +8,73 @@ const auth = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   signInWithOAuth: vi.fn(),
   signInWithOtp: vi.fn(),
+  signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   refreshSession: vi.fn(),
 }));
 vi.mock('./supabase', () => ({ supabase: { auth } }));
+
+it.each([[false, 'true'], [true, 'false']])('does not expose team password login with DEV=%s and flag=%s', async (development, flag) => {
+  vi.stubEnv('DEV', development);
+  vi.stubEnv('VITE_DEV_PASSWORD_LOGIN', flag);
+  auth.onAuthStateChange.mockImplementation(callback => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  render(<LoginPage />);
+  await screen.findByLabelText('メールアドレス');
+  expect(screen.queryByLabelText('テストアカウントのパスワード')).toBeNull();
+});
+
+it('authenticates a team test account and clears its password without sending a magic link', async () => {
+  vi.stubEnv('DEV', true);
+  vi.stubEnv('VITE_DEV_PASSWORD_LOGIN', 'true');
+  auth.onAuthStateChange.mockImplementation(callback => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithPassword.mockResolvedValue({ error: null });
+  render(<LoginPage />);
+  await userEvent.click(await screen.findByText('チームテスト用ログイン'));
+  const password = screen.getByLabelText('テストアカウントのパスワード');
+  await userEvent.type(screen.getByLabelText('テストアカウントのメールアドレス'), 'owner@example.com');
+  await userEvent.type(password, 'fictional-test-password');
+  await userEvent.click(screen.getByRole('button', { name: 'テストアカウントでログイン' }));
+  expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'owner@example.com', password: 'fictional-test-password' });
+  expect(password).toHaveValue('');
+  expect(auth.signInWithOtp).not.toHaveBeenCalled();
+});
+
+it('blocks repeated test login submissions and keeps only the email after a failure', async () => {
+  vi.stubEnv('DEV', true);
+  vi.stubEnv('VITE_DEV_PASSWORD_LOGIN', 'true');
+  auth.onAuthStateChange.mockImplementation(callback => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  let finish!: (result: { error: Error }) => void;
+  auth.signInWithPassword.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  render(<LoginPage />);
+  await userEvent.click(await screen.findByText('チームテスト用ログイン'));
+  const email = screen.getByLabelText('テストアカウントのメールアドレス');
+  const password = screen.getByLabelText('テストアカウントのパスワード');
+  await userEvent.type(email, 'member@example.com');
+  await userEvent.type(password, 'fictional-test-password');
+  const submit = screen.getByRole('button', { name: 'テストアカウントでログイン' });
+  await userEvent.click(submit);
+  await userEvent.click(submit);
+  expect(submit).toBeDisabled();
+  expect(email).toBeDisabled();
+  expect(password).toBeDisabled();
+  expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  await act(async () => finish({ error: new Error('Invalid login credentials') }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('メールアドレスとパスワードを確認');
+  expect(email).toHaveValue('member@example.com');
+  expect(password).toHaveValue('');
+  expect(password).toBeEnabled();
+  await userEvent.type(password, 'fictional-retry-password');
+  expect(submit).toBeEnabled();
+});
 
 afterEach(() => {
   cleanup();

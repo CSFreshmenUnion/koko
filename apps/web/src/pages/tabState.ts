@@ -1,5 +1,5 @@
 const prefix = 'logeek.tab.';
-type Entry = { query?: string; open?: string | null; topic?: string };
+type Entry = { query?: string; open?: string | null; topic?: string; filter?: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -19,6 +19,7 @@ export function readEntry(scope?: string): Entry {
     if (!isRecord(data)) return {};
     return {
       ...(typeof data.query === 'string' && { query: data.query }),
+      ...((data.filter === 'active' || data.filter === 'solo') && { filter: data.filter }),
       ...((typeof data.open === 'string' || data.open === null) && { open: data.open }),
       ...(typeof data.topic === 'string' && { topic: data.topic }),
     };

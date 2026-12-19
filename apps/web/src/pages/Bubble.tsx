@@ -48,6 +48,6 @@ export default function Bubble({ topic, spot, index, open, move, register }: Pro
       strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={symbol(topic.label)} /></svg>
     <strong>{topic.label}</strong>
     <span>{topic.members >= 2 ? '交流エリア' : '交流エリア・参加歓迎'}</span>
-    <small><span>参加 {topic.members}人</span> <span>投稿 {topic.posts.length}件</span></small>
+    <small><span>{topic.unknownMembers ? '参加人数不明' : `参加 ${topic.members}人`}</span> <span>投稿 {topic.posts.length}件</span></small>
   </button>;
 }

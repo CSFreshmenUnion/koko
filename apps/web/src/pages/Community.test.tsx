@@ -125,3 +125,22 @@ it('likes the centered post and returns home with the browser back action', asyn
   await waitFor(() => expect(screen.queryByRole('dialog', { name: '#設計' })).toBeNull());
   expect(screen.getByRole('button', { name: /#設計/ })).toBeVisible();
 });
+
+it('respects the filter for restored rooms and excludes unknown counts', async () => {
+  history.replaceState({ topicRoom: { key: '#設計', label: '#設計', tint: 'blue' } }, '');
+  const feed = createFeed(vi.fn(async () => emptyField()));
+  const post = item('1', '一件目');
+  const field = (filter: string, data: typeof post | Omit<typeof post, 'author'> & {author: {displayName: string}}) =>
+    <CommunityField feed={feed} posts={[data]} filter={filter} paused open={vi.fn()} compose={vi.fn()} layout={0} />;
+  const { rerender } = render(field('active', post));
+  expect(await screen.findByText('条件に合う話題はありません')).toBeVisible();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  history.replaceState(null, '');
+  const unknown = { ...post, author: { displayName: 'A' } };
+  rerender(field('', unknown));
+  expect(await screen.findByText('参加人数不明')).toBeVisible();
+  for (const filter of ['active', 'solo']) {
+    rerender(field(filter, unknown));
+    expect(screen.queryByText('参加人数不明')).toBeNull();
+  }
+});

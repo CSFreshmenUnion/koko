@@ -22,6 +22,7 @@ it('combines trimmed name and tag, protects private fields and opens a profile',
   await userEvent.type(screen.getByLabelText('公開タグ'), ' UI ');
   await userEvent.click(screen.getByText('検索'));
   expect(await screen.findByText('#写真')).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('検索結果 1件');
   expect(screen.queryByText(/秘密|非公開タグ/)).toBeNull();
   expect(send).toHaveBeenLastCalledWith('/api/v1/members?q=A%26B&tag=UI', expect.anything());
   await userEvent.click(screen.getByRole('button', { name: '蒼のプロフィールを開く' }));
@@ -40,4 +41,14 @@ it('retries recommendations and excludes self and private profiles', async () =>
   expect(await screen.findByText('写真に興味がある')).toBeVisible();
   expect(screen.queryByText(/本人|秘密/)).toBeNull();
   expect(send).toHaveBeenLastCalledWith('/api/v1/recommendations/members', expect.anything());
+});
+
+it('explains an empty recommendation list and shows the full reason', async () => {
+  const reason = '共通の公開タグ'.repeat(40);
+  const send = vi.fn().mockResolvedValueOnce(Response.json([{ member: { ...person, id: 'self' }, reasons: ['本人'] }]))
+    .mockResolvedValueOnce(Response.json([{ member: person, reasons: [reason] }]));
+  const { rerender } = render(<Discovery api={createAccounts(send)} viewer="self" recommended />);
+  expect(await screen.findByText(/共通の公開タグを持つ/)).toHaveTextContent('共通の公開タグを持つメンバーが見つかりませんでした。');
+  rerender(<Discovery api={createAccounts(send)} viewer="self" recommended />);
+  expect(await screen.findByText(reason)).toBeVisible();
 });

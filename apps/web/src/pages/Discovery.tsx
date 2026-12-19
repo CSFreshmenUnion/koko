@@ -69,6 +69,8 @@ export default function Discovery({ api, viewer, recommended = false, browse, se
       <p role="status">{recommended ? '共通の公開タグを持つメンバーが見つかりませんでした。' : '該当するメンバーがいません'}</p>
       {recommended && settings && <OrganizationLink path="/settings" onClick={settings}>プロフィールにタグを登録</OrganizationLink>}
     </div>}
+    {!recommended && state === 'ready' && items.length > 0 &&
+      <p role="status" aria-atomic="true">検索結果 {items.length}件</p>}
     {state === 'ready' && items.length > 0 && <div className="member-grid">
       {items.map(({ member, reasons }) => <OrganizationLink memberId={member.id} key={member.id} className="discovery-card"
         aria-label={member.displayName + 'のプロフィールを開く'} onClick={() => open?.(member.id)}>

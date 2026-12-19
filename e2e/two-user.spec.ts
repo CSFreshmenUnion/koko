@@ -139,6 +139,34 @@ test('related topics connect posts without a common tag', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: '関連する会話' }).getByRole('heading', { name: 'BFSの練習' })).toBeVisible();
 });
 
+test('tag-to-text matches show field keywords, an isolated post and the API reason', async ({ page }) => {
+  const code = invite('話題別表示検証');
+  const author = await member(code, '検証用作成者');
+  const reader = await member(code, '検証用参加者');
+  for (const [token, title, text, tags] of [
+    [author, 'アイコン制作', 'アプリのデザインを見直します', ['配色']],
+    [reader, '画面設計', '配色を調整してレイアウトを変えました', []],
+    [reader, '読書会', '短編小説を持ち寄ります', []],
+  ] as const) {
+    const response = await page.request.post(apiUrl + '/api/v1/posts', {
+      headers: { authorization: 'Bearer ' + token }, data: { title, body: text, tags },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  await signIn(page, reader);
+  const island = page.getByRole('region').filter({ hasText: 'アイコン制作' });
+  await expect(island.getByRole('heading', { level: 2 })).toHaveText(/\S/);
+  await expect(island.locator('.island-terms')).toHaveText(/\S/);
+  await expect(island.getByText('画面設計')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'つながり待ちの投稿' })).toBeVisible();
+  await expect(page.locator('.waiting').getByText('読書会')).toBeVisible();
+  await island.getByRole('button', { name: /画面設計/ }).press('Enter');
+  await page.getByRole('button', { name: '関連する投稿' }).click();
+  const candidate = page.getByRole('dialog').getByRole('button', { name: /アイコン制作/ });
+  await expect(candidate).toContainText('本文に話題あり：配色');
+  await expect(candidate).toContainText(/関連度 [1-9]\d*%/);
+});
+
 test('B replies to A and both can reopen the conversation after reload', async ({ browser }) => {
   const response = '日付のフォルダを作る方法を試しました';
   for (const token of [b, a]) {

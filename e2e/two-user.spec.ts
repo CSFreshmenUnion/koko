@@ -96,7 +96,7 @@ test('A posts and B reads and likes it, and it survives a reload', async ({ brow
   await expect(dialog.getByRole('button', { name: /いいね 1/ })).toHaveAttribute('aria-pressed', 'true');
 
   await pageB.reload();
-  await pageB.getByRole('button', { name: new RegExp(body) }).press('Enter');
+  await expect(pageB.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
   await expect(pageB.getByRole('dialog').getByRole('button', { name: /いいね 1/ }))
     .toHaveAttribute('aria-pressed', 'true');
   await pageA.reload();
@@ -187,7 +187,8 @@ test('B replies to A and both can reopen the conversation after reload', async (
       await expect(page.getByText(response, { exact: true })).toBeVisible();
     }
     await page.reload();
-    await open();
+    if (token === a) await open();
+    await expect(page.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
     await expect(page.getByText(response, { exact: true })).toBeVisible();
     await page.close();
   }

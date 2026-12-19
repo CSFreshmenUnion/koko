@@ -169,7 +169,7 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
     <DraftScope.Provider value={draftScope ?? (preview ? 'preview' : null)}>
     <Management.Provider value={{ viewer, feed, lastChange, changed }}>
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
-    {rankingPage && ranking ? <ActivityRanking api={ranking} />
+    {rankingPage && ranking ? <ActivityRanking api={ranking} viewer={viewer} />
       : managing && admin ? <OrganizationAdminPage api={admin} back={() => navigate(home)} changed={organizationChanged} onDirtyChange={setDirty} />
         : accounts && viewer && discovering ? <Discovery api={accounts} viewer={viewer} />
           : accounts && memberId && (list === 'following' || list === 'followers') ? <>

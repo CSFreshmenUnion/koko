@@ -191,6 +191,24 @@ def test_invitations(world):
         assert_error(response, 400, "VALIDATION_ERROR")
 
 
+def test_private_members_cannot_be_invited(world):
+    org = world.organization()
+    creator, public, private = (world.user(org) for _ in range(3))
+    with world.engine.begin() as connection:
+        connection.execute(
+            text("UPDATE organization_profiles SET visibility = 'private' WHERE user_id = :id"), {"id": private}
+        )
+    activity = create(world, creator)
+
+    assert_error(invite(world, creator, activity, private), 404, "NOT_FOUND")
+    assert_error(invite(world, creator, activity, public, private), 404, "NOT_FOUND")
+    assert statuses(world.client.get(f"{BASE}/{activity['id']}").json()) == {str(creator): "joined"}
+    # Public members can still be invited as before.
+    invited = invite(world, creator, activity, public)
+    assert invited.status_code == 200
+    assert statuses(invited.json()) == {str(creator): "joined", str(public): "invited"}
+
+
 def test_access_is_limited_to_the_organization(world):
     org = world.organization()
     creator, outsider, unjoined = world.user(org), world.user(world.organization()), world.user()

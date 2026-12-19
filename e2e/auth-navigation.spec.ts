@@ -218,3 +218,33 @@ for (const [id, label] of [['google', 'Google'], ['discord', 'Discord'], ['githu
     }
   });
 }
+
+test('loading another page preserves a manually placed paused topic', async ({page}) => {
+  await serve(page, [alice]);
+  await signIn(page, alice);
+  await page.route('**/org-1/posts*', route => {
+    const more = new URL(route.request().url()).searchParams.has('cursor');
+    const post = (id: string, tag: string) => ({id, author:{id:alice.id,displayName:alice.name},
+      title: null, body:id, tags:[tag], createdAt:new Date().toISOString(), replyCount:0, likeCount:0, likedByMe:false});
+    return route.fulfill({json:{items:more?[post('2','B'),post('3','A')]:[post('1','A')],nextCursor:more?null:'next'}});
+  });
+  await page.goto('/orgs/org-1/home');
+  await page.getByRole('button',{name:'動きを止める'}).click();
+  const orb = page.getByRole('button',{name:/#A/});
+  await expect(orb).toBeVisible();
+  await page.waitForTimeout(300);
+  const box = (await orb.boundingBox())!;
+  const x = box.x+box.width/2, y = box.y+box.height/2;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x+100,y+50,{steps:3});
+  await page.mouse.up();
+  await page.mouse.move(0,0);
+  const saved = await orb.boundingBox();
+  expect(saved!.x).toBeGreaterThan(box.x+40);
+  await page.getByRole('button',{name:'もっと見る'}).click();
+  await expect(orb).toContainText('投稿 2件');
+  await expect.poll(() => orb.boundingBox()).toEqual(saved);
+  await page.getByRole('button',{name:'次へ'}).click();
+  await expect(page.getByRole('button',{name:/#B/})).toBeVisible();
+});

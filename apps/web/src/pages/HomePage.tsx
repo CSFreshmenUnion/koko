@@ -9,6 +9,7 @@ import type { Accounts, Profile } from './profileApi';
 import { OrganizationRoutes } from './OrganizationLink';
 import { OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
 import OrganizationIcon, { type OrganizationIdentity } from './OrganizationIcon';
+import ActivityRanking, { type ActivityRankingApi } from './ActivityRanking';
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
 import { DraftScope } from './drafts';
@@ -24,6 +25,7 @@ type Props = {
   feed: Feed;
   accounts?: Accounts;
   admin?: OrganizationAdminApi;
+  ranking?: ActivityRankingApi;
   viewer?: string;
   member: string;
   logout?: () => void;
@@ -65,7 +67,7 @@ export function useBubbleMotion(scope?: string) {
   return { paused: manualPause || reduced, reduced, toggle };
 }
 
-export default function HomePage({ feed, failure, accounts, admin, viewer, draftScope, organization, organizationChanged, ...sidebar }: Props) {
+export default function HomePage({ feed, failure, accounts, admin, ranking, viewer, draftScope, organization, organizationChanged, ...sidebar }: Props) {
   const motion = useBubbleMotion(draftScope);
   const preview = import.meta.env.DEV && !sidebar.logout;
   const base = organization ? '/orgs/' + encodeURIComponent(organization.id) : '';
@@ -83,6 +85,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
   const list = memberRoute?.[2];
   const editing = route === '/settings';
   const managing = Boolean(organization && admin && route === '/admin');
+  const rankingPage = Boolean(ranking && route === '/ranking');
   const discovering = route === '/members';
   const viewing = Boolean(accounts && (route === '/me' || editing || memberId));
   const writing = path === compose;
@@ -90,7 +93,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
   const [lastChange, setLastChange] = useState<Post>();
   const [initialTag, setInitialTag] = useState('');
   const memory = useRef<HomeMemory | null>(null);
-  usePageTitle(writing ? '新規投稿' : managing ? '団体管理' : !accounts ? 'ホーム' : discovering ? 'メンバー検索' : editing ? 'プロフィール編集'
+  usePageTitle(rankingPage ? '活動量ランキング' : writing ? '新規投稿' : managing ? '団体管理' : !accounts ? 'ホーム' : discovering ? 'メンバー検索' : editing ? 'プロフィール編集'
     : list === 'following' ? 'フォロー中' : list === 'followers' ? 'フォロワー'
     : memberId && memberId !== viewer ? 'メンバー' : viewing ? 'マイページ' : 'ホーム');
   function profileSaved({ id, displayName, avatarUrl }: Profile) {
@@ -148,9 +151,10 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
     setPath(path);
   }
 
-  return <Layout {...sidebar} member={name} writing={writing} managing={managing} home={home} compose={compose} navigate={navigate}
+  return <Layout {...sidebar} member={name} writing={writing} managing={managing} rankingActive={rankingPage} home={home} compose={compose} navigate={navigate}
     logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
+    ranking={ranking ? url('/ranking') : undefined}
     account={accounts && url('/me')} viewing={viewing} settings={accounts && url('/settings')} editing={editing}>
     {organization && <nav className="organization-bar" aria-label="団体メニュー">
       <div className="organization-identity"><OrganizationIcon organization={organization} /><div>
@@ -171,7 +175,10 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
     <DraftScope.Provider value={draftScope ?? (preview ? 'preview' : null)}>
     <Management.Provider value={{ viewer, feed, lastChange, changed }}>
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
-    {managing && admin ? <>
+    {rankingPage && ranking ? <>
+      <button onClick={() => navigate(home)}>ホームに戻る</button>
+      <ActivityRanking api={ranking} />
+    </> : managing && admin ? <>
       <button onClick={() => navigate(home)}>ホームに戻る</button>
       <OrganizationAdminPage api={admin} back={() => navigate(home)} changed={organizationChanged} onDirtyChange={setDirty} />
     </> : accounts && viewer && discovering ? <>

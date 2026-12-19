@@ -30,6 +30,7 @@ Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招�
 | GET /members?q=&tag= | 名前/公開タグ検索、表示名順。本人以外の非公開プロフィールは出さない |
 | GET /members/{id} | 同団体の公開プロフィール。本人は自分の非公開プロフィールも可。ただし応答タグは公開分のみ |
 | GET /recommendations/members | 公開タグによるルール推薦、最大5件、理由付き。本人除外 |
+| GET /activity-ranking?period=day\|month\|year | 団体内の活動があるメンバー全員を順位付け。JSTの暦日/当月/当年で投稿・返信・受け取りいいねを集計 |
 | POST /posts | title?/body/tags?/replyToId?。著者/所属はサーバーで決定、201 |
 | GET /posts?q=&tag=&cursor=&limit= | 元投稿。新しい順、既定20/最大100、PostPage |
 | GET /posts/{id} | 元投稿または返信のPost |

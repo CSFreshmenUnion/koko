@@ -16,15 +16,15 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   </svg>;
 }
 
-export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing, dismiss, members, discovering }: {
-  members?: string; discovering?: boolean;
+export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing, dismiss, members, discovering, managing }: {
+  members?: string; discovering?: boolean; managing?: boolean;
   dismiss?: () => void;
   account?: string; viewing?: boolean;
   home: string; compose: string; writing: boolean; navigate: (path: string) => void;
   member: string; logout?: () => void; busy?: boolean;
 }) {
   const links = [
-    { icon: 'home', label: 'ホーム', href: home, active: !writing && !viewing && !discovering },
+    { icon: 'home', label: 'ホーム', href: home, active: !writing && !viewing && !discovering && !managing },
     { icon: 'members', label: 'メンバー検索', href: members, active: discovering },
     { icon: 'account', label: 'マイページ', href: account, active: viewing },
     { icon: 'compose', label: '投稿作成', href: compose, active: writing },

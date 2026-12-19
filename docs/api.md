@@ -92,3 +92,17 @@ UUID形式不正400、未所属の明示団体404。旧APIはactive所属が複�
 | GET /orgs/{organization_id}/administration | 当該団体の作成者または指定管理者（active所属）のみ。最小一覧 `{ organization, viewerRole, viewerIsOwner, canRotateInviteCode, canManageAdministrators, members: [{ id, displayName, avatarUrl, role, isOwner }] }`（非公開bio/タグ/他団体情報なし）。一般メンバー403、非所属/退会済み/他団体404 |
 | POST /orgs/{organization_id}/invite-code | 作成者または指定管理者のみ。旧コードを即時無効化して再発行し、`{ organizationId, inviteCode }` を返す（一般メンバー403、非所属404） |
 | PUT /orgs/{organization_id}/administrators/{member_id} | 作成者のみ（指定管理者は403）。入力 `{ isAdmin: boolean }`（未知キー400）。同団体activeメンバーを`admin`/`member`へ切替。作成者自身の降格は `409 OWNER_IMMUTABLE`、他団体・退会済み・不存在は404 |
+
+## F15 API（団体プロフィール・アイコン設定 / `feat/organization-settings`）
+
+詳細は [F15仕様](features/F15-organization-settings.md)。
+
+| API | 応答・権限契約 |
+| --- | --- |
+| GET /account/organizations | `{ items: [{ id, name, description, iconVersion, joinedAt, role, isOwner }] }`（F15拡張）。画像本体は含めない |
+| GET /orgs/{organization_id}/administration | `organization` を `{ id, name, description, iconVersion, updatedAt }` へ拡張し `canEditProfile: true` を追加 |
+| GET /orgs/{organization_id}/profile | 当該団体の active メンバーへ `{ id, name, description, iconVersion, updatedAt }` を返す。非所属/他団体404 |
+| PATCH /orgs/{organization_id}/profile | 作成者・指定管理者のみ。`name`（1..100字）・`description`（0..500字）の部分更新。空更新/null/未知キー400、一般メンバー403、非所属404 |
+| PUT /orgs/{organization_id}/icon | 作成者・指定管理者のみ。生バイナリ送信（`Content-Type: image/png \| image/jpeg \| image/webp`）。2MiB上限・4096px/1600万画素検証・EXIF反映・最大256px PNG化・メタデータ除去して保存。`413 IMAGE_TOO_LARGE` / `400 INVALID_IMAGE` / `415 UNSUPPORTED_IMAGE_TYPE` |
+| DELETE /orgs/{organization_id}/icon | 作成者・指定管理者のみ。アイコンを標準表示へ戻す（団体は削除しない） |
+| GET /account/organizations/{organization_id}/icon | active 所属メンバーのみ。`image/png`、`Cache-Control: private, no-store`、`X-Content-Type-Options: nosniff`。未設定/非所属/他団体404 |

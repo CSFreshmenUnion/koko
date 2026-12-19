@@ -69,6 +69,7 @@ export default function TopicRoom({ topic, tint, feed, open, compose, close, at,
       <svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
         strokeLinejoin="round" fill="none" aria-hidden="true"><path d={symbol(topic.label)} /></svg>
       <h2>{topic.label}<span>交流エリア</span></h2>
+      <small>読み込み済みの投稿を対象に、同じタグはまとめて集計しています。</small>
       <p><span>{topic.unknownMembers ? '参加人数不明' : `参加 ${topic.members}人`}</span>　<span>投稿 {topic.posts.length}件</span></p>
       {topic.keywords.length > 0 && <p className="room-keywords">{topic.keywords.join(' ・ ')}</p>}
     </header>
@@ -118,6 +119,7 @@ export default function TopicRoom({ topic, tint, feed, open, compose, close, at,
                   onClick={() => place === 'current' ? open(post) : go(i)}>
                   {post.title && <strong>{post.title}</strong>}
                   <span className="room-card-body">{post.body}</span>
+                  {!post.tags.length && topic.label !== 'タグなし' && <span className="room-card-tags">関連する内容から推定した話題</span>}
                   {post.tags.length > 0 && <span className="room-card-tags">{post.tags.map(t => '#' + t).join(' ')}</span>}
                 </button>
                 {place === 'current' && <div className="room-card-foot">

@@ -91,6 +91,22 @@ function item(id: string, body: string) {
 }
 const emptyField = () => Response.json({ clusters: [], isolated: [], bridgeEdges: [] });
 
+it('keeps the current untagged post visible when its inferred topic changes', async () => {
+  const post = { ...item('1', '推定対象'), tags: [] };
+  const field = (name: string) => {
+    const cluster = { id: name, label: name, primaryTag: name, tags: [], posts: [post], keywords: [] };
+    const feed = createFeed(async () => Response.json({ clusters: [cluster], isolated: [], bridgeEdges: [] }));
+    return <CommunityField feed={feed} posts={[post]} paused layout={0} compose={vi.fn()} open={vi.fn()} />;
+  };
+  const { rerender } = render(field('写真'));
+  await userEvent.click(await screen.findByRole('button', { name: /#写真/ }));
+  expect(await screen.findByText('関連する内容から推定した話題')).toBeVisible();
+  rerender(field('旅行'));
+  const room = await screen.findByRole('dialog', { name: '#旅行' });
+  expect(within(room).getByText('推定対象')).toBeVisible();
+  expect(within(room).getByText(/読み込み済みの投稿/)).toBeVisible();
+});
+
 it('browses a topic as a carousel without duplicating posts and opens the centered one', async () => {
   const open = vi.fn();
   const posts = [item('1', '一件目'), item('2', '二件目')];

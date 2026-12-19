@@ -116,10 +116,10 @@ test('one account uses two organizations, independent profiles and drafts, and s
   await pageA.getByRole('button', { name: /Only in organization A/ }).click();
   await expect(pageA.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
   await pageA.reload();
-  await expect(pageA.getByLabel('タグ')).toHaveValue('#only-a');
+  await expect(pageA.getByRole('searchbox', { name: 'タグ', exact: true })).toHaveValue('only-a');
   await expect(pageA.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
   await expect(pageA.getByText('Only in organization B', { exact: true })).toHaveCount(0);
-  await expect(pageB.getByLabel('タグ')).toHaveValue('only-b');
+  await expect(pageB.getByRole('searchbox', { name: 'タグ', exact: true })).toHaveValue('only-b');
   await pageA.getByRole('button', { name: '閉じる' }).click();
 
   const [accountB] = await Promise.all([
@@ -148,6 +148,9 @@ test('one account uses two organizations, independent profiles and drafts, and s
   await expect(pageA.getByRole('heading', { name: 'この団体は開けません' })).toBeVisible();
   await expect(pageA.getByRole('link', { name: '所属団体一覧' })).toBeVisible();
   await pageB.reload();
+  await expect(pageB.locator('textarea')).toHaveValue('B draft stays in B');
+  pageB.once('dialog', dialog => dialog.accept());
+  await pageB.getByRole('link', { name: 'ホーム', exact: true }).click();
   await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
   await expect(pageB.getByRole('button', { name: '＋ 投稿する', exact: true })).toBeVisible();
   const logoutDialogs: string[] = [];

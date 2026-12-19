@@ -202,7 +202,7 @@ function ProfileFields({ initial, heading, note, save, done, cancelLabel = '変�
     <p id="bio-limit">{bioLength} / 500文字{bioLength > 500 && '　自己紹介は500文字以内で入力してください。'}</p>
     {error && <p role="alert">{error}</p>}
     <button disabled={busy || invalid}>{busy ? '保存中…' : '保存して進む'}</button>
-    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm(discardMessage)) done(); }}>変更せず戻る</button>
+    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm(discardMessage)) done(); }}>{cancelLabel}</button>
   </form></section>;
 }
 function Join({ request, joined }: { request: Request; joined: (org: Organization, profile: Account) => void }) {

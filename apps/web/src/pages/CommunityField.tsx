@@ -79,8 +79,21 @@ function TopicBoard({ topics, all, feed, paused, open, compose, layout }: Pick<P
   const [room, setRoom] = useState(roomFromHistory);
   const [at, setAt] = useState<{ id?: string; index: number }>({ index: 0 });
   const [pop, setPop] = useState<(Room & { x: number; y: number; size: number }) | null>(null);
-  const topic = room && (topics.find(t => t.key === room.key) ??
-    (all.some(t => t.key === room.key) ? null : { ...room, posts: [], members: 0, keywords: [] }));
+  const selected = room && topics.find(t => t.key === room.key);
+  const filteredOut = room && !selected && all.some(t => t.key === room.key);
+  const moved = at.id && !selected?.posts.some(p => p.id === at.id)
+    ? topics.find(t => t.posts.some(p => p.id === at.id && p.tags.length === 0)) : undefined;
+  const topic = room && !filteredOut && (moved ?? selected ??
+    { ...room, posts: [], members: 0, keywords: [] });
+  useLayoutEffect(() => {
+    if (!topic) return;
+    if (moved && room) {
+      const next = { key: moved.key, label: moved.label, tag: moved.tag, tint: room.tint };
+      history.replaceState({ ...history.state, topicRoom: next }, '');
+      setRoom(next);
+    }
+    if (!at.id && topic.posts[0]) setAt({ id: topic.posts[0].id, index: 0 });
+  }, [topic, moved, room, at.id]);
   useLayoutEffect(() => {
     const rect = area.current!.getBoundingClientRect();
     if (rect.width && rect.height) resize({ width: rect.width, height: rect.height });

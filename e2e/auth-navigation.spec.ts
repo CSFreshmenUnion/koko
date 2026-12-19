@@ -192,3 +192,25 @@ test('a cancelled Google sign-in explains what happened', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('ログインできませんでした');
   await expect(page.getByRole('button', { name: 'Googleでログイン' })).toBeEnabled();
 });
+
+// Intercept the authorization request before contacting a provider. Run with all four
+// VITE_AUTH_PROVIDERS enabled for #127. No real credentials or callback tokens are used.
+for (const [id, label] of [['google', 'Google'], ['discord', 'Discord'], ['github', 'GitHub'], ['slack_oidc', 'Slack']] as const) {
+  test('simulated cancellation, denial and error for ' + label, async ({ page }) => {
+    await serve(page, []);
+    const button = page.getByRole('button', { name: label + 'でログイン' });
+    test.skip(await button.isHidden(), 'Provider disabled on this test server');
+    for (const error of ['access_denied&error_description=cancelled', 'access_denied', 'server_error']) {
+      let provider: string | null = null;
+      const callback = new URL('/login?error=' + error, page.url());
+      await page.route(SUPABASE + '/auth/v1/authorize**', route => {
+        provider = new URL(route.request().url()).searchParams.get('provider');
+        return route.fulfill({ status: 302, headers: { location: callback.href } });
+      }, { times: 1 });
+      await Promise.all([page.waitForEvent('load'), button.click()]);
+      expect(provider).toBe(id);
+      await expect(page.getByRole('alert')).toContainText('ログインできませんでした');
+      await expect(button).toBeEnabled();
+    }
+  });
+}

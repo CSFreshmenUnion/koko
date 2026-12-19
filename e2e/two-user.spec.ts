@@ -74,6 +74,7 @@ test('A posts and B reads and likes it, and it survives a reload', async ({ brow
 
   const pageA = await (await browser.newContext()).newPage();
   await signIn(pageA, a);
+  await pageA.getByRole('button', { name: '一覧表示' }).click();
   await pageA.getByRole('button', { name: '＋ 投稿する' }).click();
   await pageA.getByLabel('タグ（任意・カンマ区切りで3件まで）').fill('写真');
   await pageA.getByLabel('本文').fill(body);
@@ -82,6 +83,7 @@ test('A posts and B reads and likes it, and it survives a reload', async ({ brow
 
   const pageB = await (await browser.newContext()).newPage();
   await signIn(pageB, b);
+  await pageB.getByRole('button', { name: /#写真/ }).press('Enter');
   await pageB.getByRole('button', { name: new RegExp(body) }).press('Enter');
   const dialog = pageB.getByRole('dialog', { name: '投稿詳細' });
   const author = dialog.getByRole('link', { name: '検証A', exact: true });
@@ -111,15 +113,17 @@ test('two members form a community and can compose from it', async ({ page }) =>
   await page.getByLabel(/タグ（任意/).fill('写真');
   await page.getByLabel(/^本文/).fill('写真のファイルを日付で整理しました');
   await page.getByRole('button', { name: '投稿する', exact: true }).click();
-  const island = page.getByRole('region').filter({ hasText: '交流エリア' });
+  const island = page.getByRole('button', { name: /#写真/ });
   await expect(island.getByText('参加 2人')).toBeVisible();
   await expect(island.getByText('投稿 2件')).toBeVisible();
-  await island.getByRole('button', { name: 'この話題で投稿' }).click();
+  await island.press('Enter');
+  await page.getByRole('button', { name: 'この話題で投稿' }).click();
   await expect(page.getByLabel(/タグ（任意/)).toHaveValue('写真');
   await page.getByLabel(/^本文/).fill('写真の整理を自動化したい');
   await page.getByRole('button', { name: '投稿する', exact: true }).click();
   await expect(island.getByText('投稿 3件')).toBeVisible();
-  await island.getByRole('button', { name: /写真の整理を自動化したい/ }).press('Enter');
+  await island.press('Enter');
+  await page.getByRole('button', { name: /写真の整理を自動化したい/ }).press('Enter');
   await page.getByRole('button', { name: '関連する投稿' }).click();
   await expect(page.getByText(/関連度 \d+%/).first()).toBeVisible();
 });
@@ -135,7 +139,8 @@ test('related topics connect posts without a common tag', async ({ page }) => {
     expect(response.ok()).toBe(true);
   }
   await signIn(page, a);
-  const island = page.getByRole('region').filter({ hasText: '文化祭ゲームの敵移動' });
+  await page.getByRole('button', { name: /#AtCoder/ }).press('Enter');
+  const island = page.getByRole('dialog');
   await expect(island.getByText('BFSの練習')).toBeVisible();
   await island.getByRole('button', { name: /文化祭ゲームの敵移動/ }).press('Enter');
   await page.getByRole('button', { name: '関連する投稿' }).click();
@@ -161,12 +166,15 @@ test('tag-to-text matches show field keywords, an isolated post and the API reas
     expect(response.ok()).toBe(true);
   }
   await signIn(page, reader);
-  const island = page.getByRole('region').filter({ hasText: 'アイコン制作' });
+  await page.getByRole('button', { name: /タグなし/ }).press('Enter');
+  await expect(page.getByText('読書会')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /#配色/ }).press('Enter');
+  const island = page.getByRole('dialog');
+  await expect(island.getByText('アイコン制作')).toBeVisible();
   await expect(island.getByRole('heading', { level: 2 })).toHaveText(/\S/);
-  await expect(island.locator('.island-terms')).toHaveText(/\S/);
+  await expect(island.locator('p')).toHaveText(/\S/);
   await expect(island.getByText('画面設計')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'つながり待ちの投稿' })).toBeVisible();
-  await expect(page.locator('.waiting').getByText('読書会')).toBeVisible();
   await island.getByRole('button', { name: /画面設計/ }).press('Enter');
   await page.getByRole('button', { name: '関連する投稿' }).click();
   const candidate = page.getByRole('dialog').getByRole('button', { name: /アイコン制作/ });
@@ -179,6 +187,7 @@ test('B replies to A and both can reopen the conversation after reload', async (
   for (const token of [b, a]) {
     const page = await browser.newPage();
     await signIn(page, token);
+    await page.getByRole('button', { name: '一覧表示' }).click();
     const open = () => page.getByRole('button', { name: new RegExp(body) }).press('Enter');
     if (token === b) {
       await open();
@@ -216,6 +225,7 @@ test('an empty organization and a failed request keep the screen usable', async 
 test('375px wide, the feed fits and works from the keyboard', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 375, height: 740 } })).newPage();
   await signIn(page, b);
+  await page.getByRole('button', { name: /#写真/ }).press('Enter');
   const bubble = page.getByRole('button', { name: new RegExp(body) });
   await expect(bubble).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -242,6 +252,7 @@ test('related failure and zero results leave editing, search, deletion and pagin
   await page.getByRole('button', { name: '一覧表示' }).click();
   await expect(page.getByRole('list', { name: '投稿一覧' }).getByRole('listitem')).toHaveCount(61);
   await page.getByRole('button', { name: 'コミュニティ表示' }).click();
+  await page.getByRole('button', { name: /#記録/ }).press('Enter');
   await page.getByRole('button', { name: /検証記事 0/ }).press('Enter');
   const dialog = page.getByRole('dialog', { name: '投稿詳細' });
   await page.route('**/related*', route => route.fulfill({ status: 503 }));

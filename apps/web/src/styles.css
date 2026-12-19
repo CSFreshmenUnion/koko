@@ -47,6 +47,8 @@
 .collapsed .sidebar-text { opacity:0; width:0 }
 .collapsed :is(.sidebar-brand,nav a,.sidebar-identity,.sidebar-user button) { gap:0 }
 .timeline nav a { border-radius:12px; margin:4px 0 }
+.pending-notice { display:flex; align-items:center; padding:0 13px; gap:14px; min-height:48px; opacity:.7 }
+.collapsed .pending-notice { gap:0 }
 .sidebar-user { margin-top:auto; border-top:1px solid #ffffff30; padding-top:14px }
 .sidebar-identity b { display:grid; place-items:center; flex:none; margin:0 -5px; width:32px; height:32px; border-radius:50%; background:#caff9f; color:#103a37 }
 .timeline .sidebar-user button { width:100%; background:transparent; border:none; color:#c4dbd6 }

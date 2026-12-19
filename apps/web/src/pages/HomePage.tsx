@@ -151,7 +151,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
   return <Layout {...sidebar} member={name} writing={writing} managing={managing} home={home} compose={compose} navigate={navigate}
     logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
-    account={accounts && url('/me')} viewing={viewing}>
+    account={accounts && url('/me')} viewing={viewing} settings={accounts && url('/settings')} editing={editing}>
     {organization && <nav className="organization-bar" aria-label="団体メニュー">
       <div className="organization-identity"><OrganizationIcon organization={organization} /><div>
         <strong>{organization.name}</strong>{organization.description && <p className="organization-description">{organization.description}</p>}

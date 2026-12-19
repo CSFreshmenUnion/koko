@@ -83,10 +83,12 @@ test('one account uses two organizations, independent profiles and drafts, and s
   await pageA.evaluate(value => localStorage.setItem('sb-127-auth-token', value), JSON.stringify(session));
   await pageA.goto(`/orgs/${orgA}/home`);
   await expect(pageA.getByText('E2E Organization A', { exact: true })).toBeVisible();
+  await pageA.getByRole('button', { name: '一覧表示' }).click();
   await expect(pageA.getByText('Only in organization A', { exact: true })).toBeVisible();
   await expect(pageA.getByText('Only in organization B', { exact: true })).toHaveCount(0);
   const pageB = await context.newPage();
   await pageB.goto(`/orgs/${orgB}/home`);
+  await pageB.getByRole('button', { name: '一覧表示' }).click();
   await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
   await expect(pageB.getByText('Only in organization A', { exact: true })).toHaveCount(0);
 

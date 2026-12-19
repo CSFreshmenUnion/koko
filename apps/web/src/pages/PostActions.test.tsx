@@ -26,6 +26,7 @@ it('edits from my page and removes a bubble without closing the conversation', a
   await userEvent.click(screen.getByText('保存する'));
   expect(await screen.findByText('初稿修正')).toBeVisible();
   await userEvent.click(screen.getByText('ホームに戻る'));
+  await userEvent.click(await screen.findByText('タグなし'));
   await userEvent.click(await screen.findByText('初稿修正'));
   await userEvent.type(screen.getByLabelText(/返信本文/), '会話の続き');
   await userEvent.click(screen.getByText('返信を送信'));

@@ -301,6 +301,7 @@ it('retains a failed organization draft and posts it only to that organization',
   expect(await screen.findByRole('alert')).toBeVisible();
   expect(screen.getByLabelText(/本文/)).toHaveValue('メモ');
   await userEvent.click(submit);
+  await userEvent.click(await screen.findByRole('button', { name: '一覧表示' }));
   expect(await screen.findByText('メモ')).toBeVisible();
   expect(location.pathname).toBe('/orgs/org/home');
   expect(request).toHaveBeenCalledWith('/api/v1/orgs/org/posts', expect.objectContaining({ method: 'POST', body: JSON.stringify({ body: 'メモ', tags: ['UI'] }) }));

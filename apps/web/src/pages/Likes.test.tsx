@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { fireEvent, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createFeed } from './feed';
@@ -95,4 +95,13 @@ it('retries failures, handles an invalid cursor and reloads after removing the l
   expect(screen.queryByText(root.body)).toBeNull();
   await userEvent.click(screen.getByText('いいねを解除'));
   expect(await screen.findByText('まだいいねした投稿や返信はありません')).toBeVisible();
+});
+
+it('refreshes likes when returning from another tab', async () => {
+  const send = vi.fn().mockResolvedValueOnce(page([root])).mockResolvedValueOnce(page([]));
+  render(<Likes feed={createFeed(send)} search={vi.fn()} />);
+  expect(await screen.findByText(root.body)).toBeVisible();
+  fireEvent(document, new Event('visibilitychange'));
+  expect(await screen.findByText('まだいいねした投稿や返信はありません')).toBeVisible();
+  expect(send).toHaveBeenCalledTimes(2);
 });

@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 
 const enabled = process.env.TWO_USER_E2E === '1';
 const authPort = Number(process.env.TWO_USER_AUTH_PORT ?? 47521);
@@ -121,9 +121,10 @@ test('two members form a community and can compose from it', async ({ page }) =>
   await expect(page.getByLabel(/タグ（任意/)).toHaveValue('写真');
   await page.getByLabel(/^本文/).fill('写真の整理を自動化したい');
   await page.getByRole('button', { name: '投稿する', exact: true }).click();
-  await expect(island.getByText('投稿 3件')).toBeVisible();
-  await island.press('Enter');
-  await page.getByRole('button', { name: /写真の整理を自動化したい/ }).press('Enter');
+  // 投稿後は同じ話題の投稿一覧に戻り、新しい投稿が中央に表示される。
+  const room = page.getByRole('dialog', { name: '#写真' });
+  await expect(room.getByText('投稿 3件')).toBeVisible();
+  await room.getByRole('button', { name: /写真の整理を自動化したい/ }).press('Enter');
   await page.getByRole('button', { name: '関連する投稿' }).click();
   await expect(page.getByText(/関連度 \d+%/).first()).toBeVisible();
 });
@@ -142,7 +143,7 @@ test('related topics connect posts without a common tag', async ({ page }) => {
   await page.getByRole('button', { name: /#AtCoder/ }).press('Enter');
   const island = page.getByRole('dialog');
   await expect(island.getByText('BFSの練習')).toBeVisible();
-  await island.getByRole('button', { name: /文化祭ゲームの敵移動/ }).press('Enter');
+  await openCard(island, /文化祭ゲームの敵移動/);
   await page.getByRole('button', { name: '関連する投稿' }).click();
   const candidate = page.getByRole('dialog', { name: '投稿詳細' }).getByRole('button', { name: /BFSの練習/ });
   await expect(candidate).toContainText(/関連度 \d+%/);
@@ -173,9 +174,9 @@ test('tag-to-text matches show field keywords, an isolated post and the API reas
   const island = page.getByRole('dialog');
   await expect(island.getByText('アイコン制作')).toBeVisible();
   await expect(island.getByRole('heading', { level: 2 })).toHaveText(/\S/);
-  await expect(island.locator('p')).toHaveText(/\S/);
+  await expect(island.locator('.room-head p').first()).toHaveText(/\S/);
   await expect(island.getByText('画面設計')).toBeVisible();
-  await island.getByRole('button', { name: /画面設計/ }).press('Enter');
+  await openCard(island, /画面設計/);
   await page.getByRole('button', { name: '関連する投稿' }).click();
   const candidate = page.getByRole('dialog').getByRole('button', { name: /アイコン制作/ });
   await expect(candidate).toContainText('本文に話題あり：配色');
@@ -275,3 +276,11 @@ test('related failure and zero results leave editing, search, deletion and pagin
   await page.keyboard.press('Escape');
   await expect(page.getByText('条件に一致する投稿がありません')).toBeVisible();
 });
+
+// 左右のカードは選ぶと中央に移るので、中央に来てから詳細を開く。
+async function openCard(room: Locator, name: RegExp) {
+  const card = room.getByRole('button', { name });
+  if (await card.getAttribute('aria-haspopup') !== 'dialog') await card.click();
+  await expect(card).toHaveAttribute('aria-haspopup', 'dialog');
+  await card.press('Enter');
+}

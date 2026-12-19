@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import HomePreview from './HomePreview';
@@ -64,14 +64,14 @@ it('switches views and creates a tagged post in the chosen community', async () 
   expect(screen.getByRole('list', { name: '投稿一覧' })).toHaveTextContent('もくもく会');
   await userEvent.click(screen.getByRole('button', { name: 'コミュニティ表示' }));
   await userEvent.click(await island());
-  await userEvent.click(screen.getByText('この話題で投稿'));
+  await userEvent.click(screen.getByRole('button', { name: '＋ この話題で投稿' }));
   expect(screen.getByLabelText(/タグ（任意/)).toHaveValue('Python');
   await userEvent.type(screen.getByLabelText(/本文/), '集計を試しました');
   await userEvent.click(screen.getByRole('button', { name: '投稿する' }));
-  const updated = within(await island());
-  expect(updated.getByText('投稿 3件')).toBeVisible();
-  await userEvent.click(await island());
-  expect(screen.getByText('集計を試しました')).toBeVisible();
+  // 投稿後は同じ話題の投稿一覧に戻り、件数と投稿が反映される。
+  const room = await screen.findByRole('dialog', { name: '#Python' });
+  expect(within(room).getByText('投稿 3件')).toBeVisible();
+  expect(within(room).getByText('集計を試しました')).toBeVisible();
 });
 
 it('opens a tagless recommendation with a score and explanation', async () => {
@@ -83,4 +83,45 @@ it('opens a tagless recommendation with a score and explanation', async () => {
   expect(screen.getByText('関連度 72%')).toBeVisible();
   await userEvent.click(match);
   expect(await within(screen.getByRole('dialog', { name: '関連する会話' })).findByText('AtCoderでBFS')).toBeVisible();
+});
+
+function item(id: string, body: string) {
+  return { id, title: null, body, tags: ['設計'], author: { id: 'u' + id, displayName: '投稿者' + id },
+    createdAt: new Date().toISOString(), likeCount: 0, likedByMe: false, replyCount: 0 };
+}
+const emptyField = () => Response.json({ clusters: [], isolated: [], bridgeEdges: [] });
+
+it('browses a topic as a carousel without duplicating posts and opens the centered one', async () => {
+  const open = vi.fn();
+  const posts = [item('1', '一件目'), item('2', '二件目')];
+  render(<CommunityField feed={createFeed(vi.fn(async () => emptyField()))} posts={posts} paused
+    open={open} compose={vi.fn()} layout={0} />);
+  await userEvent.click(await screen.findByRole('button', { name: /#設計/ }));
+  const room = screen.getByRole('dialog', { name: '#設計' });
+  expect(within(room).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(room).getByText('参加 2人')).toBeVisible();
+  expect(within(room).getByRole('button', { name: '前の投稿' })).toBeDisabled();
+  await userEvent.click(within(room).getByRole('button', { name: /二件目/ }));
+  expect(open).not.toHaveBeenCalled();
+  expect(within(room).getByText('2 / 2')).toBeVisible();
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(within(room).getByText('1 / 2')).toBeVisible();
+  await userEvent.click(within(room).getByRole('button', { name: /一件目/ }));
+  expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }));
+  expect(within(room).getByText('1 / 2')).toBeVisible();
+});
+
+it('likes the centered post and returns home with the browser back action', async () => {
+  const send = vi.fn(async (path: string) => path.endsWith('/like')
+    ? Response.json({ likeCount: 1, likedByMe: true }) : emptyField());
+  render(<CommunityField feed={createFeed(send)} posts={[item('1', '一件目')]} paused
+    open={vi.fn()} compose={vi.fn()} layout={0} />);
+  await userEvent.click(await screen.findByRole('button', { name: /#設計/ }));
+  const room = screen.getByRole('dialog', { name: '#設計' });
+  await userEvent.click(within(room).getByRole('button', { name: /いいね 0/ }));
+  expect(await within(room).findByRole('button', { name: /いいね 1/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(send).toHaveBeenCalledWith('/api/v1/posts/1/like', expect.objectContaining({ method: 'PUT' }));
+  history.back();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '#設計' })).toBeNull());
+  expect(screen.getByRole('button', { name: /#設計/ })).toBeVisible();
 });

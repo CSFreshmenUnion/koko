@@ -282,6 +282,7 @@ it('keeps the search and paused state on refresh, and uses the new token', async
   await userEvent.type(await screen.findByLabelText('キーワード'), 'test{Enter}');
   refresh();
   expect(screen.getByLabelText('キーワード')).toHaveValue('test');
+  expect(screen.queryByText('動きを再開')).toBeNull();
   await userEvent.click(screen.getByText('検索を解除'));
   expect(screen.getByText('動きを再開')).toBeVisible();
   expect(request).toHaveBeenCalledWith('/api/v1/orgs/org/posts?limit=60', expect.objectContaining({ headers: { Authorization: 'Bearer next' } }));

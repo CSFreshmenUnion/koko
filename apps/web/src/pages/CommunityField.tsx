@@ -1,3 +1,4 @@
+import { topicPages } from './topicPages';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Bubble, { tints } from './Bubble';
 import TopicRoom from './TopicRoom';
@@ -128,12 +129,19 @@ function TopicBoard({ topics, all, feed, paused, open, compose, layout }: Pick<P
   }
 
   const perPage = capacity({ width, height });
-  const pages = Math.max(1, Math.ceil(topics.length / perPage));
+  const snapshot = useRef<{ layout: number; capacity: number; keys: string[][] } | null>(null);
+  const previous = snapshot.current;
+  const keep = paused && previous?.layout === layout && previous.capacity === perPage;
+  const batches = topicPages(topics, perPage, keep ? previous.keys : []);
+  useLayoutEffect(() => {
+    if (!keep) snapshot.current = { layout, capacity: perPage, keys: batches.map(batch => batch.map(t => t.key)) };
+  });
+  const pages = Math.max(1, batches.length);
   const current = Math.min(page, pages - 1);
-  const items = topics.slice(current * perPage, (current + 1) * perPage);
+  const items = batches[current] ?? [];
   return <div className="topic-board">
     <div className="topic-stage" ref={area} data-paused={paused} data-popping={!!pop}>
-      {items.length ? <Orbs key={JSON.stringify([layout,width,height,current,items.map(t => [t.key,t.posts.length,t.members])])}
+      {items.length ? <Orbs key={JSON.stringify([layout,width,height,current,items.map(t => t.key)])}
         items={items} paused={paused || !!room || !!pop} width={width} height={height} select={choose} /> : <p>条件に合う話題はありません</p>}
       {pop && <>
         <div className="orb-pop" aria-hidden="true" style={{ '--x': pop.x + 'px', '--y': pop.y + 'px', '--s': pop.size + 'px',

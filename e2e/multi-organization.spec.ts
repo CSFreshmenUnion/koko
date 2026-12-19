@@ -86,6 +86,49 @@ test('one account uses two organizations, independent profiles and drafts, and s
   expect(await pageB.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('logeek.draft.')))).toEqual([]);
 });
 
+test('an unaffiliated member edits the template by keyboard at 375px and sees it on sign-in again', async ({ page }) => {
+  const id = randomUUID(), token = randomUUID();
+  people.set(token, id);
+  async function login() {
+    await page.goto('/login');
+    await page.evaluate(value => localStorage.setItem('sb-127-auth-token', value), JSON.stringify({
+      access_token: token, refresh_token: 'local-test', token_type: 'bearer', expires_in: 3600,
+      expires_at: 4102444800, user: { id, aud: 'authenticated', role: 'authenticated' },
+    }));
+    await page.goto('/organizations');
+    await expect(page.getByText(/まだ所属している団体はありません/)).toBeVisible();
+    await page.getByRole('link', { name: '全体プロフィール', exact: true }).press('Enter');
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await login();
+  await expect(page.getByRole('heading', { name: 'Auto Template' })).toBeVisible();
+  await expect(page.locator('.profile-avatar')).toHaveText('A');
+  await expect(page.getByText('自己紹介はまだありません。')).toBeVisible();
+  await page.getByRole('link', { name: '全体プロフィールを編集' }).press('Enter');
+  await page.getByLabel('表示名').fill('検証用の名前');
+  page.once('dialog', prompt => prompt.dismiss());
+  await page.getByRole('button', { name: 'ログアウト' }).click();
+  await expect(page.getByLabel('表示名')).toHaveValue('検証用の名前');
+  await page.getByLabel('表示名').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('自己紹介')).toBeFocused();
+  const bio = 'x'.repeat(500);
+  await page.keyboard.insertText(bio);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: '保存して進む' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: '検証用の名前' })).toBeVisible();
+  await expect(page.getByText(bio)).toBeVisible();
+  page.once('dialog', prompt => prompt.accept());
+  await page.getByRole('button', { name: 'ログアウト' }).click();
+  await expect(page.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
+  await login();
+  await expect(page.getByRole('heading', { name: '検証用の名前' })).toBeVisible();
+  await expect(page.getByText(bio)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test('joins through the screen and edits the copied profile without changing the template', async ({ page }) => {
   const id = randomUUID(), token = randomUUID(); people.set(token, id);
   const session = { access_token: token, refresh_token: 'local-test', token_type: 'bearer', expires_in: 3600,

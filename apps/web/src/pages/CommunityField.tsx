@@ -38,6 +38,7 @@ export default function CommunityField({ feed, posts, paused, open, compose, cha
   const term = keyword.normalize('NFKC').trim().toLowerCase();
   const all = topicsFor(posts, field?.clusters ?? []);
   const topics = all.filter(t => {
+    if (t.unknownMembers && (filter === 'active' || filter === 'solo')) return false;
     if (filter === 'active' && t.members < 2 || filter === 'solo' && t.members > 1) return false;
     if (tag && !t.key.includes(tag.toLowerCase())) return false;
     return !term || [t.label, ...t.keywords, ...t.posts.flatMap(p => [p.title ?? '', p.body])]
@@ -79,7 +80,21 @@ function TopicBoard({ topics, all, feed, paused, open, compose, layout }: Pick<P
   const [room, setRoom] = useState(roomFromHistory);
   const [at, setAt] = useState<{ id?: string; index: number }>({ index: 0 });
   const [pop, setPop] = useState<(Room & { x: number; y: number; size: number }) | null>(null);
-  const topic = room && (all.find(t => t.key === room.key) ?? { ...room, posts: [], members: 0, keywords: [] });
+  const selected = room && topics.find(t => t.key === room.key);
+  const filteredOut = room && !selected && all.some(t => t.key === room.key);
+  const moved = at.id && !selected?.posts.some(p => p.id === at.id)
+    ? topics.find(t => t.posts.some(p => p.id === at.id && p.tags.length === 0)) : undefined;
+  const topic = room && !filteredOut && (moved ?? selected ??
+    { ...room, posts: [], members: 0, keywords: [] });
+  useLayoutEffect(() => {
+    if (!topic) return;
+    if (moved && room) {
+      const next = { key: moved.key, label: moved.label, tag: moved.tag, tint: room.tint };
+      history.replaceState({ ...history.state, topicRoom: next }, '');
+      setRoom(next);
+    }
+    if (!at.id && topic.posts[0]) setAt({ id: topic.posts[0].id, index: 0 });
+  }, [topic, moved, room, at.id]);
   useLayoutEffect(() => {
     const rect = area.current!.getBoundingClientRect();
     if (rect.width && rect.height) resize({ width: rect.width, height: rect.height });
@@ -116,7 +131,7 @@ function TopicBoard({ topics, all, feed, paused, open, compose, layout }: Pick<P
   }, [pop]);
 
   function choose(t: Topic, node: HTMLButtonElement) {
-    if (pop || room) return;
+    if (pop || topic) return;
     const next = { key: t.key, label: t.label, tag: t.tag, tint: node.style.getPropertyValue('--tint') || tints[0] };
     if (!animated()) return enter(next);
     const stage = area.current!.getBoundingClientRect();
@@ -135,7 +150,7 @@ function TopicBoard({ topics, all, feed, paused, open, compose, layout }: Pick<P
   return <div className="topic-board">
     <div className="topic-stage" ref={area} data-paused={paused} data-popping={!!pop}>
       {items.length ? <Orbs key={JSON.stringify([layout,width,height,current,items.map(t => [t.key,t.posts.length,t.members])])}
-        items={items} paused={paused || !!room || !!pop} width={width} height={height} select={choose} /> : <p>条件に合う話題はありません</p>}
+        items={items} paused={paused || !!topic || !!pop} width={width} height={height} select={choose} /> : <p>条件に合う話題はありません</p>}
       {pop && <>
         <div className="orb-pop" aria-hidden="true" style={{ '--x': pop.x + 'px', '--y': pop.y + 'px', '--s': pop.size + 'px',
           '--cx': width / 2 + 'px', '--cy': height / 2 + 'px', '--tint': pop.tint } as CSSProperties} />

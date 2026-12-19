@@ -139,7 +139,8 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
     ? memory.current : null);
   const [selected, setSelected] = useState<Post | null>(null);
   const [layout, setLayout] = useState(0);
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState(() => readEntry(storageScope).filter ?? '');
+  useEffect(() => { updateEntry(storageScope, { filter }); }, [storageScope, filter]);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     if (!expanded) return;

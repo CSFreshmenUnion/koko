@@ -84,7 +84,9 @@ export default function LoginPage() {
   const api = useMemo(() => {
     async function request(path: string, options: RequestInit = {}) {
       const client = supabase;
-      const valid = () => activeUser.current === identity && !options.signal?.aborted;
+      const group = path.match(/^\/api\/v1\/orgs\/([^/]+)\//)?.[1];
+      const valid = () => activeUser.current === identity && !options.signal?.aborted &&
+        (!group || location.pathname.startsWith('/orgs/' + group + '/'));
       if (!client || !valid() || !activeToken.current) throw new Error('ログインが必要です。');
       const send = (token: string) => fetch(path, {
         ...options, headers: { ...options.headers, Authorization: 'Bearer ' + token },

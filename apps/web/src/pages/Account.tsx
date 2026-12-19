@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { kinds, type Accounts, type Changes, type HistoryKind, type Profile, type ProfileTag, type Visibility } from './profileApi';
 import MemberPosts from './MemberPosts';
+import Avatar from './Avatar';
 import Likes from './Likes';
 import { FollowButton } from './Follow';
 import type { FollowKind } from './profileApi';
 import type { Feed } from './feed';
 import './account.css';
+import OrganizationLink from './OrganizationLink';
 
 type Props = {
   onDirtyChange?: (dirty: boolean) => void;
@@ -41,15 +43,16 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
   if (own && editing) return <Editor api={api} initial={profile} saved={saved} onDirtyChange={onDirtyChange} />;
   return <section className="account">
     <article>
-      <header>{profile.avatarUrl && <img className="profile-avatar" src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />}<h1>{profile.displayName}</h1>
-        {own && <button className="compose" onClick={edit}>プロフィールを編集</button>}
+      <header><Avatar profile={profile} /><h1>{profile.displayName}</h1>
+        {own && <OrganizationLink path="/settings" className="compose" onClick={edit}>プロフィールを編集</OrganizationLink>}
         {!own && <FollowButton api={api} id={profile.id} />}
       </header>
       {own && <small>{profile.visibility === 'private' ? '非公開' : '団体内に公開'}</small>}
       {profile.bio && <p>{profile.bio}</p>}
       {openList && <div className="follow-links">
-        <button onClick={() => openList(profile.id, 'following')}>フォロー中</button>
-        <button onClick={() => openList(profile.id, 'followers')}>フォロワー</button>
+        {(['following', 'followers'] as const).map(kind =>
+          <OrganizationLink key={kind} path={'/members/' + encodeURIComponent(profile.id) + '/' + kind}
+            onClick={() => openList(profile.id, kind)}>{kind === 'following' ? 'フォロー中' : 'フォロワー'}</OrganizationLink>)}
       </div>}
       {Object.entries(kinds).map(([key, label]) => {
         const tags = profile.tags.filter(tag => tag.kind === key && (own || tag.visibility === 'org'));
@@ -134,6 +137,8 @@ function Editor({ api, initial, saved, onDirtyChange }: Pick<Props, 'api' | 'sav
   }
   return <form className="post-form account" onSubmit={submit}>
     <h1>プロフィール編集</h1>
+    <p>変更はこの団体だけに反映されます。全体プロフィールや他の団体のプロフィールは変わりません。</p>
+    <Avatar profile={base} />
     <fieldset disabled={saving}>
       <label>表示名（必須・30文字まで）
         <input required value={draft.displayName} onChange={e => change({ displayName: e.target.value })}

@@ -3,6 +3,7 @@ import { Management } from './PostActions';
 import Conversation from './Conversation';
 import CommunityField from './CommunityField';
 import { elapsed, type Feed, type Post } from './feed';
+import { readEntry, updateEntry } from './tabState';
 
 export type View = 'bubbles' | 'list';
 
@@ -23,22 +24,13 @@ export function normalizeTagSearch(value: string) {
   return value.normalize('NFKC').trim().replace(/^#/, '').trim();
 }
 
-// 開いている投稿は現在の履歴項目にだけ記録し、戻る・進むで同じ会話を開き直す。
-function openInHistory(id: string | null) {
-  const state: unknown = history.state;
-  const base = state && typeof state === 'object' ? state : {};
-  history.replaceState({ ...base, open: id }, '');
+function openInHistory(id: string | null, storageScope?: string) {
+  updateEntry(storageScope, { open: id });
 }
 
-// 再読み込みや新しく開いたときは会話を開き直さない（戻る・進むのときだけ復元する）。
-if (typeof history !== 'undefined' && history.state && typeof history.state === 'object' && 'open' in history.state) {
-  openInHistory(null);
-}
-
-function openFromHistory(): string | null {
-  const state: unknown = history.state;
-  if (!state || typeof state !== 'object' || !('open' in state)) return null;
-  return typeof state.open === 'string' ? state.open : null;
+function openFromHistory(storageScope?: string): string | null {
+  const open = readEntry(storageScope).open;
+  return typeof open === 'string' ? open : null;
 }
 
 function Icon({ name }: { name: View }) {
@@ -56,15 +48,21 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
   feed: Feed; created: Post | null; compose: (topic?: string) => void; initialTag: string;
   memory: RefObject<HomeMemory | null>; motion: Motion; storageScope?: string;
 }) {
-  const remembered = initialTag ? null : memory.current;
+  const entry = readEntry(storageScope);
+  const hasEntry = typeof history.state?.tabEntry === 'string';
+  const remembered = initialTag || hasEntry ? null : memory.current;
   const { paused, reduced, toggle } = motion;
   const scopedViewKey = storageScope ? viewKey + "." + storageScope : viewKey;
   const [view, setView] = useState(() => savedView(scopedViewKey));
-  const [q, setQ] = useState(remembered?.q ?? '');
   const normalizedInitialTag = normalizeTagSearch(initialTag);
-  const [tag, setTag] = useState(remembered?.tag ?? normalizedInitialTag);
-  const [query, setQuery] = useState(() => remembered?.query ?? (normalizedInitialTag
-    ? new URLSearchParams({ tag: normalizedInitialTag }).toString() : ''));
+  const storedQuery = entry.query ?? '';
+  const restoredQuery = initialTag
+    ? normalizedInitialTag ? new URLSearchParams({ tag: normalizedInitialTag }).toString() : ''
+    : hasEntry ? storedQuery : remembered?.query ?? '';
+  const restoredParams = new URLSearchParams(restoredQuery);
+  const [q, setQ] = useState(initialTag ? '' : remembered?.q ?? restoredParams.get('q') ?? '');
+  const [tag, setTag] = useState(initialTag ? normalizedInitialTag : remembered?.tag ?? restoredParams.get('tag') ?? '');
+  const [query, setQuery] = useState(restoredQuery);
   const applied = new URLSearchParams(query);
   const appliedQ = applied.get('q') ?? '';
   const appliedTag = applied.get('tag') ?? '';
@@ -74,8 +72,10 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
     if (keyword.trim()) params.set('q', keyword.trim());
     const normalizedTag = normalizeTagSearch(value);
     if (normalizedTag) params.set('tag', normalizedTag);
+    const nextQuery = params.toString();
     setTag(normalizedTag);
-    setQuery(params.toString());
+    setQuery(nextQuery);
+    updateEntry(storageScope, { query: nextQuery });
   }
   const search = (value: string) => apply(q, value);
   function choose(next: View) {
@@ -85,9 +85,10 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
   }
   function clearAll() {
     setQ('');
-    setTag('');
-    setQuery('');
+    apply('', '');
   }
+
+  useEffect(() => { updateEntry(storageScope, { query }); }, [storageScope, query]);
 
   return <>
     <header>
@@ -124,15 +125,16 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
       </div>}
     </div>
     <Results key={query} created={query ? null : created} query={query} feed={feed} paused={paused}
-      view={query ? 'list' : view} compose={compose} search={search} clear={clearAll} memory={memory} q={q} tag={tag} />
+      view={query ? 'list' : view} compose={compose} search={search} clear={clearAll} memory={memory} q={q} tag={tag}
+      storageScope={storageScope} />
   </>;
 }
 
-function Results({ created, query, feed, paused, view, search, clear, memory, q, tag, compose }: {
+function Results({ created, query, feed, paused, view, search, clear, memory, q, tag, compose, storageScope }: {
   compose: (topic?: string) => void;
   created: Post | null; query: string; feed: Feed; paused: boolean; view: View;
   search: (tag: string) => void; clear: () => void;
-  memory: RefObject<HomeMemory | null>; q: string; tag: string;
+  memory: RefObject<HomeMemory | null>; q: string; tag: string; storageScope?: string;
 }) {
   const restore = useRef(memory.current?.query === query && !created && memory.current.posts.length > 0
     ? memory.current : null);
@@ -206,7 +208,7 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
 
   // 戻る・進むで来たときは、その履歴で開いていた会話を開き直す。
   useEffect(() => {
-    const id = openFromHistory();
+    const id = openFromHistory(storageScope);
     if (!id) return;
     const known = posts.find(p => p.id === id);
     if (known && !known.isDeleted) return setSelected(known);
@@ -217,17 +219,17 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
       setSelected(post);
     }).catch(() => {
       if (controller.signal.aborted) return;
-      openInHistory(null);
+      openInHistory(null, storageScope);
       setMissing(true);
     });
     return () => controller.abort();
     // 表示時に一度だけ確認する。
-  }, []);
+  }, [storageScope]);
 
   function select(post: Post | null) {
     setMissing(false);
     setSelected(post);
-    openInHistory(post?.id ?? null);
+    openInHistory(post?.id ?? null, storageScope);
   }
 
   const current = selected && (posts.find(p => p.id === selected.id) ?? selected);

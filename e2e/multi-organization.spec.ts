@@ -34,6 +34,25 @@ function invite(name: string) {
   return /Invite code:\s*(\S+)/.exec(out)![1];
 }
 
+function revokeMembership(organizationId: string, userId: string) {
+  const python = process.env.E2E_PYTHON;
+  const command = python ?? 'uv';
+  const script = [
+    'from sys import argv',
+    'from uuid import UUID',
+    'from sqlalchemy import text',
+    'from app.db import get_db_engine',
+    'with get_db_engine().begin() as db:',
+    ' result = db.execute(text("UPDATE memberships SET status = \'left\' WHERE organization_id = :org AND user_id = :user"), {"org": UUID(argv[1]), "user": UUID(argv[2])})',
+    ' assert result.rowcount == 1',
+  ].join('\n');
+  execFileSync(command, [...(python ? [] : ['run', '--frozen', 'python']), '-c', script, organizationId, userId], {
+    env: process.env,
+    cwd: 'apps/api',
+    stdio: 'pipe',
+  });
+}
+
 test('one account uses two organizations, independent profiles and drafts, and signs out every tab', async ({ context }) => {
   const id = randomUUID(), token = randomUUID(); people.set(token, id);
   async function call(path: string, method = 'GET', body?: unknown) {
@@ -53,8 +72,8 @@ test('one account uses two organizations, independent profiles and drafts, and s
   await call(`orgs/${orgA}/me`, 'PATCH', { displayName: 'Member in A' });
   await call(`orgs/${orgB}/me`, 'PATCH', { displayName: 'Member in B' });
   expect((await call('account')).displayName).toBe('Template B');
-  const postA = await call(`orgs/${orgA}/posts`, 'POST', { body: 'Only in organization A', tags: ['test'] });
-  await call(`orgs/${orgB}/posts`, 'POST', { body: 'Only in organization B', tags: ['test'] });
+  const postA = await call(`orgs/${orgA}/posts`, 'POST', { body: 'Only in organization A', tags: ['only-a'] });
+  await call(`orgs/${orgB}/posts`, 'POST', { body: 'Only in organization B', tags: ['only-b'] });
   const blocked = await fetch(api + `/api/v1/orgs/${orgB}/posts/${postA.id}`, { headers: { Authorization: 'Bearer ' + token } });
   expect(blocked.status).toBe(404);
   const session = { access_token: token, refresh_token: 'local-test', token_type: 'bearer', expires_in: 3600,
@@ -69,6 +88,40 @@ test('one account uses two organizations, independent profiles and drafts, and s
   const pageB = await context.newPage();
   await pageB.goto(`/orgs/${orgB}/home`);
   await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
+  await expect(pageB.getByText('Only in organization A', { exact: true })).toHaveCount(0);
+
+  let releaseA!: () => void;
+  const delayedA = new Promise<void>(resolve => { releaseA = resolve; });
+  await pageA.route(`**/api/v1/orgs/${orgA}/posts?*`, async route => {
+    if (new URL(route.request().url()).searchParams.get('tag') === 'only-a') {
+      await delayedA;
+    }
+    await route.continue();
+  });
+  const requestA = pageA.waitForRequest(request =>
+    request.url().includes(`/orgs/${orgA}/posts`) && new URL(request.url()).searchParams.get('tag') === 'only-a');
+  try {
+    await pageA.getByLabel('タグ').fill('#only-a');
+    await pageA.getByRole('button', { name: '検索', exact: true }).click();
+    await requestA;
+    await pageB.getByLabel('タグ').fill('only-b');
+    await pageB.getByRole('button', { name: '検索', exact: true }).click();
+    await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
+    await expect(pageB.getByText('Only in organization A', { exact: true })).toHaveCount(0);
+  } finally {
+    releaseA();
+  }
+  await expect(pageA.getByText('Only in organization A', { exact: true })).toBeVisible();
+  await expect(pageA.getByText('Only in organization B', { exact: true })).toHaveCount(0);
+  await pageA.getByRole('button', { name: /Only in organization A/ }).click();
+  await expect(pageA.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
+  await pageA.reload();
+  await expect(pageA.getByRole('searchbox', { name: 'タグ', exact: true })).toHaveValue('only-a');
+  await expect(pageA.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
+  await expect(pageA.getByText('Only in organization B', { exact: true })).toHaveCount(0);
+  await expect(pageB.getByRole('searchbox', { name: 'タグ', exact: true })).toHaveValue('only-b');
+  await pageA.getByRole('button', { name: '閉じる' }).click();
+
   const [accountB] = await Promise.all([
     context.waitForEvent('page'), pageB.getByRole('link', { name: 'マイページ' }).click({ button: 'middle' }),
   ]);
@@ -90,11 +143,27 @@ test('one account uses two organizations, independent profiles and drafts, and s
   await expect(pageA.locator('textarea')).toHaveValue('A draft stays in A');
   expect(new URL(pageB.url()).pathname).toContain(orgB);
   await expect(pageB.locator('textarea')).toHaveValue('B draft stays in B');
-  pageA.on('dialog', dialog => dialog.accept());
-  await pageA.getByRole('button', { name: 'ログアウト', exact: true }).click();
+  revokeMembership(orgA, id);
+  await pageA.goto(`/orgs/${orgA}/home`);
+  await expect(pageA.getByRole('heading', { name: 'この団体は開けません' })).toBeVisible();
+  await expect(pageA.getByRole('link', { name: '所属団体一覧' })).toBeVisible();
+  await pageB.reload();
+  await expect(pageB.locator('textarea')).toHaveValue('B draft stays in B');
+  await pageB.getByRole('link', { name: 'ホーム', exact: true }).click();
+  await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
+  await expect(pageB.getByRole('button', { name: '＋ 投稿する', exact: true })).toBeVisible();
+  const logoutDialogs: string[] = [];
+  pageB.on('dialog', async dialog => {
+    logoutDialogs.push(dialog.message());
+    await dialog.accept();
+  });
+  await pageB.getByRole('button', { name: 'ログアウト', exact: true }).click();
+  expect(logoutDialogs.some(message => message.includes('すべてのタブ'))).toBe(true);
   await expect(pageA.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
   await expect(pageB.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
   expect(await pageB.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('logeek.draft.')))).toEqual([]);
+  expect(await pageA.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('logeek.tab.')))).toEqual([]);
+  expect(await pageB.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('logeek.tab.')))).toEqual([]);
 });
 
 test('a member joins a second organization, reloads setup and keeps the template', async ({ page }) => {

@@ -6,16 +6,35 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import PostForm, { validate } from './PostForm';
 import { clearDrafts, DraftScope } from './drafts';
 import Timeline, { type HomeMemory } from './Timeline';
+import { clearTabState } from './tabState';
 import Sidebar from '../components/Sidebar';
 import { enabledProviders } from '../authProviders';
 import type { Feed, Post } from './feed';
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
+  history.replaceState(null, '', '/');
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')); };
 });
 afterEach(() => { cleanup(); history.replaceState(null, '', '/'); vi.useRealTimers(); });
+
+it('clears tab-scoped search and display preferences on logout', () => {
+  sessionStorage.setItem('logeek.tab.u:org-a.entry', JSON.stringify({ query: 'tag=private', open: 'post-a' }));
+  sessionStorage.setItem('logeek.bubbles.paused.u:org-a', 'true');
+  sessionStorage.setItem('unrelated', 'keep');
+  localStorage.setItem('logeek.home.view.u:org-a', 'list');
+  localStorage.setItem('unrelated', 'keep');
+
+  clearTabState();
+
+  expect(sessionStorage.getItem('logeek.tab.u:org-a.entry')).toBeNull();
+  expect(sessionStorage.getItem('logeek.bubbles.paused.u:org-a')).toBeNull();
+  expect(sessionStorage.getItem('unrelated')).toBe('keep');
+  expect(localStorage.getItem('logeek.home.view.u:org-a')).toBeNull();
+  expect(localStorage.getItem('unrelated')).toBe('keep');
+});
 
 const post = (id: string, extra: Partial<Post> = {}): Post => ({
   id, author: { id: 'a-' + id, displayName: '凪' + id }, title: null, body: '本文' + id, tags: ['写真'],
@@ -124,10 +143,11 @@ it('does not send while Japanese input is still being converted', async () => {
   await waitFor(() => expect(feed.create).toHaveBeenCalledTimes(1));
 });
 
-function Home({ feed, memory }: { feed: Feed; memory?: { current: HomeMemory | null } }) {
+function Home({ feed, memory, scope = 'u:o' }: { feed: Feed; memory?: { current: HomeMemory | null }; scope?: string }) {
   const own = useRef<HomeMemory | null>(null);
   return <div className="timeline"><main>
-    <Timeline feed={feed} created={null} compose={vi.fn()} initialTag="" memory={memory ?? own} motion={{ paused: false, reduced: false, toggle: vi.fn() }} />
+    <Timeline feed={feed} created={null} compose={vi.fn()} initialTag="" memory={memory ?? own}
+      motion={{ paused: false, reduced: false, toggle: vi.fn() }} storageScope={scope} />
   </main></div>;
 }
 
@@ -143,7 +163,7 @@ it('switches between bubbles and a list with author, time, tags and counts, and 
   expect(list).toHaveTextContent('返信 1');
   expect(list.querySelectorAll('time')).toHaveLength(2);
   expect(feed.list).toHaveBeenCalledTimes(1);
-  expect(localStorage.getItem('logeek.home.view')).toBe('list');
+  expect(localStorage.getItem('logeek.home.view.u:o')).toBe('list');
   await userEvent.click(screen.getAllByRole('button', { name: /夜の地図/ })[0]!);
   expect(screen.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
   cleanup();
@@ -202,7 +222,11 @@ it('restores search, loaded posts and the open conversation when returning to ho
   await screen.findByRole('group', { name: '適用中の検索条件' });
   await waitFor(() => expect(screen.queryByText('写真A')).toBeNull());
   await userEvent.click(screen.getByRole('button', { name: /写真B/ }));
-  expect(history.state).toMatchObject({ open: '2' });
+  const reference = history.state.tabEntry;
+  expect(reference).toEqual(expect.any(String));
+  expect(history.state).not.toHaveProperty('open');
+  expect(sessionStorage.getItem('logeek.tab.u:o.' + reference)).toContain('"open":"2"');
+  expect(sessionStorage.getItem('logeek.tab.u:o.' + reference)).toContain('"query":"tag=%E9%81%93%E5%85%B7"');
   first.unmount();
   const calls = feed.list.mock.calls.length;
 
@@ -212,15 +236,45 @@ it('restores search, loaded posts and the open conversation when returning to ho
   expect(await screen.findByRole('dialog', { name: '投稿詳細' })).toBeVisible();
   expect(feed.list.mock.calls.length).toBe(calls);
   await userEvent.click(screen.getByRole('button', { name: '閉じる' }));
-  expect(history.state).toMatchObject({ open: null });
+  expect(history.state).not.toHaveProperty('open');
+  expect(sessionStorage.getItem('logeek.tab.u:o.' + reference)).toContain('"open":null');
 });
 
 it('tells the reader when the conversation they come back to is gone', async () => {
-  history.replaceState({ open: 'gone' }, '');
+  history.replaceState({ tabEntry: 'gone' }, '');
+  sessionStorage.setItem('logeek.tab.u:o.gone', JSON.stringify({ open: 'gone' }));
   render(<Home feed={fakeFeed([post('1')])} />);
   expect(await screen.findByText(/開いていた投稿は削除されたか/)).toBeVisible();
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(history.state).toMatchObject({ open: null });
+  expect(history.state).not.toHaveProperty('open');
+  expect(sessionStorage.getItem('logeek.tab.u:o.gone')).toContain('"open":null');
+});
+
+it('restores search and conversation from per-organization tab storage after a reload', async () => {
+  const posts = [post('1', { body: '写真A' }), post('2', { body: '写真B', tags: ['道具'] })];
+  const first = render(<Home feed={fakeFeed(posts)} scope="u:org-a" />);
+  await screen.findByText('写真A');
+  await userEvent.type(screen.getByRole('searchbox', { name: 'タグ' }), '道具');
+  await userEvent.click(screen.getByRole('button', { name: '検索' }));
+  await screen.findByRole('group', { name: '適用中の検索条件' });
+  await userEvent.click(screen.getByRole('button', { name: /写真B/ }));
+
+  const reference = history.state.tabEntry;
+  expect(history.state).not.toHaveProperty('query');
+  expect(history.state).not.toHaveProperty('open');
+  expect(history.state).not.toHaveProperty('topic');
+  expect(sessionStorage.getItem('logeek.tab.u:org-a.' + reference)).toContain('"open":"2"');
+  first.unmount();
+
+  const otherOrg = render(<Home feed={fakeFeed(posts)} scope="u:org-b" />);
+  expect(screen.getByRole('searchbox', { name: 'タグ' })).toHaveValue('');
+  expect(await screen.findByText('写真A')).toBeVisible();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  otherOrg.unmount();
+
+  render(<Home feed={fakeFeed(posts)} scope="u:org-a" />);
+  expect(screen.getByRole('searchbox', { name: 'タグ' })).toHaveValue('道具');
+  expect(await screen.findByRole('dialog', { name: '投稿詳細' })).toBeVisible();
 });
 
 it('lets modified and middle clicks on sidebar links reach the browser', () => {

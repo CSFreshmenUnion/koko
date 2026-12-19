@@ -107,7 +107,7 @@ test('owner creates organization, delegates admin to rotate invite code, and rev
     await expect(pageB.getByRole('heading', { name: 'ホーム', exact: true })).toBeVisible();
     await expect(pageB.getByRole('link', { name: '団体管理' })).toHaveCount(0);
     await pageB.getByRole('link', { name: 'マイページ' }).click();
-    await pageB.getByRole('button', { name: 'プロフィールを編集' }).click();
+    await pageB.getByRole('link', { name: 'プロフィールを編集' }).click();
     await pageB.getByLabel(/自己紹介/).fill('検証専用非公開本文');
     await pageB.getByLabel('プロフィールの公開範囲').selectOption('private');
     await pageB.getByText(/タグを追加/).click();

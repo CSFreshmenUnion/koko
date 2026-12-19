@@ -6,6 +6,69 @@ beforeEach(() => { history.replaceState(null, '', '/organizations'); localStorag
 afterEach(cleanup);
 const profile = { id: 'user', displayName: '全体の名前', avatarUrl: null, bio: 'ひな形' };
 
+test('keeps failed edits, saves only to A and refreshes only the current author in restored posts', async () => {
+  history.replaceState(null, '', '/orgs/a/home');
+  let member = { ...profile, displayName: '旧名', visibility: 'org', tags: [] };
+  const posts = ['user', 'other'].map(id => ({
+    id, author: { id, displayName: '旧名' }, body: id, tags: [], createdAt: '2026-01-01', replyCount: 0, likeCount: 0,
+  }));
+  let attempts = 0;
+  const request = vi.fn(async (path: string, options?: RequestInit) => {
+    if (path.endsWith('/organizations')) return Response.json({ items: [{ id: 'a', name: '団体A' }, { id: 'b', name: '団体B' }] });
+    if (path.endsWith('/account')) return Response.json(profile);
+    if (path.endsWith('/me')) {
+      if (options?.method === 'PATCH') {
+        if (!attempts++) return new Response(null, { status: 503 });
+        member = { ...member, ...JSON.parse(String(options.body)) };
+      }
+      return Response.json(member);
+    }
+    if (path.endsWith('/field?limit=60')) return Response.json({ clusters: [], isolated: posts, bridgeEdges: [] });
+    return Response.json(path.includes('/posts') ? { items: posts, nextCursor: null } : []);
+  });
+  render(<OrganizationApp identity="user" request={request} logout={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: '一覧表示' }));
+  await screen.findByText('other');
+  fireEvent.click(screen.getByRole('link', { name: 'マイページ' }));
+  fireEvent.click(await screen.findByText('プロフィールを編集'));
+  const name = await screen.findByLabelText(/^表示名/);
+  fireEvent.change(name, { target: { value: '新名' } });
+  fireEvent.change(screen.getByLabelText('プロフィールの公開範囲'), { target: { value: 'private' } });
+  fireEvent.click(screen.getByText('保存する'));
+  await screen.findByText(/保存できませんでした/);
+  expect(name).toHaveValue('新名');
+  expect(screen.getByLabelText('プロフィールの公開範囲')).toHaveValue('private');
+  fireEvent.click(screen.getByText('保存する'));
+  await screen.findByText('保存しました');
+  expect(request.mock.calls.filter(([, o]) => o?.method === 'PATCH').map(([p]) => p))
+    .toEqual(['/api/v1/orgs/a/me', '/api/v1/orgs/a/me']);
+  fireEvent.click(screen.getByRole('link', { name: 'ホーム' }));
+  await screen.findByText('other');
+  expect(screen.getAllByText('新名', { selector: '.post-row-author' })).toHaveLength(1);
+  expect(screen.getAllByText('旧名', { selector: '.post-row-author' })).toHaveLength(1);
+});
+
+test.each([['a', '団体Aの名前', 'private'], ['b', '団体Bの名前', 'org']])(
+  'uses only the profile and visibility of organization %s', async (id, displayName, visibility) => {
+    history.replaceState(null, '', '/orgs/' + id + '/settings');
+    const request = vi.fn(async (path: string) => {
+      if (path.endsWith('/organizations')) return Response.json({ items: [{ id: 'a', name: '団体A' }, { id: 'b', name: '団体B' }] });
+      if (path === '/api/v1/orgs/' + id + '/me') return Response.json({
+        ...profile, displayName, visibility, avatarUrl: 'https://example.test/' + id, tags: [],
+      });
+      return Response.json(profile);
+    });
+    const { container } = render(<OrganizationApp identity="user" request={request} logout={vi.fn()} />);
+    expect(await screen.findByLabelText(/^表示名/)).toHaveValue(displayName);
+    expect(screen.getByLabelText('プロフィールの公開範囲')).toHaveValue(visibility);
+    expect(screen.queryByText('全体の名前')).not.toBeInTheDocument();
+    const avatar = container.querySelector('img.profile-avatar')!;
+    expect(avatar).toHaveAttribute('src', 'https://example.test/' + id);
+    fireEvent.error(avatar);
+    expect(container.querySelector('span.profile-avatar')).toHaveTextContent('団');
+  },
+);
+
 test('waits for the destination membership before mounting a different organization feed', async () => {
   history.replaceState(null, '', '/orgs/a/home');
   let resolve!: (response: Response) => void;

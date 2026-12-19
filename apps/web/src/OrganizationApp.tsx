@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
 import Avatar from './pages/Avatar';
 import OrganizationIcon, { OrganizationIconRequest } from './pages/OrganizationIcon';
+import { SpaLink } from './pages/OrganizationLink';
 import {
   CreateOrganization,
   createOrganizationAdmin,
@@ -120,17 +121,23 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     return () => controller.abort();
   }, [orgId, scoped, retry]);
 
+  const [editorDirty, setEditorDirty] = useState(false);
   function navigate(destination: string) {
     history.pushState(null, '', destination); setPath(destination);
+  }
+  // リンクからの遷移は未保存の編集があれば確認し、キャンセル時は入力を保ったまま留まる。
+  function follow(destination: string) {
+    if (editorDirty && !confirm(discardMessage)) return;
+    setEditorDirty(false); navigate(destination);
   }
   if (organization && member && path !== `/orgs/${orgId}/profile/setup`) return <OrganizationIconRequest.Provider value={request}><HomePage
     key={identity + ':' + orgId} feed={scoped.feed} accounts={scoped.accounts} admin={scoped.admin} viewer={identity}
     member={member.displayName} organization={organization} draftScope={identity + ':' + orgId} logout={logout} failure={authFailure} busy={busy}
-    ranking={scoped.ranking}
+    ranking={scoped.ranking} leave={navigate}
     organizationChanged={updated => setOrganizations(current => current?.map(item => item.id === updated.id ? { ...item, ...updated } : item))} /></OrganizationIconRequest.Provider>;
 
   return <OrganizationIconRequest.Provider value={request}><main className="organization-shell">
-    <nav aria-label="アカウントメニュー"><a href="/organizations">所属団体一覧</a><a href="/account">全体プロフィール</a>
+    <nav aria-label="アカウントメニュー"><SpaLink href="/organizations" navigate={follow}>所属団体一覧</SpaLink><SpaLink href="/account" navigate={follow}>全体プロフィール</SpaLink>
       <button onClick={logout} disabled={busy}>ログアウト</button></nav>
     {authFailure && <p role="alert">{authFailure}</p>}
     {(error || orgError) && <p role="alert">{error || orgError}<button onClick={() => setRetry(n => n + 1)}>再試行</button></p>}
@@ -140,13 +147,13 @@ export default function OrganizationApp({ request, identity, logout, authFailure
           heading="団体プロフィールの確認" cancelLabel="変更せずホームへ"
           note={organization.name + 'のプロフィールに全体プロフィールをコピーしました。ここで変更しても、全体プロフィールや他の団体には反映されません。'}
           save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(profile => setMembership({ orgId, profile }))}
-          done={() => navigate(`/orgs/${orgId}/home`)} /> : <p role="status">団体を確認しています…</p>
+          done={() => navigate(`/orgs/${orgId}/home`)} onDirtyChange={setEditorDirty} /> : <p role="status">団体を確認しています…</p>
       : path.startsWith('/account') ? path === '/account/settings' ? <ProfileEditor initial={account}
           heading="全体プロフィールの編集" note={templateNote}
-          save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} />
+          save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} onDirtyChange={setEditorDirty} />
         : <section className="global-profile"><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p className="profile-bio">{account.bio || '自己紹介はまだありません。'}</p>
           <p>初回ログイン時に、認証サービスの情報から表示名とアイコンを自動設定します。取得できない場合は仮の名前や標準アイコンを使います。</p>
-          <p>{templateNote}</p><a href="/account/settings">全体プロフィールを編集</a></section>
+          <p>{templateNote}</p><SpaLink href="/account/settings" navigate={follow}>全体プロフィールを編集</SpaLink></section>
       : path === '/organizations/new' ? <CreateOrganization<Account> request={request}
           created={org => setOrganizations(old => [...(old ?? []), org])}
           open={destination => navigate(destination)}
@@ -156,8 +163,8 @@ export default function OrganizationApp({ request, identity, logout, authFailure
         }} />
       : <section><h1>所属団体一覧</h1><p>{account.displayName}さんの参加先です。別タブで別の団体も開けます。</p>
           {!organizations.length && <p>まだ所属している団体はありません。新しい団体を作成するか、招待コードで参加してください。</p>}
-          <ul>{organizations.map(org => <li key={org.id} className="org-list-item"><a href={`/orgs/${org.id}/home`} className="organization-identity"><OrganizationIcon organization={org} /><span>{org.name}</span></a>{org.description && <p className="organization-description">{org.description}</p>}{org.isOwner ? <span className="role-badge">作成者</span> : org.role === 'admin' ? <span className="role-badge">管理者</span> : null}</li>)}</ul>
-          <div className="org-entry-actions"><a href="/organizations/new">団体を作成</a><a href="/organizations/join">招待コードで団体に参加</a></div></section>}
+          <ul>{organizations.map(org => <li key={org.id} className="org-list-item"><SpaLink href={`/orgs/${org.id}/home`} navigate={follow} className="organization-identity"><OrganizationIcon organization={org} /><span>{org.name}</span></SpaLink>{org.description && <p className="organization-description">{org.description}</p>}{org.isOwner ? <span className="role-badge">作成者</span> : org.role === 'admin' ? <span className="role-badge">管理者</span> : null}</li>)}</ul>
+          <div className="org-entry-actions"><SpaLink href="/organizations/new" navigate={follow}>団体を作成</SpaLink><SpaLink href="/organizations/join" navigate={follow}>招待コードで団体に参加</SpaLink></div></section>}
   </main></OrganizationIconRequest.Provider>;
 }
 
@@ -165,18 +172,23 @@ const json = (value: unknown): RequestInit => ({ method: 'PATCH', headers: { 'Co
 type ProfileProps = {
   heading: string; note: string; cancelLabel?: string;
   save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 };
 function ProfileEditor({ initial, ...props }: ProfileProps & { initial?: Account }) {
   if (!initial) return <p role="status">プロフィールを読み込み中…</p>;
   return <ProfileFields key={initial.id} initial={initial} {...props} />;
 }
-function ProfileFields({ initial, heading, note, save, done, cancelLabel = '変更せず戻る' }: ProfileProps & { initial: Account }) {
+function ProfileFields({ initial, heading, note, save, done, onDirtyChange, cancelLabel = '変更せず戻る' }: ProfileProps & { initial: Account }) {
   const [name, setName] = useState(initial.displayName), [bio, setBio] = useState(initial.bio);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const dirty = name !== initial.displayName || bio !== initial.bio;
   const nameLength = Array.from(name.trim()).length;
   const bioLength = Array.from(bio.trim()).length;
   const invalid = !nameLength || nameLength > 30 || bioLength > 500;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };

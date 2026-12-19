@@ -6,6 +6,7 @@ import Discovery from './Discovery';
 import { FollowList } from './Follow';
 import { OpenProfile } from './Author';
 import type { Accounts, Profile } from './profileApi';
+import { OrganizationRoutes } from './OrganizationLink';
 import { OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
@@ -160,6 +161,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
       )}
     </nav>}
     {failure && <p role="alert">{failure}</p>}
+    <OrganizationRoutes.Provider value={base ? { base, viewer } : null}>
     <DraftScope.Provider value={draftScope ?? (preview ? 'preview' : null)}>
     <Management.Provider value={{ viewer, feed, lastChange, changed }}>
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
@@ -191,6 +193,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
     </OpenProfile.Provider>
     </Management.Provider>
     </DraftScope.Provider>
+    </OrganizationRoutes.Provider>
   </Layout>;
 }
 

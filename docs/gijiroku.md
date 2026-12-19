@@ -13,6 +13,17 @@
 
 ## 記録
 
+### 063 開発ひと段落に伴う各種文書最新化・不要引継ぎ書削除・完了済み BE Issue 整理を実施
+
+- 日付 — 2026-12-19
+- 根拠 — ユーザー指示（「開発がひと段落したため、すべての各種文書とissueを更新して、このときにいらない引継ぎ書とかは削除して」）。
+- 実施 —
+  1. **直前マージ内容の確定**: PR #135（OpenAPI `422` ゼロ化・`JoinOrganizationRequest` `extra="forbid"`・`GET /me` タイムアウト・`matching.py` 決定性・API 350件通過）および PR #137（Copilot UX 改善・再試行導線・a11y・モバイル E2E・Web 79件・デモ台本最新化）を `main`（`47b0095`）へ反映済み。
+  2. **不要引継ぎ書の削除**: 役割を終えた一時引継ぎ書 4 ファイル（`docs/antigravity-handover.md`, `docs/backend-handover.md`, `docs/copilot-ux-polish-handover.md`, `docs/pr41-next-steps.md`）を削除し、`docs/status.md` / `docs/README.md` へ集約（未追跡 `docs/frontend-tasks.md` は保持）。
+  3. **文書同期**: `README.md`, `status.md`, `issues-summary.md`, `tasks.md`, `cloud-database.md`, `deploy.md`, `tests.md`, `frontend.md`, `decisions/decided.md`, `decisions/open-questions.md` を最新 `main`（`47b0095` / クラウド `0013` / `#101` 保留）へ同期。
+  4. **GitHub Issue 更新**: 実装・検証完了済みの BE Issue 8件（`#95, #97, #98, #112〜#116`）を完了コメント付きでクローズし、残る OPEN Issue 14件（FEフォローアップ/受入 `#57, #106, #117〜#121, #127`、実 OAuth/複数人 `#99, #100`、保留中 `#101`、P2 ページング `#90〜#92`）へ進捗同期コメントを反映。
+- 保護 — `.env*`・`.env.cloud-backup/`・クラウド DB 実データ・稼働中 Web/API（`47310`/`47311`）・`docs/frontend-tasks.md` は無変更。
+
 ### 062 本番サーバー公開の保留方針と BE 監査検証（#95 TLS・#97 100人規模計測・#98 Auth並列耐性）を実施
 
 - 日付 — 2026-12-19

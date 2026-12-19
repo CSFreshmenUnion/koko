@@ -56,6 +56,9 @@
 .sidebar-search-expand { display:none }
 .collapsed .sidebar-search-expand { display:grid }
 .sidebar-page-tools { display:grid; gap:10px; min-width:0 }
+.timeline aside > nav { flex:none; min-width:0 }
+.timeline aside nav > .sidebar-page-tools { margin:4px 0 12px; padding-inline:4px }
+.sidebar-tools:empty { display:none }
 .sidebar-page-title { overflow-wrap:anywhere; font-size:20px!important; line-height:1.3; margin:0 12px 2px!important }
 .sidebar-tools { display:grid; gap:10px; min-width:0 }
 .sidebar-tool-group { display:grid; gap:9px; min-width:0; padding:0 4px 12px; border-bottom:1px solid #ffffff30 }

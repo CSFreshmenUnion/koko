@@ -375,7 +375,9 @@ test('preview navigation, sidebar and local posting stay in preview', async ({ p
   await page.getByRole('button', { name: 'サイドバーを折りたたむ' }).click();
   await expect(page.getByRole('button', { name: 'サイドバーを展開' })).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: 'サイドバーを展開' }).click();
-  await page.getByText('投稿作成', { exact: false }).click();
+  await expect(page.getByRole('link', { name: '投稿作成' })).toHaveCount(0);
+  await expect(page.locator('#sidebar a[aria-current="page"] + .sidebar-page-tools').getByLabel('絞り込み')).toBeVisible();
+  await page.getByRole('link', { name: '＋ 投稿する' }).click();
   await page.getByRole('link', { name: 'ホーム' }).click();
   await expect(page).toHaveURL(/preview\/home$/);
   await page.getByText('＋ 投稿する').click();

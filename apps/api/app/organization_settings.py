@@ -4,14 +4,15 @@ from typing import Annotated, Self
 from uuid import UUID, uuid4
 import warnings
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, model_validator
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, Engine, text
 
 from app.access import Database, UserId, resolve_organization
 from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, ApiError, error_description
+from app.db import apply_request_timeouts, get_db_engine
 from app.organization_admin import ADMIN_ERRORS, _require_admin_access
 from app.organization_identity import OrganizationSettings, read_settings
 from app.tags import check_storable
@@ -65,12 +66,34 @@ def normalize_icon(content: bytes, content_type: str) -> bytes:
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombWarning, Image.DecompressionBombError):
         raise ApiError(400, "INVALID_IMAGE", "画像を読み込めません。PNG・JPEG・WebPの有効な画像を選んでください。") from None
 
+def _check_icon_admin(engine: Engine, user_id: UUID, organization_id: UUID, *, for_update: bool) -> None:
+    with engine.begin() as connection:
+        apply_request_timeouts(connection)
+        _require_admin_access(connection, user_id, organization_id, for_update=for_update, require_owner=False)
+
+
+def _store_icon(engine: Engine, user_id: UUID, organization_id: UUID, content: bytes) -> OrganizationSettings:
+    with engine.begin() as connection:
+        apply_request_timeouts(connection)
+        _require_admin_access(connection, user_id, organization_id, for_update=True, require_owner=False)
+        connection.execute(text('''INSERT INTO organization_icons(organization_id,version,content)
+            VALUES (:org,:version,:content) ON CONFLICT(organization_id) DO UPDATE
+            SET version=EXCLUDED.version,content=EXCLUDED.content,updated_at=CURRENT_TIMESTAMP
+        '''), {"org": organization_id, "version": uuid4(), "content": content})
+        connection.execute(text("UPDATE organizations SET updated_at=CURRENT_TIMESTAMP WHERE id=:org"), {"org": organization_id})
+        return read_settings(connection, organization_id)
+
 @router.put("/icon", response_model=OrganizationSettings, responses={
     413: error_description("Icon too large", "IMAGE_TOO_LARGE", "画像は2MB以内にしてください。"),
     415: error_description("Unsupported image type", "UNSUPPORTED_IMAGE_TYPE", "PNG・JPEG・WebPを選んでください。"),
 }, openapi_extra={"requestBody": {"required": True, "content": {mime: {"schema": {"type": "string", "format": "binary"}} for mime in IMAGE_TYPES}}})
-async def put_icon(organization_id: UUID, request: Request, user_id: UserId, connection: Database):
-    _require_admin_access(connection, user_id, organization_id, for_update=False, require_owner=False)
+async def put_icon(
+    organization_id: UUID,
+    request: Request,
+    user_id: UserId,
+    engine: Annotated[Engine, Depends(get_db_engine)],
+) -> OrganizationSettings:
+    await run_in_threadpool(_check_icon_admin, engine, user_id, organization_id, for_update=False)
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in IMAGE_TYPES:
         raise ApiError(415, "UNSUPPORTED_IMAGE_TYPE", "PNG・JPEG・WebPを選んでください。")
@@ -80,13 +103,7 @@ async def put_icon(organization_id: UUID, request: Request, user_id: UserId, con
             raise ApiError(413, "IMAGE_TOO_LARGE", "画像は2MB以内にしてください。")
         data.extend(chunk)
     normalized = await run_in_threadpool(normalize_icon, bytes(data), content_type)
-    _require_admin_access(connection, user_id, organization_id, for_update=True, require_owner=False)
-    connection.execute(text('''INSERT INTO organization_icons(organization_id,version,content)
-        VALUES (:org,:version,:content) ON CONFLICT(organization_id) DO UPDATE
-        SET version=EXCLUDED.version,content=EXCLUDED.content,updated_at=CURRENT_TIMESTAMP
-    '''), {"org": organization_id, "version": uuid4(), "content": normalized})
-    connection.execute(text("UPDATE organizations SET updated_at=CURRENT_TIMESTAMP WHERE id=:org"), {"org": organization_id})
-    return read_settings(connection, organization_id)
+    return await run_in_threadpool(_store_icon, engine, user_id, organization_id, normalized)
 
 @router.delete("/icon", response_model=OrganizationSettings)
 def remove_icon(organization_id: UUID, user_id: UserId, connection: Database):

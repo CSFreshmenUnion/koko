@@ -44,7 +44,7 @@ class MembershipPage(BaseModel):
 
 
 class JoinedOrganization(BaseModel):
-    organization: OrganizationSummary
+    organization: Membership
     profile: Me
 
 
@@ -198,4 +198,13 @@ def join(payload: JoinOrganizationRequest,user_id: UserId,connection: Database,r
     if inserted is None:return failure(409,'ALREADY_JOINED','この団体への参加記録があります。')
     connection.execute(text('UPDATE organization_profiles SET profile_completed=true WHERE organization_id=:org AND user_id=:id'),{'org':org,'id':user_id})
     profile=read_org_me(connection,user_id,org)
-    return {'organization':profile.organization,'profile':profile}
+    organization = connection.execute(text("""
+        SELECT o.id, o.name, o.description, i.version AS "iconVersion", m.joined_at AS "joinedAt",
+               CASE WHEN o.created_by = m.user_id THEN 'admin' ELSE m.role END AS role,
+               (o.created_by = m.user_id) IS TRUE AS "isOwner"
+        FROM organizations o
+        JOIN memberships m ON m.organization_id = o.id AND m.user_id = :user
+        LEFT JOIN organization_icons i ON i.organization_id = o.id
+        WHERE o.id = :org AND m.status = 'active'
+    """), {"org": org, "user": user_id}).mappings().one()
+    return {'organization': Membership.model_validate(organization), 'profile': profile}

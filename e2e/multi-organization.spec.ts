@@ -149,7 +149,6 @@ test('one account uses two organizations, independent profiles and drafts, and s
   await expect(pageA.getByRole('link', { name: '所属団体一覧' })).toBeVisible();
   await pageB.reload();
   await expect(pageB.locator('textarea')).toHaveValue('B draft stays in B');
-  pageB.once('dialog', dialog => dialog.accept());
   await pageB.getByRole('link', { name: 'ホーム', exact: true }).click();
   await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
   await expect(pageB.getByRole('button', { name: '＋ 投稿する', exact: true })).toBeVisible();

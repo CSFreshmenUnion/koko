@@ -86,6 +86,50 @@ test('one account uses two organizations, independent profiles and drafts, and s
   expect(await pageB.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('logeek.draft.')))).toEqual([]);
 });
 
+test('a member joins a second organization, reloads setup and keeps the template', async ({ page }) => {
+  const id = randomUUID(), token = randomUUID();
+  people.set(token, id);
+  const first = invite('検証団体A'), second = invite('検証団体B');
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/login');
+  await page.evaluate(value => localStorage.setItem('sb-127-auth-token', value), JSON.stringify({
+    access_token: token, refresh_token: 'local-test', token_type: 'bearer', expires_in: 3600,
+    expires_at: 4102444800, user: { id, aud: 'authenticated', role: 'authenticated' },
+  }));
+  await page.goto('/organizations');
+  const join = page.getByRole('link', { name: '招待コードで団体に参加' });
+  async function submit(code: string, status: number) {
+    await page.getByLabel('招待コード').fill(code);
+    const response = page.waitForResponse(r => r.url().endsWith('/account/organizations/join'));
+    await page.getByRole('button', { name: '団体に参加', exact: true }).press('Enter');
+    expect((await response).status()).toBe(status);
+  }
+  await join.click();
+  await submit(first, 201);
+  await page.getByRole('link', { name: '所属団体一覧' }).click();
+  await expect(page.getByRole('link', { name: '検証団体A' })).toBeVisible();
+  await join.press('Enter');
+  await submit(first, 409);
+  await expect(page.getByRole('alert')).toContainText('参加記録');
+  await submit(second, 201);
+  await expect(page).toHaveURL(/\/profile\/setup$/);
+  await page.reload();
+  await expect(page.getByLabel('表示名')).toHaveValue('Auto Template');
+  await expect(page.getByText(/検証団体Bのプロフィール/)).toBeVisible();
+  expect(await page.evaluate(codes => codes.some(code =>
+    [location.href, JSON.stringify(history.state), JSON.stringify(localStorage), JSON.stringify(sessionStorage)]
+      .some(value => value.includes(code))), [first, second])).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('button', { name: '変更せずホームへ' }).click();
+  await expect(page.getByRole('heading', { name: 'ホーム', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: '団体プロフィールの確認' })).toBeVisible();
+  await page.getByRole('link', { name: '所属団体一覧' }).click();
+  for (const name of ['検証団体A', '検証団体B']) {
+    await expect(page.getByRole('link', { name })).toHaveAttribute('href', /^\/orgs\/.+\/home$/);
+  }
+});
+
 test('an unaffiliated member edits the template by keyboard at 375px and sees it on sign-in again', async ({ page }) => {
   const id = randomUUID(), token = randomUUID();
   people.set(token, id);

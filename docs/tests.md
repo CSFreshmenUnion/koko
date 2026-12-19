@@ -1,5 +1,7 @@
 # テストと受入確認
 
+最新参照コードはmain `430d673`。以下は実行時点ごとの履歴であり、最新mainの全テスト成功を意味しない。今回の文書更新ではテストは再実行していない。F16のAPI/Webテスト、話題別UIのE2E、共有設定のteamEnvテストはコードに追加済み。
+
 ## F15 団体プロフィール・アイコン設定の確認（2026-12-19, `feat/organization-settings`）
 
 - **API 全件**: `REQUIRE_DB_TESTS=1`・専用ローカル `koko_latest_test`（`0014_organization_settings` 適用）上で **372 passed / skip なし**（`test_organization_settings.py` の権限境界・形式/2MiB/画素数検証・EXIF反映・256px PNG化・メタデータ除去・処理後権限再確認・非公開配信・`test_openapi.py` バイナリ `requestBody` 確認を含む）。
@@ -8,7 +10,7 @@
 - **E2E で発見・修正した UI バグ 2件**:
   1. `OrganizationProfileEditor.tsx`: `<label>` が入力済み `<textarea>` を内包しアクセシブル名が崩れていた問題を `htmlFor`/`id` 明示紐付けへ修正。
   2. `Sidebar.tsx` / `HomePage.tsx`: `/orgs/:id/admin` 表示中に「ホーム」リンクが `active` 扱いとなりクリック遷移しなかった問題を `managing` 状態追加で修正。
-- クラウド DB（`0013`）への `0014` 適用・pytest 実行は未実施（PR 確認後にバックアップ・照合付きで別途実施）。
+- その後PR #155をマージし、記録069でバックアップ・照合付きクラウド0014適用と当時のreadiness成功を確認。クラウドDBへのpytestは実行していない。
 
 ## チーム共有の開発用ログイン（2026-12-19）
 

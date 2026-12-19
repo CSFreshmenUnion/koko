@@ -17,6 +17,7 @@
 
 - 編集権限：activeな作成者と指定管理者。一般メンバーは閲覧だけ。
 - アイコン：PNG/JPEG/WebP・2MiBまで。APIで形式・内容・縦横4096px以内/合計1600万画素以内を検証し、EXIFの向きを反映、最大256pxのPNGへ縮小・メタデータ除去して保存する。SVG/破損画像/形式偽装/上限超過は拒否。
+- アイコン更新は、アップロード開始前と保存直前に短いDBトランザクションで権限を確認し、ネットワークからのストリーム受信と画像正規化の間はDB接続を保持しない。
 - 既存Supabase PostgreSQLのorganization_iconsへ保存しRLSを有効にする。追加のservice_role等を各PCに配らない。画像取得もBearerと団体所属を必要とし、外部公開URLにしない。
 - マイグレーション0014はorganizations.updated_atとorganization_iconsの追加のみ。downgradeでも追加データを削除せず保持する。
 

@@ -110,6 +110,31 @@ def _emit_request_log(
     REQUEST_LOGGER.log(level, json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
 
 
+def _emit_request_log_once(
+    request: Request,
+    *,
+    request_id: str,
+    method: str,
+    path: str,
+    status_code: int,
+    duration_ms: float,
+    error_code: str | None = None,
+    error_type: str | None = None,
+) -> None:
+    if getattr(request.state, "request_log_emitted", False):
+        return
+    request.state.request_log_emitted = True
+    _emit_request_log(
+        request_id=request_id,
+        method=method,
+        path=path,
+        status_code=status_code,
+        duration_ms=duration_ms,
+        error_code=error_code,
+        error_type=error_type,
+    )
+
+
 def _ensure_request_id(request: Request) -> str:
     existing = getattr(request.state, "request_id", None)
     if isinstance(existing, str) and REQUEST_ID_PATTERN.fullmatch(existing):
@@ -117,6 +142,15 @@ def _ensure_request_id(request: Request) -> str:
     request_id = resolve_request_id(request.headers.get(REQUEST_ID_HEADER))
     request.state.request_id = request_id
     return request_id
+
+
+def _api_security_headers(request: Request) -> dict[str, str]:
+    if request.url.path == "/api/v1" or request.url.path.startswith("/api/v1/"):
+        return {
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        }
+    return {}
 
 
 def _error_response(
@@ -131,10 +165,11 @@ def _error_response(
     request.state.error_code = code
     if error_type is not None:
         request.state.error_type = error_type
+    headers = {REQUEST_ID_HEADER: request_id, **_api_security_headers(request)}
     return JSONResponse(
         status_code=status_code,
         content={"error": {"code": code, "message": message}},
-        headers={REQUEST_ID_HEADER: request_id},
+        headers=headers,
     )
 
 
@@ -143,11 +178,15 @@ async def attach_request_id_and_log(request: Request, call_next):
     request_id = _ensure_request_id(request)
     request.state.error_code = None
     request.state.error_type = None
+    request.state.request_log_emitted = False
     started_at = time.perf_counter()
     request.state.started_at = started_at
     response = await call_next(request)
     response.headers[REQUEST_ID_HEADER] = request_id
-    _emit_request_log(
+    for name, value in _api_security_headers(request).items():
+        response.headers.setdefault(name, value)
+    _emit_request_log_once(
+        request,
         request_id=request_id,
         method=request.method,
         path=_route_label(request),
@@ -214,11 +253,11 @@ async def handle_sqlalchemy_error(request: Request, error: SQLAlchemyError) -> J
 
 @app.exception_handler(Exception)
 async def handle_unexpected_error(request: Request, error: Exception) -> JSONResponse:
-    request_id = _ensure_request_id(request)
     started_at = getattr(request.state, "started_at", None)
     duration_ms = (time.perf_counter() - started_at) * 1000 if isinstance(started_at, float) else 0.0
-    _emit_request_log(
-        request_id=request_id,
+    _emit_request_log_once(
+        request,
+        request_id=_ensure_request_id(request),
         method=request.method,
         path=_route_label(request),
         status_code=500,

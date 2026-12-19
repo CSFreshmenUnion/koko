@@ -10,7 +10,7 @@ F13（複数団体）および F14（団体作成・コード再発行・管理�
 
 Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招待参加を除く非公開APIは有効所属が必要。認証401、所属なし403、他団体の個別対象404、入力400。FastAPIの422は400 `VALIDATION_ERROR` に変換し、OpenAPI仕様上も全 `/api/v1/*` エンドポイントで `HTTPBearer` と `ErrorResponse`（422非露出）を統一する。リクエスト入力モデルは未知キーを禁止（`extra="forbid"`）し、APIを通してDB所有ロールでアクセスし、公開クライアントへDBを開放しない。
 
-エラー形式は `{ "error": { "code": "NOT_FOUND", "message": "…" } }`。画面分岐はcodeで行う。招待無効404 INVALID_INVITE_CODE、参加済み409 ALREADY_JOINED、試行制限429 RATE_LIMITED/Retry-After、認証サービス障害503 AUTH_UNAVAILABLE、DB接続・タイムアウト・設定障害503 DATABASE_UNAVAILABLE、スキーマ未適用/不整合503 SCHEMA_NOT_READY、想定外サーバー障害500 INTERNAL_ERROR。別人のF12更新403はFORBIDDEN。全応答ヘッダに安全な範囲の `X-Request-ID`（英数字・`._-`・最大64文字、不正値時は新規採番）を付与する。
+エラー形式は `{ "error": { "code": "NOT_FOUND", "message": "…" } }`。画面分岐はcodeで行う。招待無効404 INVALID_INVITE_CODE、参加済み409 ALREADY_JOINED、試行制限429 RATE_LIMITED/Retry-After、認証サービス障害503 AUTH_UNAVAILABLE、DB接続・タイムアウト・設定障害503 DATABASE_UNAVAILABLE、スキーマ未適用/不整合503 SCHEMA_NOT_READY、想定外サーバー障害500 INTERNAL_ERROR。別人のF12更新403はFORBIDDEN。全応答ヘッダに安全な範囲の `X-Request-ID`（英数字・`._-`・最大64文字、不正値時は新規採番）を付与し、`/api/v1/*` には `Cache-Control: private, no-store` と `X-Content-Type-Options: nosniff` も付与する。
 
 ## 運用エンドポイント（`/api` 直下）
 
@@ -32,10 +32,10 @@ Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招�
 | GET /recommendations/members | 公開タグによるルール推薦、最大5件、理由付き。本人除外 |
 | GET /activity-ranking?period=day\|month\|year | 団体内の活動があるメンバー全員を順位付け。JSTの暦日/当月/当年で投稿・返信・受け取りいいねを集計 |
 | POST /posts | title?/body/tags?/replyToId?。著者/所属はサーバーで決定、201 |
-| GET /posts?q=&tag=&cursor=&limit= | 元投稿。新しい順、既定20/最大100、PostPage |
+| GET /posts?q=&tag=&cursor=&limit= | 元投稿。新しい順、既定20/最大100、PostPage。qはタイトル/本文/タグのNFKC正規化後部分一致 |
 | GET /posts/{id} | 元投稿または返信のPost |
 | GET /posts/{rootId}/replies?cursor=&limit= | 元投稿の会話全体、古い順。返信IDをrootとして渡すと404 |
-| GET /posts/{id}/related?limit= | 5シグナル（共通タグ・タグ×本文・IDFキーワード・関連語辞書・プロフィール/鮮度）の関連度スコア（0〜100）で元投稿/返信から最大3件。`score`, `reason`（`commonTags`, `crossMatchedTags`, `matchedKeywords`, `sharedTopics`, `summary`）。判定元/閲覧者自身/他団体/削除済みを除外 |
+| GET /posts/{id}/related?limit= | 5シグナル（共通タグ・タグ×本文・IDFキーワード・関連語辞書・プロフィール/鮮度）の関連度スコア（0〜100）で別スレッドの元投稿/返信から最大3件。最新100スレッドを候補とし、スレッド内の返信は候補枠を消費しない。`score`, `reason`（`commonTags`, `crossMatchedTags`, `matchedKeywords`, `sharedTopics`, `summary`）。判定元スレッド/閲覧者自身/他団体/削除済みを除外 |
 | GET /posts/field?limit= | 団体内の元投稿を関連度35点以上で自動グルーピングし、コミュニティ一覧 `clusters`・単独投稿 `isolated`・橋渡し候補 `bridgeEdges` を返す |
 | PUT/DELETE /posts/{id}/like | 追加/解除。本文なし、反復可。{ likeCount, likedByMe } |
 | /activities系 | 作成/一覧/詳細、招待、参加/辞退、状態変更 |
@@ -43,7 +43,7 @@ Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招�
 
 プロフィールは表示名1〜30字、自己紹介500字、タグ最大30件/各20字、kind=hobby/interest/skill/learning、visibility=org/private。本人の編集はGET /meを元にし、公開メンバー応答だけで非公開タグを上書きしない。表示名保存でprofileCompleted=true。
 
-投稿は本文1〜1000字、任意タイトル1〜100字（返信には不可）、任意タグ最大3件/各1〜30字。タグはNFKC/trim・大小文字で重複除去。qは前後空白除去後1〜50字のタイトル/本文部分一致、tagは正規化完全一致。両指定はAND。ホーム画面は検索前にタグ名先頭の `#` / `＃` を除くが、APIの `tag` は正規化後のタグ名を受け取る（`C#` の末尾記号は保持）。本文/タグの入力上限は既存実装値として維持し、変更は別途合意する。
+投稿は本文1〜1000字、任意タイトル1〜100字（返信には不可）、任意タグ最大3件/各1〜30字。タグはNFKC/trim・大小文字で重複除去。qは前後空白除去後1〜50字で、タイトル/本文/タグのNFKC正規化後部分一致、tagは正規化完全一致。両指定はAND。ホーム画面は検索前にタグ名先頭の `#` / `＃` を除くが、APIの `tag` は正規化後のタグ名を受け取る（`C#` の末尾記号は保持）。本文/タグの入力上限は既存実装値として維持し、変更は別途合意する。
 
 Postはid/title/body/author{id,displayName,avatarUrl}/createdAt/replyToId/rootPostId/tags/replyCount/likeCount/likedByMe。rootでは返信先/起点はnull、返信は直接の返信先とrootのIDを持つ。replyCountはrootでは会話全体、返信では直接の返信件数。
 
@@ -79,7 +79,7 @@ F12 PostはupdatedAt（未編集null）とisDeletedを追加。削除時はbody=
 | --- | --- |
 | GET/PATCH /account | {id,displayName,avatarUrl,bio}。本人だけ、未所属可、PATCHは名前/自己紹介のみ |
 | GET /account/organizations | `{items:[{id,name,joinedAt,role,isOwner}]}`（F14拡張済み）。本人のactive所属だけ |
-| POST /account/organizations/join | 201 {organization:{id,name},profile:Me}。同団体/退会履歴409、無効404、本人単位毎分10回超429/Retry-After |
+| POST /account/organizations/join | 201 {organization:{id,name,description,iconVersion,joinedAt,role,isOwner},profile:Me}。同団体/退会履歴409、無効404、本人単位毎分10回超429/Retry-After |
 | /orgs/{organization_id}/me・posts・members等 | 既存APIの末尾・メソッド・応答を維持。全団体ルーターに明示団体パスを追加 |
 
 UUID形式不正400、未所属の明示団体404。旧APIはactive所属が複数なら409 ORGANIZATION_REQUIRED、0件の団体限定操作403、GET /meは従来通り未所属200。旧joinは従来の単一所属互換として参加履歴があれば409。複数団体への追加は/account/organizations/joinを使う。
@@ -110,4 +110,4 @@ UUID形式不正400、未所属の明示団体404。旧APIはactive所属が複�
 
 ## F16 API（活動量ランキング）
 
-`GET /api/v1/activity-ranking?period=day|month|year` と `GET /api/v1/orgs/{organization_id}/activity-ranking` を提供。選択団体の有効所属者を対象とし、JST期間内の未削除投稿・返信・有効な受け取りいいねを等しく1件で集計する。公開範囲・応答項目・順序は [F16](features/F16-activity-ranking.md) と `apps/api/app/activity_ranking.py` を参照。新しいDB移行は不要。
+`GET /api/v1/activity-ranking?period=day|month|year` と `GET /api/v1/orgs/{organization_id}/activity-ranking` を提供。選択団体の有効所属者を対象とし、DB時刻を基準としたJST期間内の未削除投稿・返信・自己いいねを除く有効な受け取りいいねを等しく1件で集計する。同点者には競技順位を付ける。公開範囲・応答項目・順序は [F16](features/F16-activity-ranking.md) と `apps/api/app/activity_ranking.py` を参照。新しいDB移行は不要。

@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom/vitest';
+import type { ReactNode } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OpenProfile } from './Author';
 import { createAccounts } from './profileApi';
 import Discovery from './Discovery';
+import Layout from '../components/Layout';
 
 afterEach(cleanup);
 const person = { id: 'p', displayName: '蒼', tags: [
@@ -12,11 +14,15 @@ const person = { id: 'p', displayName: '蒼', tags: [
   { name: '非公開タグ', kind: 'interest', visibility: 'private' },
 ] };
 
+function renderDiscovery(content: ReactNode) {
+  render(<Layout member="凪" home="/orgs/test/home" pageTitle="メンバーを探す" navigate={vi.fn()}>{content}</Layout>);
+}
+
 it('combines trimmed name and tag, protects private fields and opens a profile', async () => {
   const send = vi.fn().mockResolvedValueOnce(Response.json([]))
     .mockResolvedValueOnce(Response.json([person, { ...person, id: 'hidden', displayName: '秘密', visibility: 'private' }]));
   const open = vi.fn();
-  render(<OpenProfile.Provider value={open}><Discovery api={createAccounts(send)} viewer="self" /></OpenProfile.Provider>);
+  renderDiscovery(<OpenProfile.Provider value={open}><Discovery api={createAccounts(send)} viewer="self" /></OpenProfile.Provider>);
   expect(await screen.findByText('該当するメンバーがいません')).toBeVisible();
   await userEvent.type(screen.getByLabelText('名前・キーワード'), ' A&B ');
   await userEvent.type(screen.getByLabelText('公開タグ'), ' UI ');
@@ -35,7 +41,7 @@ it('retries recommendations and excludes self and private profiles', async () =>
       { member: { ...person, visibility: 'private' }, reasons: ['秘密'] },
       { member: person, reasons: ['写真に興味がある'] },
     ]));
-  render(<Discovery api={createAccounts(send)} viewer="self" recommended />);
+  renderDiscovery(<Discovery api={createAccounts(send)} viewer="self" recommended />);
   await userEvent.click(await screen.findByText('再試行'));
   expect(await screen.findByText('写真に興味がある')).toBeVisible();
   expect(screen.queryByText(/本人|秘密/)).toBeNull();

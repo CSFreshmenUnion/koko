@@ -1,9 +1,21 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101410" />
+    <meta name="theme-color" content="#ffffff" />
+    <style>html[data-theme="dark"],html[data-theme="dopagaki"]{background:#0f172a;color-scheme:dark}</style>
+    <script>
+      // Apply the stored palette before the first paint, even on a slow connection.
+      try {
+        const theme = localStorage.getItem('koko-theme');
+        if (theme === 'dark' || theme === 'dopagaki') {
+          document.documentElement.dataset.theme = theme;
+          document.querySelector('meta[name="theme-color"]').content = '#0f172a';
+        }
+        if (localStorage.getItem('koko-effects') === 'off') document.documentElement.dataset.effects = 'off';
+      } catch {}
+    </script>
     <meta name="description" content="Karno 開発環境" />
     <title>LoGeek</title>
   </head>

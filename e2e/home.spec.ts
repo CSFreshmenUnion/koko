@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function waitForBoard(bubble: Locator) {
   await bubble.waitFor();
@@ -18,6 +18,35 @@ async function expectMotion(bubble: Locator, moving: boolean) {
     expect(await position()).toEqual(start);
   }
 }
+
+async function useMobileTools(page: Page, action: (drawer: Locator) => Promise<void>, escapeToClose = false) {
+  await page.getByRole('button', { name: 'メニューを開く' }).click();
+  const drawer = page.getByRole('dialog', { name: 'メニュー' });
+  await action(drawer);
+  if (escapeToClose) await page.keyboard.press('Escape');
+  else await drawer.getByRole('button', { name: 'メニューを閉じる' }).click();
+}
+
+test('home tools live in the sidebar and remain reachable when collapsed or on mobile', async ({ page }) => {
+  await page.goto('/preview/home');
+  const sidebar = page.locator('#sidebar');
+  await expect(sidebar.getByRole('heading', { name: 'ホーム' })).toBeVisible();
+  await expect(sidebar.locator('[data-sidebar-tools] input[type=search]')).toHaveCount(2);
+  await expect(sidebar.getByLabel('絞り込み')).toBeVisible();
+  await expect(page.locator('main > header h1, main > form[role=search]')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'サイドバーを折りたたむ' }).click();
+  const revealTools = page.getByRole('button', { name: '検索・画面操作を表示' });
+  await expect(revealTools).toBeVisible();
+  await revealTools.click();
+  await expect(sidebar.getByRole('searchbox', { name: 'キーワード' })).toBeFocused();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole('button', { name: 'メニューを開く' }).click();
+  const drawer = page.getByRole('dialog', { name: 'メニュー' });
+  await expect(drawer.getByRole('searchbox', { name: 'キーワード' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: '全画面表示' })).toBeVisible();
+});
 
 test('dragging a bubble moves it without opening it, then clicking opens it', async ({ page }) => {
   await page.goto('/preview/home');
@@ -39,10 +68,29 @@ test('dragging a bubble moves it without opening it, then clicking opens it', as
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+test('swiping a topic card advances without opening a different post', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/preview/home');
+  await page.locator('.topic-orb').filter({ hasText: '#Python' }).click();
+  const room = page.locator('dialog.topic-room');
+  await expect(room).toBeVisible();
+  await expect(room.locator('.room-position')).toHaveText('1 / 2');
+  const currentCard = room.locator('.room-card[data-place="current"] .room-card-open');
+  const originalPost = await currentCard.innerText();
+  const box = (await currentCard.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 100, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(room.locator('.room-position')).toHaveText('2 / 2');
+  await expect(room.locator('.room-card[data-place="current"] .room-card-open')).not.toHaveText(originalPost);
+  await expect(page.locator('dialog[aria-label="投稿詳細"]')).toHaveCount(0);
+});
+
 test('touch stops at a blocked topic without scrolling or opening details', async ({ browser }) => {
   const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 800 } });
   await page.goto('/preview/home');
-  await page.getByText('動きを止める').tap();
+  await useMobileTools(page, async drawer => drawer.getByText('動きを止める').tap());
   const bubble = page.locator('.topic-orb').nth(2);
   await waitForBoard(bubble);
   await bubble.evaluate(el => el.scrollIntoView({ block: 'center' }));
@@ -116,15 +164,15 @@ test('stage margins hold during diagonal drags, floating, resizing and view chan
 });
 
 test('all topics fit, paginate and filter on a small screen', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
+  await page.setViewportSize({ width: 375, height: 500 });
   await page.goto('/preview/home');
-  await page.getByText('動きを止める').click();
+  await useMobileTools(page, async drawer => drawer.getByText('動きを止める').click());
   const topics = page.locator('.topic-orb');
   await expect(topics).toHaveCount(4);
   await expect(page.getByText('夜の地図')).toHaveCount(0);
   const boxes = await topics.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
   for (const [i, a] of boxes.entries()) {
-    expect(a.left >= 0 && a.right <= 375 && a.top >= 0 && a.bottom <= 667).toBeTruthy();
+    expect(a.left >= 0 && a.right <= 375 && a.top >= 0 && a.bottom <= 500).toBeTruthy();
     for (const b of boxes.slice(i + 1)) {
       expect(Math.hypot(a.x + a.width/2 - b.x - b.width/2, a.y + a.height/2 - b.y - b.height/2))
         .toBeGreaterThanOrEqual((a.width + b.width)/2);
@@ -133,12 +181,12 @@ test('all topics fit, paginate and filter on a small screen', async ({ page }) =
   await page.getByText('次へ').click();
   await expect(topics).toHaveText([/#読書/]);
   await page.getByText('前へ').click();
-  await page.getByLabel('絞り込み').selectOption('solo');
+  await useMobileTools(page, async drawer => drawer.getByLabel('絞り込み').selectOption('solo'));
   await expect(topics).toHaveText([/#読書/]);
   await expect(page.locator('.bubble-tools .topic-count')).toHaveText('1件の話題');
-  await page.getByRole('button', { name: '全画面表示' }).click();
+  await useMobileTools(page, async drawer => drawer.getByRole('button', { name: '全画面表示' }).click(), true);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: '全画面表示' })).toBeVisible();
+  await useMobileTools(page, async drawer => expect(drawer.getByRole('button', { name: '全画面表示' })).toBeVisible());
 });
 
 test('bubble pause and resume survive navigation and reload in this tab only', async ({ page, context }) => {
@@ -189,15 +237,13 @@ test('bubble motion follows OS changes without losing a manual pause', async ({ 
 test('reset moved community bubbles with keyboard, touch or a width change', async ({ browser }) => {
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 375, height: 800 } });
   await page.goto('/preview/home');
-  await page.getByText('動きを止める').tap();
-  const tag = page.getByRole('searchbox', { name: 'タグ' });
+  await useMobileTools(page, async drawer => drawer.getByText('動きを止める').tap());
   const bubbles = page.locator('.topic-orb');
   await expect(bubbles).toHaveCount(5);
   await waitForBoard(bubbles.first());
   const posts = await bubbles.allTextContents();
-  const reset = page.getByRole('button', { name: '配置を戻す' });
-  // 停止するまでのわずかな浮遊で位置がずれるため、整列後の位置を基準にする。
-  await reset.press('Enter');
+  // The orbs may have drifted between first paint and the pause gesture.
+  await useMobileTools(page, async drawer => drawer.getByRole('button', { name: '配置を戻す' }).press('Enter'));
   await waitForBoard(bubbles.first());
   const original = (await bubbles.first().boundingBox())!;
   const originalY = original.y;
@@ -213,19 +259,23 @@ test('reset moved community bubbles with keyboard, touch or a width change', asy
   }
   async function aligned() {
     await expect(bubbles).toHaveText(posts);
-    await expect(tag).toHaveValue('');
-    await expect(page.getByText('動きを再開')).toBeVisible();
     if (page.viewportSize()!.width === 375) {
+      await useMobileTools(page, async drawer => {
+        await expect(drawer.getByRole('searchbox', { name: 'タグ' })).toHaveValue('');
+        await expect(drawer.getByText('動きを再開')).toBeVisible();
+      });
       await expect.poll(async () => (await bubbles.first().boundingBox())!.y).toBeCloseTo(originalY, -0.3);
     } else {
+      await expect(page.getByRole('searchbox', { name: 'タグ' })).toHaveValue('');
+      await expect(page.getByText('動きを再開')).toBeVisible();
       await expect.poll(async () => (await bubbles.first().boundingBox())!.x).toBeGreaterThan(original.x + 100);
     }
   }
   await moveDown();
-  await reset.press('Enter');
+  await useMobileTools(page, async drawer => drawer.getByRole('button', { name: '配置を戻す' }).press('Enter'));
   await aligned();
   await moveDown();
-  await reset.tap();
+  await useMobileTools(page, async drawer => drawer.getByRole('button', { name: '配置を戻す' }).tap());
   await aligned();
   await moveDown();
   await page.setViewportSize({ width: 1200, height: 800 });
@@ -295,7 +345,10 @@ test('preview profile editor fits a 375px mobile viewport', async ({ page }) => 
   await page.getByRole('button', { name: 'メニューを開く' }).click();
   await page.getByRole('dialog', { name: 'メニュー' }).getByRole('link', { name: 'マイページ' }).click();
   await page.getByRole('button', { name: 'プロフィールを編集' }).click();
-  await expect(page.getByRole('heading', { name: 'プロフィール編集' })).toBeVisible();
+  await page.getByRole('button', { name: 'メニューを開く' }).click();
+  const drawer = page.getByRole('dialog', { name: 'メニュー' });
+  await expect(drawer.getByRole('heading', { name: 'プロフィール編集' })).toBeVisible();
+  await drawer.getByRole('button', { name: 'メニューを閉じる' }).click();
   await page.getByRole('button', { name: '＋ タグを追加' }).click();
   await expect(page.getByLabel('タグ名 2')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -307,7 +360,7 @@ test('preview navigation, sidebar and local posting stay in preview', async ({ p
   await expect(page.getByRole('button', { name: 'サイドバーを展開' })).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: 'サイドバーを展開' }).click();
   await page.getByText('投稿作成', { exact: false }).click();
-  await page.getByText('ホームに戻る').click();
+  await page.getByRole('link', { name: 'ホーム' }).click();
   await expect(page).toHaveURL(/preview\/home$/);
   await page.getByText('＋ 投稿する').click();
   await page.getByLabel('本文').fill('プレビュー投稿の確認');

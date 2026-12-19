@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SidebarPortal from '../components/SidebarPortal';
 import './activityRanking.css';
 
 export type RankingPeriod = 'day' | 'month' | 'year';
@@ -59,13 +60,14 @@ export default function ActivityRanking({ api }: { api: ActivityRankingApi }) {
 
   const visibleItems = items && (showAll ? items : items.slice(0, 5));
 
-  return <section className="activity-ranking" aria-labelledby="activity-ranking-title">
-    <h1 id="activity-ranking-title">活動量ランキング</h1>
+  return <section className="activity-ranking" aria-label="活動量ランキング">
     <p>投稿・返信・期間内に受け取った有効ないいねを各1件として集計します。</p>
+    <SidebarPortal><section className="sidebar-tool-group">
     <div className="activity-ranking-periods" role="group" aria-label="集計期間">
       {periods.map(item => <button key={item.value} type="button" aria-pressed={period === item.value}
         onClick={() => setPeriod(item.value)}>{item.label}</button>)}
     </div>
+    </section></SidebarPortal>
     {items === undefined && !error && <p role="status">ランキングを読み込み中…</p>}
     {error && <p role="alert">ランキングを取得できませんでした。
       <button type="button" onClick={() => setAttempt(value => value + 1)}>再試行</button>
@@ -82,10 +84,10 @@ export default function ActivityRanking({ api }: { api: ActivityRankingApi }) {
         <strong className="activity-ranking-count">{item.activityCount}<small>件</small></strong>
       </li>)}
       </ol>
-      {items.length > 5 && <button type="button" aria-controls="activity-ranking-list" aria-expanded={showAll}
+      {items.length > 5 && <SidebarPortal><section className="sidebar-tool-group"><button type="button" aria-controls="activity-ranking-list" aria-expanded={showAll}
         onClick={() => setShowAll(value => !value)}>
         {showAll ? '上位5名だけ表示' : `全員を表示（${items.length}名）`}
-      </button>}
+      </button></section></SidebarPortal>}
     </>}
   </section>;
 }

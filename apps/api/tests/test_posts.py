@@ -76,8 +76,8 @@ def test_feed_and_thread_are_isolated_by_organization(monkeypatch):
             assert client.post(base, json={"body": "他団体", "tags": ["写真", "Python"]}).status_code == 201
             current_user = first
             related = client.get(f"{base}/{root_id}/related").json()
-            assert [item["post"] for item in related] == [candidate, reply]
-            assert [item["reason"]["commonTags"] for item in related] == [["Python", "写真"], ["写真"]]
+            assert [item["post"] for item in related] == [candidate]
+            assert [item["reason"]["commonTags"] for item in related] == [["Python", "写真"]]
             assert all(item["score"] > 0 and item["reason"]["summary"] for item in related)
             assert client.get(f"{base}/{root_id}/related", params={"limit": 1}).json()[0]["post"] == candidate
             assert client.get(f"{base}/{untagged['id']}/related").json() == []

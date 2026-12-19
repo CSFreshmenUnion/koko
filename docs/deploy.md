@@ -1,5 +1,17 @@
 # デプロイ手順
 
+## 2026-12-19 Cloudflare公開の再開
+
+ユーザーが全PR統合後のCloudflare公開と、`kurimogo.dev` 配下のサブドメイン利用を指示したため、以下の外部公開保留を今回の公開について解除する。
+
+- WebはCloudflare Workers Static Assetsで `https://koko.kurimogo.dev` に配信する。`/login` や団体内URLへの直接アクセスもSPAへ戻す。本番ビルドのため開発用プレビュー・パスワード入口は含めない。
+- `/api` と `/api/*` はWorkerから `https://koko-api.kurimogo.dev` へパス・クエリ・メソッド・本文・Bearerを維持して転送する。認可は既存FastAPIが担当する。API応答はキャッシュせず、接続失敗は503 `SERVICE_UNAVAILABLE` の共通JSON形式とする。APIからのリダイレクトは自動追跡しない。
+- APIはこのPCのFastAPIをCloudflare Tunnelで公開する。PC/API/Tunnelの停止中はAPIを利用できない。公開するのはAPIのHTTPサービスだけで、DBポートや開発用Webサーバーは公開しない。
+- `.env` のSupabase接続先を確認してからAPIを切り替える。既存クラウドDBへのテスト実行や破壊的移行はしない。Supabaseの許可済みRedirect URLsへ `https://koko.kurimogo.dev/login` を追加する。
+- 設定は `deploy/cloudflare/wrangler.jsonc`。Webを型チェック・本番ビルドしてから `wrangler deploy --config deploy/cloudflare/wrangler.jsonc` を実行する。秘密値は設定ファイルへ書かない。
+
+受入条件：公開Webと `/login` が200、`/api/health` と `/api/ready` が200、未認証の `/api/v1/posts` が401。ログイン後の所属確認・投稿・返信を通し確認する。Webは公開済みで、`/` と `/login` の200を確認。Supabase設定とTunnel認証が未完了のためAPI・実認証は未確認。Web表示だけを利用開始完了とは扱わない。
+
 現在（2026-12-19）、`main`（`76c1ad4`）・Supabase クラウド DB `0013_organization_admin`・ローカル Web/API（`47310`/`47311`）まで反映済み（起動確認は当時の記録）。外部サーバーへのインターネット公開ホスティング（Issue #101）はユーザー指示により保留中。以下は将来公開を再開する際の手順参照（現在地は [status.md](status.md)）。
 
 

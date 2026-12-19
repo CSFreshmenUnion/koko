@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import LoginPage from './LoginPage';
@@ -282,6 +282,7 @@ it('keeps the search and paused state on refresh, and uses the new token', async
   await userEvent.type(await screen.findByLabelText('キーワード'), 'test{Enter}');
   refresh();
   expect(screen.getByLabelText('キーワード')).toHaveValue('test');
+  expect(screen.queryByText('動きを再開')).toBeNull();
   await userEvent.click(screen.getByText('検索を解除'));
   expect(screen.getByText('動きを再開')).toBeVisible();
   expect(request).toHaveBeenCalledWith('/api/v1/orgs/org/posts?limit=60', expect.objectContaining({ headers: { Authorization: 'Bearer next' } }));
@@ -294,7 +295,7 @@ it('returns to login when a rejected session cannot refresh', async () => {
   auth.signOut.mockResolvedValue({ error: null });
   render(<LoginPage />);
   expect(await screen.findByText('Googleでログイン')).toBeVisible();
-  expect(location.pathname).toBe('/login');
+  await waitFor(() => expect(location.pathname).toBe('/login'));
 });
 
 it('retains a failed organization draft and posts it only to that organization', async () => {

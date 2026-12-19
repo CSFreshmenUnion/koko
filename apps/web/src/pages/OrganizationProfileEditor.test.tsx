@@ -36,7 +36,7 @@ test('failed profile save keeps inputs and a successful retry updates its parent
   await screen.findByText('団体プロフィールを保存しました。');
   expect(service.updateProfile).toHaveBeenLastCalledWith({ name: '新しい団体名', description: '新しい紹介' });
   expect(changed).toHaveBeenCalledWith(expect.objectContaining({ id: 'org-a', name: '新しい団体名' }));
-  expect(dirty).toHaveBeenLastCalledWith(false);
+  await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false));
 });
 
 test('image validation blocks unsupported/large files and a retry keeps unrelated draft fields', async () => {

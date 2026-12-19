@@ -1,33 +1,3 @@
-.bubbles { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr)); gap:24px; padding:16px 0; justify-items:center; align-content:start; container-type:inline-size }
-.bubbles:not(:empty) { min-height:360px }
-.timeline .bubbles button {
-  position:relative; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; cursor:grab;
-  border-radius:50%; aspect-ratio:1; width:100%; display:grid; align-content:center; gap:8px;
-  overflow:hidden; overflow-wrap:anywhere; grid-template-columns:minmax(0,1fr); padding:14%; color:#183638; border:1px solid #fff;
-  background:radial-gradient(circle at 30% 16%,white,transparent 12%),radial-gradient(circle at 55% 60%,#fff9 25%,var(--tint,#b2eddc) 75%,white);
-  box-shadow:inset 0 -8px 14px #ffffffbf,0 8px 24px #28485d12;
-  animation:float-post 7s ease-in-out infinite alternate;
-}
-.timeline .bubbles button:focus { z-index:1 }
-.timeline .bubbles button[data-dragging=true] { z-index:2; cursor:grabbing; animation-play-state:paused; box-shadow:inset 0 -8px 14px #ffffffbf,0 14px 32px #28485d35 }
-@container (width < 464px) {
-  .timeline .bubbles button { width:min(75%,260px); padding:10% }
-}
-.bubbles button:nth-child(3n+2) { --tint:#dad3ff; animation-delay:-4s }
-.bubbles button:nth-child(3n) { --tint:#ffd9bd; animation-delay:-2s }
-.bubbles strong,.bubbles small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.bubbles span { font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
-.bubbles .bubble-handle { display:none }
-@media (any-pointer:coarse) {
-  .bubbles .bubble-handle {
-    display:grid; place-items:center; position:absolute; bottom:2%; left:50%; translate:-50%;
-    width:44px; height:44px; border-radius:50%; background:#ffffffba; color:#116954;
-    font-size:22px; touch-action:none; cursor:grab;
-  }
-}
-.timeline .bubbles button:is(:hover,:focus),.timeline .bubbles[data-paused=true] button { animation-play-state:paused }
-@keyframes float-post { from {transform:translateY(-7px)} to {transform:translateY(7px)} }
-@media(prefers-reduced-motion:reduce){.timeline .bubbles button {animation:none}}
 .timeline dialog { margin:0 0 0 auto; height:100dvh; max-height:none; width:min(440px,100%); border:none; background:#f5f8f7 }
 .timeline dialog::backdrop { background:#11272855 }
 .related-posts { display:grid; gap:8px; margin-top:10px }
@@ -62,28 +32,16 @@
 .post-row-body { color:#415652; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line }
 .post-row-foot { font-size:13px; color:#586d69 }
 .post-row-tags { color:#116954 }
-.bubbles { animation:fade-in 220ms cubic-bezier(.22,1,.36,1) }
+
 @keyframes fade-in { from { opacity:0; transform:translateY(4px) } to { opacity:1; transform:none } }
 .empty-state { padding:28px; text-align:center; border:1px dashed #c7d9d4; border-radius:20px; color:#415652 }
 .empty-state p { margin:4px 0 }
 .notice { padding:12px 16px; border-radius:14px; background:#fff1f3 }
 .timeline .open-conversation { font-size:14px; padding:6px 14px }
 .timeline .reply-target { margin:12px 0 6px; padding:10px 14px; border-radius:12px; background:white; border:1px solid #e0e8e5; font-size:14px; color:#415652; overflow-wrap:anywhere }
-@media(prefers-reduced-motion:reduce){ .post-list,.bubbles { animation:none } .timeline .view-switch button { transition:none } }
-.community-field { display:grid; grid-template-columns:minmax(0,1fr); gap:24px }
-.island { padding:clamp(12px,2vw,24px); border-radius:24px; background:linear-gradient(145deg,#e2f6ef,#f6fbfa); border:1px solid #c8e6dd; overflow-wrap:anywhere }
-.island:nth-child(even) { background:linear-gradient(145deg,#eeedff,#fafaff); border-color:#deddf4 }
-.island.waiting { background:transparent; border:1px dashed #8aaea5 }
-.island-head,.island-stats { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-.island-head { justify-content:space-between }
-.island h2 { font-size:1.18rem; margin:0; color:#153e38 }
-.timeline .island-head button { font-size:14px; color:#095743; border-color:#a5d2c6 }
-.island-stats { margin-top:10px; font-size:13px; color:#36534f }
-.island-stats strong,.match-score { background:#116954; color:white; padding:4px 9px; border-radius:20px }
+@media(prefers-reduced-motion:reduce){ .post-list { animation:none } .timeline .view-switch button { transition:none } }
+.match-score { background:#116954; color:white; padding:4px 9px; border-radius:20px }
 .match-score { display:inline-block; margin-right:8px }
-.island-terms { font-size:14px; color:#425e59; margin:8px 0 }
-.island .bubbles:not(:empty) { grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)) }
-.island .bubbles button { max-width:260px; padding:min(10%,28px) }
 @media(max-width:480px){ .timeline .view-switch button { font-size:13px; padding:6px 8px } }
 @media(max-width:480px){ .home-tools { width:100%; gap:8px } .home-tools .compose { margin-left:auto } .timeline .home-tools > button:not(.compose) { padding:8px 12px } }
 .bubble-tools { display:flex; justify-content:flex-end; margin-top:-6px } .timeline .bubble-tools button { font-size:13px; padding:6px 12px }

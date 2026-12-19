@@ -141,8 +141,10 @@ test('a signed-in member returns to home after reloading, and logout leaves noth
   await page.goto('/login');
   await expect(page).toHaveURL(/\/organizations$/);
   await page.getByRole('link', { name: '架空サークル' }).click();
+  await page.getByRole('button', { name: '一覧表示' }).click();
   await expect(page.getByText('あおいの投稿')).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: '一覧表示' }).click();
   await expect(page.getByText('あおいの投稿')).toBeVisible();
   await expect(page.getByRole('complementary')).toContainText('あおい');
 
@@ -159,11 +161,13 @@ test('switching accounts shows only the new member', async ({ page }) => {
   await serve(page, [alice, ben]);
   await signIn(page, alice);
   await page.goto('/orgs/org-1/home');
+  await page.getByRole('button', { name: '一覧表示' }).click();
   await expect(page.getByText('あおいの投稿')).toBeVisible();
   await page.getByRole('button', { name: 'ログアウト' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, ben);
   await page.goto('/orgs/org-1/home');
+  await page.getByRole('button', { name: '一覧表示' }).click();
   await expect(page.getByText('ひかりの投稿')).toBeVisible();
   await expect(page.getByText('あおい')).toHaveCount(0);
 });

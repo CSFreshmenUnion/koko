@@ -45,6 +45,7 @@ it('lists home likes on my page only, newest like first', async () => {
     this.dispatchEvent(new Event('close'));
   };
   render(<HomePreview />);
+  await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   for (const title of ['夜の地図', '週末の散歩記録']) {
     await userEvent.click(await screen.findByText(title));
     await userEvent.click(await screen.findByRole('button', { name: /♡ いいね/ }));

@@ -154,7 +154,7 @@ function Home({ feed, memory, scope = 'u:o' }: { feed: Feed; memory?: { current:
 it('switches between bubbles and a list with author, time, tags and counts, and remembers the choice', async () => {
   const feed = fakeFeed([post('1', { title: '夜の地図' }), post('2')]);
   render(<Home feed={feed} />);
-  await screen.findByText('夜の地図');
+  await screen.findByText('#写真');
   expect(screen.getByRole('button', { name: 'コミュニティ表示' })).toHaveAttribute('aria-pressed', 'true');
   await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   const list = screen.getByRole('list', { name: '投稿一覧' });
@@ -182,14 +182,16 @@ it('keeps paged posts in both views without reviving stale field content', async
     isolated: [post('4')], bridgeEdges: [],
   });
   render(<Home feed={feed} />);
-  await screen.findByText('写真の話');
+  await screen.findByText('#写真');
   await userEvent.click(screen.getByText('もっと見る'));
+  await userEvent.click(await screen.findByText('投稿 3件'));
   await screen.findByText('本文3');
   expect(screen.queryByText('古い本文')).toBeNull();
   expect(screen.queryByText('本文4')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   expect(screen.getByRole('list', { name: '投稿一覧' }).querySelectorAll('li')).toHaveLength(3);
   await userEvent.click(screen.getByRole('button', { name: 'コミュニティ表示' }));
+  await userEvent.click(await screen.findByText('投稿 3件'));
   expect(await screen.findByText('本文3')).toBeVisible();
   expect(feed.list).toHaveBeenCalledTimes(2);
 });
@@ -197,7 +199,7 @@ it('keeps paged posts in both views without reviving stale field content', async
 it('shows applied conditions as chips that can be removed one by one', async () => {
   const feed = fakeFeed([post('1', { body: 'Python入門', tags: ['写真'] }), post('2', { body: 'Python応用', tags: ['道具'] })]);
   render(<Home feed={feed} />);
-  await screen.findByText('Python入門');
+  await screen.findByText('#写真');
   await userEvent.type(screen.getByRole('searchbox', { name: 'キーワード' }), 'Python');
   await userEvent.type(screen.getByRole('searchbox', { name: 'タグ' }), '#写真');
   await userEvent.click(screen.getByRole('button', { name: '検索' }));
@@ -216,7 +218,7 @@ it('restores search, loaded posts and the open conversation when returning to ho
   const feed = fakeFeed([post('1', { body: '写真A' }), post('2', { body: '写真B', tags: ['道具'] })]);
   const memory: { current: HomeMemory | null } = { current: null };
   const first = render(<Home feed={feed} memory={memory} />);
-  await screen.findByText('写真A');
+  await screen.findByText('#写真');
   await userEvent.type(screen.getByRole('searchbox', { name: 'タグ' }), '道具');
   await userEvent.click(screen.getByRole('button', { name: '検索' }));
   await screen.findByRole('group', { name: '適用中の検索条件' });
@@ -253,7 +255,7 @@ it('tells the reader when the conversation they come back to is gone', async () 
 it('restores search and conversation from per-organization tab storage after a reload', async () => {
   const posts = [post('1', { body: '写真A' }), post('2', { body: '写真B', tags: ['道具'] })];
   const first = render(<Home feed={fakeFeed(posts)} scope="u:org-a" />);
-  await screen.findByText('写真A');
+  await screen.findByText('#写真');
   await userEvent.type(screen.getByRole('searchbox', { name: 'タグ' }), '道具');
   await userEvent.click(screen.getByRole('button', { name: '検索' }));
   await screen.findByRole('group', { name: '適用中の検索条件' });
@@ -268,7 +270,7 @@ it('restores search and conversation from per-organization tab storage after a r
 
   const otherOrg = render(<Home feed={fakeFeed(posts)} scope="u:org-b" />);
   expect(screen.getByRole('searchbox', { name: 'タグ' })).toHaveValue('');
-  expect(await screen.findByText('写真A')).toBeVisible();
+  expect(await screen.findByText('#写真')).toBeVisible();
   expect(screen.queryByRole('dialog')).toBeNull();
   otherOrg.unmount();
 

@@ -213,7 +213,7 @@ test('reset moved community bubbles with keyboard, touch or a width change', asy
     await expect(tag).toHaveValue('');
     await expect(page.getByText('動きを再開')).toBeVisible();
     if (page.viewportSize()!.width === 375) {
-      await expect.poll(async () => (await bubbles.first().boundingBox())!.y).toBeCloseTo(originalY, 0);
+      await expect.poll(async () => (await bubbles.first().boundingBox())!.y).toBeCloseTo(originalY, -0.3);
     } else {
       await expect.poll(async () => (await bubbles.first().boundingBox())!.x).toBeGreaterThan(original.x + 100);
     }

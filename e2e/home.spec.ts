@@ -74,6 +74,12 @@ test('swiping a topic card advances without opening a different post', async ({ 
   await page.locator('.topic-orb').filter({ hasText: '#Python' }).click();
   const room = page.locator('dialog.topic-room');
   await expect(room).toBeVisible();
+  const roomBox = (await room.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(roomBox.x).toBe(0);
+  expect(roomBox.y).toBe(0);
+  expect(roomBox.width).toBe(viewport.width);
+  expect(roomBox.height).toBe(viewport.height);
   await expect(room.locator('.room-position')).toHaveText('1 / 2');
   const currentCard = room.locator('.room-card[data-place="current"] .room-card-open');
   const originalPost = await currentCard.innerText();

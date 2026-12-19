@@ -84,10 +84,16 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
           <Icon name={icon} /><span className="sidebar-text">{label}</span>
         </a>
       ))}
-      {organizationList && <a href={organizationList} aria-label="団体を切り替える" title="団体を切り替える">
+      {organizationList && <a href={organizationList} aria-label="団体を切り替える" title="団体を切り替える" onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); dismiss?.(); navigate(event.currentTarget.href.replace(location.origin, ""));
+      }}>
         <Icon name="home" /><span className="sidebar-text">団体を切り替える</span>
       </a>}
-      {globalProfile && <a href={globalProfile} aria-label="全体プロフィール" title="全体プロフィール">
+      {globalProfile && <a href={globalProfile} aria-label="全体プロフィール" title="全体プロフィール" onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); dismiss?.(); navigate(event.currentTarget.href.replace(location.origin, ""));
+      }}>
         <Icon name="account" /><span className="sidebar-text">全体プロフィール</span>
       </a>}
       {administration && <a href={administration} aria-label="団体管理" title="団体管理"

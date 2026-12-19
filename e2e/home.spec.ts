@@ -138,6 +138,11 @@ test('stage margins hold during diagonal drags, floating, resizing and view chan
   const bubble = stage.locator('.topic-orb').first();
   await expect(bubble).toBeVisible();
   async function check() {
+    const menu = page.getByRole('button', { name: 'メニューを開く' });
+    if (await menu.isVisible()) {
+      const box = (await menu.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await stage.boundingBox())!.y);
+    }
     const ok = await stage.evaluate(el => {
       const box = el.getBoundingClientRect();
       const orbs = Array.from(el.querySelectorAll('button'), b => b.getBoundingClientRect());

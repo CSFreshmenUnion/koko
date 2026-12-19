@@ -13,6 +13,17 @@
 
 ## 記録
 
+### 069 [重要] F15 の `main` マージ・クラウド `0014` 移行・通常サービス（`47310`/`47311`）再起動を完了
+
+- 日付 — 2026-12-19
+- 根拠 — PR #155 の CI 全通過後のユーザー承認（「よろしく」）。
+- 実施 —
+  1. PR #155 を `main`（`65e669a`）へ squash merge し、旧 Web/API（`47310`/`47311`）を停止して共有 `main` を同期、`uv sync --frozen --directory apps/api` で `pillow==12.3.0` を導入。
+  2. Git 対象外 `.env.cloud-backup/f15-release.py` により事前バックアップ `cloud-before-f15-20261219T071117Z.dump`（`pg_restore --list` 検証済み）を取得し、クラウド DB へ `0014_organization_settings` を適用。
+  3. 移行後に全 15 元テーブルの件数/SHA-256 完全一致、`organizations.updated_at` の NULL 0件、`organization_icons` 初期 0件、全 16 テーブルの RLS 有効、TLS 維持を確認（`f15-release-20261219T071117Z.json`）。
+  4. 最新 `main` で Web（`47310`）・API（`47311`）を再起動し、Web 経由 `/api/ready` 200（`database=ok`/`schema=ok`）、未認証 `/api/v1/account` 401、OpenAPI の F15 3ルート掲載、`/organizations` 200 を確認。
+- 保護 — 実データ DB への pytest・DB 削除・秘密値出力なし。未追跡 `docs/frontend-tasks.md` とバックアップを保持。
+
 ### 068 F15（団体プロフィール・非公開アイコン設定）を Codex から引継ぎ、E2E修正・全件検証・文書同期を実施
 
 - 日付 — 2026-12-19

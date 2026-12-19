@@ -93,7 +93,7 @@ UUID形式不正400、未所属の明示団体404。旧APIはactive所属が複�
 | POST /orgs/{organization_id}/invite-code | 作成者または指定管理者のみ。旧コードを即時無効化して再発行し、`{ organizationId, inviteCode }` を返す（一般メンバー403、非所属404） |
 | PUT /orgs/{organization_id}/administrators/{member_id} | 作成者のみ（指定管理者は403）。入力 `{ isAdmin: boolean }`（未知キー400）。同団体activeメンバーを`admin`/`member`へ切替。作成者自身の降格は `409 OWNER_IMMUTABLE`、他団体・退会済み・不存在は404 |
 
-## F15 API（団体プロフィール・アイコン設定 / `feat/organization-settings`）
+## F15 API（団体プロフィール・アイコン設定 / `main`・クラウド `0014` 稼働済み）
 
 詳細は [F15仕様](features/F15-organization-settings.md)。
 

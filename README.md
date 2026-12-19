@@ -41,7 +41,7 @@ docker compose --env-file .env.team-test/team.env -f compose.yaml -f compose.sup
 
 ### 起動：Dockerを使わない場合
 
-依存関係をインストールしたうえで、既存の`apps/web/.env.local`があればバックアップし、共有された`web.env`をそこへコピーします。既存の`.env`や`.env.supabase-auth`を上書きする必要はありません。
+依存関係をインストールして`pnpm dev`を実行すると、Viteがリポジトリ直下の`.env.team-test/web.env`を自動で読み込みます。既存の`apps/web/.env.local`やシェルで指定した値があれば、そちらを優先します。共有フォルダを受け取っていない場合は、Supabase接続設定がないためログインできません。
 
 API用ターミナル（リポジトリ直下から）：
 

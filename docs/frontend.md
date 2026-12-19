@@ -4,6 +4,8 @@
 
 さらに PR #137 でコミュニティ取得失敗時の通常一覧フォールバック再試行（`CommunityField.tsx`）、団体管理画面の初回ロード失敗時再試行・作成フォームの `required` / `aria-describedby` 対応（`OrganizationAdmin.tsx`）、キーボード再試行テスト（79件）、および 375px モバイルプロフィール編集 E2E（`e2e/home.spec.ts`）を反映済み。
 
+F15（`feat/organization-settings`）では、作成者・指定管理者向けの団体プロフィール・アイコン編集画面（`OrganizationProfileEditor.tsx`：`htmlFor`/`id` ラベル明示、形式/2MB検証、プレビュー、二重送信防止、未保存離脱確認）、および認証付き `fetch` から Blob URL を生成・破棄する非公開アイコン表示（`OrganizationIcon.tsx`：所属一覧・団体ヘッダー・管理画面共通、未設定/失敗時は頭文字代替）を実装。あわせて管理画面表示中にサイドバーの「ホーム」リンクが機能するよう `Sidebar.tsx` / `HomePage.tsx` の `managing` 状態を修正済み。
+
 状態: PR #128/#130〜#134/#136/#140をmainへ統合済み。全体/団体プロフィール・招待参加・団体URL・作者情報更新・タブ分離の画面接続と自動受入は完了。Web90件・E2E42件成功。実OAuthと実Supabase認証での複数人通しは#57/#99/#100/#127へ残す。
 
 ## 現行MVPの画面と接続（2026-12-19）

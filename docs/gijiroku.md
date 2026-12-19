@@ -13,6 +13,28 @@
 
 ## 記録
 
+### 069 [重要] F15 の `main` マージ・クラウド `0014` 移行・通常サービス（`47310`/`47311`）再起動を完了
+
+- 日付 — 2026-12-19
+- 根拠 — PR #155 の CI 全通過後のユーザー承認（「よろしく」）。
+- 実施 —
+  1. PR #155 を `main`（`65e669a`）へ squash merge し、旧 Web/API（`47310`/`47311`）を停止して共有 `main` を同期、`uv sync --frozen --directory apps/api` で `pillow==12.3.0` を導入。
+  2. Git 対象外 `.env.cloud-backup/f15-release.py` により事前バックアップ `cloud-before-f15-20261219T071117Z.dump`（`pg_restore --list` 検証済み）を取得し、クラウド DB へ `0014_organization_settings` を適用。
+  3. 移行後に全 15 元テーブルの件数/SHA-256 完全一致、`organizations.updated_at` の NULL 0件、`organization_icons` 初期 0件、全 16 テーブルの RLS 有効、TLS 維持を確認（`f15-release-20261219T071117Z.json`）。
+  4. 最新 `main` で Web（`47310`）・API（`47311`）を再起動し、Web 経由 `/api/ready` 200（`database=ok`/`schema=ok`）、未認証 `/api/v1/account` 401、OpenAPI の F15 3ルート掲載、`/organizations` 200 を確認。
+- 保護 — 実データ DB への pytest・DB 削除・秘密値出力なし。未追跡 `docs/frontend-tasks.md` とバックアップを保持。
+
+### 068 F15（団体プロフィール・非公開アイコン設定）を Codex から引継ぎ、E2E修正・全件検証・文書同期を実施
+
+- 日付 — 2026-12-19
+- 根拠 — Codex トークン切れに伴うユーザーからの引継ぎ指示（作成者・指定管理者による編集、PNG/JPEG/WebP・2MB上限アップロード、既存 Supabase PostgreSQL への保存・追加管理キー不要の構成）。
+- 実装・修正 —
+  1. Codex 実装（`feat/organization-settings`：`0014_organization_settings`、`organization_identity.py`、`organization_settings.py`、`Pillow>=12,<13`、`OrganizationProfileEditor.tsx`、`OrganizationIcon.tsx`、API/Web/E2E テスト、`docs/features/F15-organization-settings.md`）を確認し引継ぎ。
+  2. 隔離 Playwright E2E 実行で発見した UI バグ 2件を修正：`OrganizationProfileEditor.tsx` の `<label>` 内包によるアクセシブル名崩れを `htmlFor`/`id` 明示紐付けへ修正、`Sidebar.tsx` / `HomePage.tsx` で管理画面（`managing`）表示中に「ホーム」リンクがクリック不能だった問題を修正。
+- 検証 — 専用ローカル PostgreSQL `koko_latest_test`（`0014` 適用済み）上で API **372 passed / 0 skipped**（`REQUIRE_DB_TESTS=1`）、Web **14ファイル・98 passed**、`tsc --noEmit && vite build` 成功、隔離 E2E `e2e/organization-admin.spec.ts` **1 passed (7.2s)**。
+- 文書 — `docs/README.md`, `api.md`, `database.md`, `backend.md`, `frontend.md`, `tests.md`, `status.md`, `decisions/decided.md`, 本記録を同期。
+- 保護・残工程 — クラウド DB（`0013`）・通常稼働中 Web/API（`47310`/`47311`）・共有 `main`・`.env*`・`docs/frontend-tasks.md`・GitHub Issue は無変更。PR/CI 通過・ユーザー確認後に `main` マージおよびクラウド `0014` 反映（バックアップ・照合付き）へ進む。
+
 ### 067 共有Supabaseのチームテスト2アカウント・開発用ログイン・README共有手順
 
 - 日付 — 2026-12-19

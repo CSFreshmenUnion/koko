@@ -43,5 +43,5 @@
 .match-score { background:#116954; color:white; padding:4px 9px; border-radius:20px }
 .match-score { display:inline-block; margin-right:8px }
 @media(max-width:480px){ .timeline .view-switch button { font-size:13px; padding:6px 8px } }
-@media(max-width:480px){ .home-tools { width:100%; gap:8px } .home-tools .compose { margin-left:auto } .timeline .home-tools > button:not(.compose) { padding:8px 12px } }
+@media(max-width:480px){ .home-tools { width:100%; gap:8px } .timeline .home-tools > button:not(.compose) { padding:8px 12px } }
 .bubble-tools { display:flex; justify-content:flex-end; margin-top:-6px } .timeline .bubble-tools button { font-size:13px; padding:6px 12px }

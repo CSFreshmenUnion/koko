@@ -190,7 +190,6 @@ export function CreateOrganization<TProfile>({
 
   return (
     <section>
-      <h1>団体を作成</h1>
       <p>新しい団体を作成し、招待コードを発行します。全体プロフィールをひな形に団体プロフィールを作成します。</p>
       <form onSubmit={submit}>
         <label>
@@ -305,7 +304,6 @@ export function OrganizationAdminPage({
   if (loadError || !data) {
     return (
       <section className="admin-section">
-        <h1>団体管理</h1>
         <p role="alert">{loadError || '団体管理画面を開けませんでした。'}</p>
         <button type="button" onClick={() => {
           setLoading(true);
@@ -318,7 +316,6 @@ export function OrganizationAdminPage({
 
   return (
     <section className="admin-section">
-      <h1>団体管理: {data.organization.name}</h1>
       {actionError && <p role="alert">{actionError}</p>}
       {data.canEditProfile && <OrganizationProfileEditor key={data.organization.id} api={api}
         organization={data.organization} onDirtyChange={onDirtyChange} changed={organization => {

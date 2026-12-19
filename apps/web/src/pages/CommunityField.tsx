@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Bubble, { tints } from './Bubble';
 import TopicRoom from './TopicRoom';
+import { orbEffect } from './orbEffects';
 import { advance, arrange, capacity, dragTo, type Orb } from './orbMotion';
 import { topicsFor, type Topic } from './topics';
 import './topics.css';
@@ -169,6 +170,10 @@ function Orbs({ items, width, height, select, paused }: {
     items.map(t => 148 + 13 * t.posts.length + 12 * t.members)));
   const positions = useRef<Orb[]>(initial.map(o => ({ ...o })));
   const nodes = useRef<(HTMLButtonElement | null)[]>([]);
+  function ripple(index: number) {
+    const node = nodes.current[index];
+    if (node) orbEffect(node, false);
+  }
   function paint() {
     positions.current.forEach(({ x, y }, i) => {
       const node = nodes.current[i];
@@ -186,19 +191,34 @@ function Orbs({ items, width, height, select, paused }: {
       last = now;
       if (!nodes.current.some(node => node?.dataset.dragging === 'true')) {
         const fixed = nodes.current.map(node => !!node?.matches(':hover, :focus-visible, :active'));
-        advance(positions.current, { width, height }, seconds, fixed);
+        advance(positions.current, { width, height }, seconds, fixed, ripple);
         paint();
       }
       frame = requestAnimationFrame(tick);
     }
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    function syncVisibility() {
+      cancelAnimationFrame(frame);
+      if (!document.hidden) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
   }, [paused, width, height]);
 
   return items.map((t, i) => <Bubble key={t.key} topic={t} spot={initial[i]} index={i}
     register={node => { nodes.current[i] = node; }}
     open={node => select(t, node)} move={(x, y) => {
-      positions.current = dragTo(positions.current, i, x, y, { width, height });
+      const previous = positions.current;
+      positions.current = dragTo(previous, i, x, y, { width, height });
+      positions.current.forEach((point, j) => {
+        if (i !== j && (previous[j].x !== point.x || previous[j].y !== point.y)) ripple(j);
+      });
       paint();
     }} />);
 }

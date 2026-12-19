@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import ActivityRanking, { type ActivityRankingApi } from './ActivityRanking';
@@ -73,4 +73,30 @@ it('shows an empty state and retries a failed request accessibly', async () => {
   await userEvent.keyboard('{Enter}');
   expect(await screen.findByText('この期間の活動はまだありません。')).toBeVisible();
   expect(list).toHaveBeenCalledTimes(2);
+});
+
+it('marks only the signed-in member even when names and scores match', async () => {
+  const list = vi.fn().mockResolvedValue([row, { ...row, memberId: 'other' }]);
+  render(<ActivityRanking api={{ list }} viewer="other" />);
+  expect((await screen.findByText('（あなた）')).closest('li')).toBe(screen.getAllByRole('listitem')[1]);
+});
+
+it('refreshes at JST midnight and once on return after a missed day', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-19T23:59:59+09:00'));
+    const list = vi.fn().mockResolvedValue([]);
+    render(<ActivityRanking api={{ list }} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(61000); });
+    expect(list).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(new Date('2026-12-21T09:00:00+09:00'));
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(list).toHaveBeenCalledTimes(3);
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
 });

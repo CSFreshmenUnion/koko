@@ -36,6 +36,11 @@ export default function Bubble({ topic, spot, index, open, move, register }: Pro
     '--tint': tints[index % tints.length],
   } as CSSProperties;
   return <button ref={register} onPointerDownCapture={e => {
+    if (e.pointerType === 'touch' && !e.isPrimary) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     moved.current = false;
     origin.current = [parseFloat(e.currentTarget.style.left), parseFloat(e.currentTarget.style.top)];
   }} {...bind()} type="button" className="topic-orb" style={style} data-dragging={dragging}

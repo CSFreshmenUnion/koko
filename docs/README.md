@@ -2,7 +2,7 @@
 
 現在の基準版：`main`（PR #140 / `76c1ad4`）・クラウド DB `0013_organization_admin` 稼働中・公開サーバーの外部ホスティング（#101）はユーザー指示により保留中。実装場所・検証結果・残作業の入口は [status.md](status.md) を参照。
 
-F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md)、F15（団体プロフィール・非公開アイコン設定、ブランチ実装済み・クラウド `0014` 適用前）は [仕様](features/F15-organization-settings.md) を参照。不要となった一時引継ぎ書（`antigravity-handover.md` / `backend-handover.md` / `copilot-ux-polish-handover.md` / `pr41-next-steps.md`）は整理・削除済み。
+F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md)、F15（団体プロフィール・非公開アイコン設定、PR #155 マージ・クラウド `0014` 稼働済み）は [仕様](features/F15-organization-settings.md) を参照。不要となった一時引継ぎ書（`antigravity-handover.md` / `backend-handover.md` / `copilot-ux-polish-handover.md` / `pr41-next-steps.md`）は整理・削除済み。
 
 バックエンドの監査結果・新規Issue14件の投稿案は [backend-audit.md](backend-audit.md)。承認後にIssue #88〜#101登録済みであり、改善案を決定済み仕様と扱わない。
 

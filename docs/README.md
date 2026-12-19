@@ -31,6 +31,7 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 | [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | main実装済みの契約・クラウド適用・残る実環境確認 |
 | [F14 団体作成・管理](features/F14-organization-administration.md) | 団体作成・招待コード再発行・作成者/指定管理者権限の仕様と受入条件 |
 | [F15 団体プロフィール・アイコン設定](features/F15-organization-settings.md) | 作成者/指定管理者による団体名・紹介・非公開アイコン（PNG/JPEG/WebP 2MB→256px PNG）管理の仕様と受入条件 |
+| [F17 上部操作のサイドバー統合](features/F17-sidebar-navigation.md) | 全画面共通サイドバー、画面固有ツール、折りたたみ/モバイル挙動の仕様 |
 | [tests.md](tests.md) | 受入テスト |
 | [non-functional.md](non-functional.md) | 非機能要件と表現のルール |
 | [demo.md](demo.md) | デモシナリオ |

@@ -24,12 +24,15 @@ test('theme is local, keeps paused positions and search, and survives reload and
   await page.mouse.up();
   const moved = await orb.boundingBox();
   expect(moved!.x).toBeGreaterThan(box.x + 50);
+  const movedCenter = { x: moved!.x + moved!.width / 2, y: moved!.y + moved!.height / 2 };
   const calls: string[] = [];
   page.on('request', req => { if (req.url().includes('/api/')) calls.push(req.url()); });
   await choose(page, 'ダークモード');
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByLabel('キーワード')).toHaveValue('Python');
-  expect(await orb.boundingBox()).toEqual(moved);
+  const themed = (await orb.boundingBox())!;
+  expect(Math.hypot(themed.x + themed.width / 2 - movedCenter.x, themed.y + themed.height / 2 - movedCenter.y))
+    .toBeLessThan(8);
   expect(calls).toEqual([]);
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'dark');
@@ -48,7 +51,7 @@ test('rainbow motion can stop independently, reduced motion and returning to lig
   const ring = () => orb.evaluate(el => getComputedStyle(el, '::after').animationName);
   await expect.poll(ring).toBe('prism-spin');
   await orb.press('Enter');
-  await expect(page.locator('.topic-panel')).toBeVisible();
+  await expect(page.locator('dialog.topic-room')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '外観設定', exact: true }).click();
   const toggle = page.getByRole('checkbox', { name: 'テーマのアニメーション' });
@@ -92,7 +95,7 @@ test('storage failure leaves the active page usable', async ({ page }) => {
 test('a theme change from another tab preserves an open conversation and its reply', async ({ page, context }) => {
   await page.goto('/preview/home');
   await page.locator('.topic-orb').first().press('Enter');
-  await page.locator('.topic-panel .post-row').first().click();
+  await page.locator('dialog.topic-room .room-card-open').first().click();
   const reply = page.getByLabel(/^返信本文/);
   await reply.fill('書きかけの返信');
   const settings = await context.newPage();

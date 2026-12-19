@@ -136,7 +136,6 @@ function Editor({ api, initial, saved, onDirtyChange }: Pick<Props, 'api' | 'sav
     } catch { setStatus('error'); }
   }
   return <form className="post-form account" onSubmit={submit}>
-    <h1>プロフィール編集</h1>
     <p>変更はこの団体だけに反映されます。全体プロフィールや他の団体のプロフィールは変わりません。</p>
     <Avatar profile={base} />
     <fieldset disabled={saving}>

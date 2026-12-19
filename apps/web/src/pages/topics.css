@@ -1,19 +1,13 @@
-.timeline:has(.topic-header) { background:white; color:#123047 }
-.timeline main:has(.topic-header) {
-  width:100%; height:100dvh; padding:16px clamp(16px,3vw,50px) 10px;
+.timeline:has(.topic-space) { background:white; color:#123047 }
+.timeline main:has(.topic-space) {
+  position:relative; width:100%; height:100%; padding:16px clamp(16px,3vw,50px) 10px;
   display:flex; flex-direction:column; gap:10px; overflow:auto;
 }
-.timeline main:has(.topic-header) > :is(.suggested,.feed-label) { display:none }
-.timeline main:has(.topic-header) .organization-bar { margin-bottom:0; padding:0; gap:10px; border:0; font-size:13px }
-.timeline main:has(.topic-header) .organization-bar strong { max-width:14em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
-.timeline main:has(.topic-header) .organization-bar a { padding:0; min-height:36px; color:#08667c }
+.timeline main:has(.topic-space) > :is(.suggested,.feed-label) { display:none }
 .timeline:has(.bubble-tools[data-expanded=true]) main { position:fixed; inset:0; z-index:6; background:white }
-.timeline .topic-header h1 { margin:0; font-size:24px }
-.timeline .topic-header + form { grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; margin:0 }
-.timeline .topic-header + form input { grid-column:auto; background:#f3f9fc; border-color:#dfecf3 }
-.timeline .topic-header .compose,.timeline .topic-header + form button,.timeline button.topic-compose { background:#087d97; color:white }
+.timeline button.topic-compose { background:#087d97; color:white }
 .timeline .bubble-tools { gap:8px; align-items:center; margin:0; flex-wrap:wrap }
-.timeline .bubble-tools select { margin-right:auto; background:white; color:inherit; font:inherit; font-weight:bold; border:0; padding:6px 0 }
+.timeline .bubble-tools select { background:white; color:inherit; font:inherit; font-weight:bold; border:0; padding:6px 0 }
 .topic-count { font-size:14px; color:#435f74; font-weight:600; margin-right:8px }
 .expand-topics { display:flex; align-items:center; gap:6px }
 .timeline .topic-space { flex:1; min-height:222px; display:flex; flex-direction:column; border-block:1px solid #e1edf4 }
@@ -46,18 +40,11 @@
 .timeline button.topic-orb:is(:hover,:focus-visible) { outline:2px solid #06b6d4; outline-offset:2px }
 .timeline button.topic-orb[data-dragging=true] { cursor:grabbing; z-index:1 }
 @media(max-height:520px) {
-  .timeline main:has(.topic-header) { padding-block:4px; gap:3px }
-  .timeline .topic-header :is(button,h1),.timeline .topic-header + form :is(input,button) { padding-block:3px; font-size:13px; min-height:32px }
+  .timeline main:has(.topic-space) { padding-block:4px; gap:3px }
 }
 @media(max-width:760px){
-  .timeline main:has(.topic-header) { padding:9px 12px; gap:6px }
-  .timeline main:has(.topic-header) .menu-toggle { position:absolute; top:10px; left:12px }
-  .timeline main:has(.topic-header) .organization-bar { margin:0 0 0 48px; font-size:12px; min-height:44px }
-  .timeline .topic-header { gap:4px }
-  .timeline .topic-header h1 { padding-left:50px; font-size:19px; min-height:44px; display:flex; align-items:center }
-  .timeline .topic-header .home-tools { gap:5px; width:100% }
-  .timeline .topic-header .view-switch span { display:none }
-  .timeline .topic-header + form input,.timeline .topic-header + form button,.timeline .topic-header .home-tools > button { padding:8px; font-size:13px }
+  .timeline main:has(.topic-space) { height:auto; min-height:100dvh; padding:10px 12px; gap:6px }
+  .timeline main:has(.topic-space) .menu-toggle { position:absolute; z-index:2; top:10px; left:12px }
   .timeline .bubble-tools { gap:4px }
   .timeline .bubble-tools select { max-width:30% }
   .timeline .bubble-tools .expand-topics { padding:8px }

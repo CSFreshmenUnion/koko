@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import OrganizationProfileEditor from './OrganizationProfileEditor';
+import type { OrganizationIdentity } from './OrganizationIcon';
 
-export type OrganizationMembership = {
-  id: string;
-  name: string;
+export type OrganizationMembership = OrganizationIdentity & {
   joinedAt?: string;
   role?: 'member' | 'admin';
   isOwner?: boolean;
@@ -17,17 +17,21 @@ export type AdminMember = {
 };
 
 export type OrganizationAdministration = {
-  organization: { id: string; name: string };
+  organization: OrganizationIdentity;
   viewerRole: 'admin';
   viewerIsOwner: boolean;
   canRotateInviteCode: boolean;
   canManageAdministrators: boolean;
+  canEditProfile?: boolean;
   members: AdminMember[];
 };
 
 export type RequestFn = (path: string, options?: RequestInit) => Promise<Response>;
 
 export type OrganizationAdminApi = {
+  updateProfile: (changes: { name: string; description: string }) => Promise<OrganizationIdentity>;
+  uploadIcon: (file: File) => Promise<OrganizationIdentity>;
+  removeIcon: () => Promise<OrganizationIdentity>;
   getAdministration: () => Promise<OrganizationAdministration>;
   rotateInviteCode: () => Promise<{ organizationId: string; inviteCode: string }>;
   setAdministrator: (memberId: string, isAdmin: boolean) => Promise<AdminMember>;
@@ -43,6 +47,12 @@ async function readJson<T>(response: Response, fallbackMessage: string): Promise
 
 export function createOrganizationAdmin(send: RequestFn): OrganizationAdminApi {
   return {
+    updateProfile: changes => send('/api/v1/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) })
+      .then(res => readJson<OrganizationIdentity>(res, '団体プロフィールを保存できませんでした。')),
+    uploadIcon: file => send('/api/v1/icon', { method: 'PUT', headers: { 'Content-Type': file.type }, body: file })
+      .then(res => readJson<OrganizationIdentity>(res, '団体アイコンを保存できませんでした。')),
+    removeIcon: () => send('/api/v1/icon', { method: 'DELETE' })
+      .then(res => readJson<OrganizationIdentity>(res, '団体アイコンを変更できませんでした。')),
     getAdministration: () =>
       send('/api/v1/administration').then(res => readJson<OrganizationAdministration>(res, '団体管理情報を読み込めませんでした。')),
     rotateInviteCode: () =>
@@ -208,9 +218,13 @@ export function CreateOrganization<TProfile>({
 export function OrganizationAdminPage({
   api,
   back,
+  changed,
+  onDirtyChange,
 }: {
   api: OrganizationAdminApi;
   back: () => void;
+  changed?: (organization: OrganizationIdentity) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [data, setData] = useState<OrganizationAdministration | null>(null);
   const [loading, setLoading] = useState(true);
@@ -306,6 +320,11 @@ export function OrganizationAdminPage({
     <section className="admin-section">
       <h1>団体管理: {data.organization.name}</h1>
       {actionError && <p role="alert">{actionError}</p>}
+      {data.canEditProfile && <OrganizationProfileEditor key={data.organization.id} api={api}
+        organization={data.organization} onDirtyChange={onDirtyChange} changed={organization => {
+          setData(current => current && { ...current, organization });
+          changed?.(organization);
+        }} />}
 
       {data.canRotateInviteCode && (
         <div className="admin-card">
@@ -340,7 +359,7 @@ export function OrganizationAdminPage({
         <h2>メンバーと管理者</h2>
         <p>
           {data.canManageAdministrators
-            ? '作成者として、同団体メンバーの管理者指定と解除を行えます。管理者に指定されたメンバーも招待コードを再発行できます。'
+            ? '作成者として、同団体メンバーの管理者指定と解除を行えます。指定管理者は団体プロフィール・アイコンと招待コードを管理できます。'
             : '管理者の指定・解除は団体の作成者のみ操作できます。'}
         </p>
         <ul className="admin-member-list">

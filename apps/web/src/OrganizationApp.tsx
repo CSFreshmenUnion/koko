@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
 import { AppearanceSettings } from './AppearanceSettings';
 import Avatar from './pages/Avatar';
+import OrganizationIcon, { OrganizationIconRequest } from './pages/OrganizationIcon';
 import {
   CreateOrganization,
   createOrganizationAdmin,
@@ -121,11 +122,12 @@ export default function OrganizationApp({ request, identity, logout, authFailure
   function navigate(destination: string) {
     history.pushState(null, '', destination); setPath(destination);
   }
-  if (organization && member && path !== `/orgs/${orgId}/profile/setup`) return <HomePage
+  if (organization && member && path !== `/orgs/${orgId}/profile/setup`) return <OrganizationIconRequest.Provider value={request}><HomePage
     key={identity + ':' + orgId} feed={scoped.feed} accounts={scoped.accounts} admin={scoped.admin} viewer={identity}
-    member={member.displayName} organization={organization} draftScope={identity + ':' + orgId} logout={logout} failure={authFailure} busy={busy} />;
+    member={member.displayName} organization={organization} draftScope={identity + ':' + orgId} logout={logout} failure={authFailure} busy={busy}
+    organizationChanged={updated => setOrganizations(current => current?.map(item => item.id === updated.id ? { ...item, ...updated } : item))} /></OrganizationIconRequest.Provider>;
 
-  return <main className="organization-shell">
+  return <OrganizationIconRequest.Provider value={request}><main className="organization-shell">
     <nav aria-label="アカウントメニュー"><a href="/organizations">所属団体一覧</a><a href="/account">全体プロフィール</a>
       <button onClick={logout} disabled={busy}>ログアウト</button></nav>
     {authFailure && <p role="alert">{authFailure}</p>}
@@ -152,9 +154,9 @@ export default function OrganizationApp({ request, identity, logout, authFailure
         }} />
       : <section><h1>所属団体一覧</h1><p>{account.displayName}さんの参加先です。別タブで別の団体も開けます。</p>
           {!organizations.length && <p>まだ所属している団体はありません。新しい団体を作成するか、招待コードで参加してください。</p>}
-          <ul>{organizations.map(org => <li key={org.id} className="org-list-item"><a href={`/orgs/${org.id}/home`}>{org.name}</a>{org.isOwner ? <span className="role-badge">作成者</span> : org.role === 'admin' ? <span className="role-badge">管理者</span> : null}</li>)}</ul>
+          <ul>{organizations.map(org => <li key={org.id} className="org-list-item"><a href={`/orgs/${org.id}/home`} className="organization-identity"><OrganizationIcon organization={org} /><span>{org.name}</span></a>{org.description && <p className="organization-description">{org.description}</p>}{org.isOwner ? <span className="role-badge">作成者</span> : org.role === 'admin' ? <span className="role-badge">管理者</span> : null}</li>)}</ul>
           <div className="org-entry-actions"><a href="/organizations/new">団体を作成</a><a href="/organizations/join">招待コードで団体に参加</a></div></section>}
-  </main>;
+  </main></OrganizationIconRequest.Provider>;
 }
 
 const json = (value: unknown): RequestInit => ({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });

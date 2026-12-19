@@ -25,3 +25,13 @@
 .admin-member-info { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; min-width: 0; }
 .admin-avatar { display: inline-flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
 .owner-fixed-note { font-size: .88rem; opacity: .85; }
+.organization-icon { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; object-fit: cover; }
+.organization-icon-fallback { display: inline-flex; align-items: center; justify-content: center; background: #dff1eb; color: #154c42; font-weight: 700; }
+.organization-identity { display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.organization-description { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; max-width: 100%; }
+.organization-icon-preview .organization-icon { width: 96px; height: 96px; flex-basis: 96px; margin: 8px 0; }
+.organization-profile-editor form { display: grid; gap: 8px; }
+.organization-profile-editor label { display: grid; gap: 6px; }
+.organization-profile-editor input, .organization-profile-editor textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+.organization-profile-editor textarea { min-height: 100px; resize: vertical; }
+.organization-file-name { overflow-wrap: anywhere; }

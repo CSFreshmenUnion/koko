@@ -2,7 +2,7 @@
 
 統合基準（2026-12-19）：main 76c1ad4、クラウド0013。FE/BE接続と自動受入（API350/Web90/E2E42件）は完了。実OAuth・実認証複数人の手動通しと公開保留は別。[現在地](status.md)を参照。
 
-クラウドおよび `main` は `0013_organization_admin` まで適用・反映済み（事前バックアップ・15テーブル照合・RLS/TLS確認・承認済み既存owner1組の作成者/管理者設定完了）。[F13](features/F13-multi-organization.md)・[F14](features/F14-organization-administration.md)。
+クラウドおよび `main` は `0014_organization_settings` まで適用・反映済み（F14までの15テーブル照合・既存owner1組設定に加え、F15事前バックアップ・全15元テーブル件数/SHA-256照合・全16テーブルRLS/TLS確認完了）。[F13](features/F13-multi-organization.md)・[F14](features/F14-organization-administration.md)・[F15](features/F15-organization-settings.md)。
 
 更新: 2026-12-19。PostgreSQL。実スキーマの正は対象コードの `apps/api/migrations/versions/`。
 
@@ -23,6 +23,7 @@
 | 0011_validate_feed_limits | 既存feed_postsのCHECK制約をVALIDATE |
 | 0012_multiple_organizations | organization_profiles追加・バックフィル、memberships複数所属対応 |
 | 0013_organization_admin | organizations.created_by追加・非NULL部分索引 |
+| 0014_organization_settings | organizations.updated_at追加、organization_icons（非公開PNG bytea・2MiB上限CHECK・RLS有効）。`main`・クラウド反映済み |
 
 以後の追加テーブルもRLS有効。Supabase公開キーで直アクセスするポリシーは作らずAPI用DB所有ロールを使う。旧案のgoogle_sub/sessions/connections/games/notificationsテーブルは存在しない。
 
@@ -54,3 +55,7 @@
 ## F14追加スキーマ（0013_organization_admin）
 
 `0013_organization_admin`（親 `0012_multiple_organizations`）は `organizations` に `created_by uuid REFERENCES users(id) ON DELETE SET NULL` と非NULL部分索引 `organizations_created_by_idx` を追加する。既存団体は初期値 `NULL` のまま保持し、既存の `memberships.role`（`'member' | 'admin'`）と組み合わせて作成者・指定管理者権限を管理する。`organizations` テーブルの RLS は 0005 から継続して有効。
+
+## F15追加スキーマ（0014_organization_settings・main・クラウド反映済み）
+
+`0014_organization_settings`（親 `0013_organization_admin`）は `organizations.updated_at`（`timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP`）と、`organization_icons` テーブル（`organization_id` PK/FK `ON DELETE CASCADE`、`version uuid NOT NULL`、`content bytea NOT NULL CHECK (octet_length(content) BETWEEN 1 AND 2097152)`、`updated_at`、RLS 有効）を追加する。追加データ保護のため `downgrade` は削除を行わない。PR #155 で `main` 反映およびクラウド DB 適用（事前バックアップ・元15テーブル件数/SHA-256一致・全16テーブルRLS/TLS確認）を完了（[F15仕様](features/F15-organization-settings.md)）。

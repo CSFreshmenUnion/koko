@@ -32,6 +32,8 @@ class AccountUpdate(BaseModel):
         return self
 
 class Membership(OrganizationSummary):
+    description: str = ""
+    iconVersion: UUID | None = None
     joinedAt: datetime
     role: Literal["member", "admin"] = "member"
     isOwner: bool = False
@@ -107,11 +109,12 @@ def patch_account(payload: AccountUpdate,user_id: UserId,connection: Database,re
 def organizations(user_id: UserId,connection: Database,request: Request)->MembershipPage:
     ensure_account(connection,user_id,request)
     rows=connection.execute(text("""
-        SELECT o.id, o.name, m.joined_at AS "joinedAt",
+        SELECT o.id, o.name, o.description, i.version AS "iconVersion", m.joined_at AS "joinedAt",
                CASE WHEN o.created_by = m.user_id THEN 'admin' ELSE m.role END AS role,
                (o.created_by = m.user_id) IS TRUE AS "isOwner"
         FROM memberships m
         JOIN organizations o ON o.id = m.organization_id
+        LEFT JOIN organization_icons i ON i.organization_id = o.id
         WHERE m.user_id = :id AND m.status = 'active'
         ORDER BY o.name, o.id
     """),{'id':user_id}).mappings().all()
@@ -165,6 +168,7 @@ def create_organization(
         organization=Membership(
             id=org_id,
             name=org_row["name"],
+            description=payload.description,
             joinedAt=joined_at,
             role="admin",
             isOwner=True,

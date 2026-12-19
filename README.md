@@ -41,7 +41,7 @@ docker compose --env-file .env.team-test/team.env -f compose.yaml -f compose.sup
 
 ### 起動：Dockerを使わない場合
 
-依存関係をインストールしたうえで、既存の`apps/web/.env.local`があればバックアップし、共有された`web.env`をそこへコピーします。既存の`.env`や`.env.supabase-auth`を上書きする必要はありません。
+依存関係をインストールして`pnpm dev`を実行すると、Viteがリポジトリ直下の`.env.team-test/web.env`を自動で読み込みます。既存の`apps/web/.env.local`やシェルで指定した値があれば、そちらを優先します。共有フォルダを受け取っていない場合は、Supabase接続設定がないためログインできません。
 
 API用ターミナル（リポジトリ直下から）：
 
@@ -64,7 +64,7 @@ pnpm dev
 5. 管理者役だけに団体管理が出ることを確認。コード再発行後は古いコードが無効になるため、新コードを参加者へ共有します。
 6. <http://127.0.0.1:47310/api/ready> が200で`database/schema=ok`なら、Web→API→共通DBの接続は正常です。
 
-「チームテスト用ログイン」は開発サーバーかつ`VITE_DEV_PASSWORD_LOGIN=true`のときだけ表示します。本番ビルドでは表示せず、一般向けパスワード登録/変更画面も追加していません。通常のGoogle/メールリンク等は従来どおり利用できます。
+「チームテスト用ログイン」は開発サーバーでは既定で表示します（`VITE_DEV_PASSWORD_LOGIN=false` で非表示にできます）。本番ビルドでは常に除外し、一般向けパスワード登録/変更画面も追加していません。通常のGoogle/メールリンク等は従来どおり利用できます。
 
 全員の`127.0.0.1`は各自のPCを指します。ローカルURLを送るだけでは他のPCからアクセスできません。各自でWeb/APIを起動し、共通のSupabaseを使う構成です。外部サーバー公開は保留のままです。
 
@@ -74,7 +74,7 @@ pnpm dev
 
 Docker Desktop または Docker Engine と Compose plugin が必要です。
 
-初回は Docker が image を取得し、`workspace` が pnpm workspace 全体を install します。起動完了まで少し時間がかかります。2回目以降は volume 内の依存を再利用します。
+初回は Docker が image を取得し、`workspace` が pnpm workspace 全体を install します。起動完了まで少し時間がかかります。2回目以降は volume 内の依存を再利用し、`web` は起動のたびに lockfile と同期します。
 
 ### アプリ本体だけを操作
 

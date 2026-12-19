@@ -1,6 +1,6 @@
 # 仕様書の入口（SDD運用）
 
-現在の基準版：`main`（PR #140 / `76c1ad4`）・クラウド DB `0013_organization_admin` 稼働中・公開サーバーの外部ホスティング（#101）はユーザー指示により保留中。実装場所・検証結果・残作業の入口は [status.md](status.md) を参照。
+現在の基準版：`main` `430d673`（PR #463まで）・クラウド DBは記録069で `0014_organization_settings` 適用済み・公開サーバーの外部ホスティング（#101）はユーザー指示により保留中。実装場所・検証結果・残作業の入口は [status.md](status.md) を参照。
 
 F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md)、F15（団体プロフィール・非公開アイコン設定、PR #155 マージ・クラウド `0014` 稼働済み）は [仕様](features/F15-organization-settings.md) を参照。不要となった一時引継ぎ書（`antigravity-handover.md` / `backend-handover.md` / `copilot-ux-polish-handover.md` / `pr41-next-steps.md`）は整理・削除済み。
 
@@ -12,7 +12,7 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 
 | 文書 | 内容 |
 | --- | --- |
-| [status.md](status.md) | main実装（PR #140 / `76c1ad4` 時点）・クラウド0013適用と検証・残作業 |
+| [status.md](status.md) | 最新mainの実装・クラウド0014適用記録・検証と残作業 |
 | [runtime-verification.md](runtime-verification.md) | 通常Web/APIの起動・クラウド疎通・OAuth開始・PC/スマホ確認と再起動方法 |
 | [spec.md](spec.md) | 全体仕様（原本） |
 | [api.md](api.md) | API契約 |
@@ -31,6 +31,7 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 | [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | main実装済みの契約・クラウド適用・残る実環境確認 |
 | [F14 団体作成・管理](features/F14-organization-administration.md) | 団体作成・招待コード再発行・作成者/指定管理者権限の仕様と受入条件 |
 | [F15 団体プロフィール・アイコン設定](features/F15-organization-settings.md) | 作成者/指定管理者による団体名・紹介・非公開アイコン（PNG/JPEG/WebP 2MB→256px PNG）管理の仕様と受入条件 |
+| [F16 活動量ランキング](features/F16-activity-ranking.md) | 団体内の投稿・返信・受け取りいいねの日/月/年集計 |
 | [F17 上部操作のサイドバー統合](features/F17-sidebar-navigation.md) | 全画面共通サイドバー、画面固有ツール、折りたたみ/モバイル挙動の仕様 |
 | [tests.md](tests.md) | 受入テスト |
 | [non-functional.md](non-functional.md) | 非機能要件と表現のルール |

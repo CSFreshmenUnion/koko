@@ -1,5 +1,7 @@
 # テストと受入確認
 
+最新参照コードはmain `576c14f`。以下は実行時点ごとの履歴であり、最新mainの全テスト成功を意味しない。F16のAPI/Webテスト、話題別UIのE2E、共有設定のteamEnvテストはコードに追加済み。
+
 ## F11 移動直後のクリック
 
 - 現行仕様の「ドラッグ後のクリックでは開かない」と話題カルーセルのドラッグ/スワイプに含まれるため、仕様変更は不要。
@@ -14,8 +16,12 @@
 - 375px幅でドロワー内の操作が使え、メイン画面との横はみ出しやスクロール干渉がないことを確認する。
 - 所属団体、全体プロフィール、団体管理、ログイン画面で、認証・団体コンテキストに応じたリンクとページタイトルを確認する。未認証では認証済みリンクを表示しない。
 - 自動検証: `ux.test.tsx`, `Discovery.test.tsx`, `ActivityRanking.test.tsx`, `e2e/home.spec.ts`。
-- ローカル結果: `pnpm typecheck` 成功、`pnpm test` **114 passed**、`pnpm --filter @karno/web build` 成功、`pnpm test:e2e` **20 passed / 32 skipped**。実API/認証環境が必要なE2Eはskipであり、実認証の完了を示さない。
+- ローカル結果（main `576c14f` 取り込み後）: `pnpm typecheck` 成功、`pnpm test` **118 passed**、`pnpm --filter @karno/web build` 成功、`pnpm test:e2e` **20 passed / 32 skipped**。実API/認証環境が必要なE2Eはskipであり、実認証の完了を示さない。
 - `pnpm build` は `plasmic/packages/host` の `./update_version.sh` を Windows のコマンドシェルで実行できず失敗。Web単体の本番ビルドは成功。外部取り込みコードの `plasmic/` は変更していない。
+
+## F16 活動量ランキングAPI
+
+- `pnpm test:api` は実行を試みたが、`uv` が `apps/api/.venv/Scripts/python.exe` の起動を Windows Application Control に拒否され終了コード2。`TEST_DATABASE_URL` も未設定のため、APIテストは未実行（クラウドDBへ接続していない）。
 
 ## F15 団体プロフィール・アイコン設定の確認（2026-12-19, `feat/organization-settings`）
 
@@ -25,7 +31,7 @@
 - **E2E で発見・修正した UI バグ 2件**:
   1. `OrganizationProfileEditor.tsx`: `<label>` が入力済み `<textarea>` を内包しアクセシブル名が崩れていた問題を `htmlFor`/`id` 明示紐付けへ修正。
   2. `Sidebar.tsx` / `HomePage.tsx`: `/orgs/:id/admin` 表示中に「ホーム」リンクが `active` 扱いとなりクリック遷移しなかった問題を `managing` 状態追加で修正。
-- クラウド DB（`0013`）への `0014` 適用・pytest 実行は未実施（PR 確認後にバックアップ・照合付きで別途実施）。
+- その後PR #155をマージし、記録069でバックアップ・照合付きクラウド0014適用と当時のreadiness成功を確認。クラウドDBへのpytestは実行していない。
 
 ## チーム共有の開発用ログイン（2026-12-19）
 

@@ -107,3 +107,7 @@ UUID形式不正400、未所属の明示団体404。旧APIはactive所属が複�
 | PUT /orgs/{organization_id}/icon | 作成者・指定管理者のみ。生バイナリ送信（`Content-Type: image/png \| image/jpeg \| image/webp`）。2MiB上限・4096px/1600万画素検証・EXIF反映・最大256px PNG化・メタデータ除去して保存。`413 IMAGE_TOO_LARGE` / `400 INVALID_IMAGE` / `415 UNSUPPORTED_IMAGE_TYPE` |
 | DELETE /orgs/{organization_id}/icon | 作成者・指定管理者のみ。アイコンを標準表示へ戻す（団体は削除しない） |
 | GET /account/organizations/{organization_id}/icon | active 所属メンバーのみ。`image/png`、`Cache-Control: private, no-store`、`X-Content-Type-Options: nosniff`。未設定/非所属/他団体404 |
+
+## F16 API（活動量ランキング）
+
+`GET /api/v1/activity-ranking?period=day|month|year` と `GET /api/v1/orgs/{organization_id}/activity-ranking` を提供。選択団体の有効所属者を対象とし、JST期間内の未削除投稿・返信・有効な受け取りいいねを等しく1件で集計する。公開範囲・応答項目・順序は [F16](features/F16-activity-ranking.md) と `apps/api/app/activity_ranking.py` を参照。新しいDB移行は不要。

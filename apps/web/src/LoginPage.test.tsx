@@ -26,6 +26,22 @@ it.each([[false, 'true'], [true, 'false']])('does not expose team password login
   expect(screen.queryByLabelText('テストアカウントのパスワード')).toBeNull();
 });
 
+it.each([[true, true], [false, false]])('defaults team password login to %s when flag is unset and DEV=%s', async (expected, development) => {
+  vi.stubEnv('DEV', development);
+  vi.stubEnv('VITE_DEV_PASSWORD_LOGIN', '');
+  auth.onAuthStateChange.mockImplementation(callback => {
+    callback('INITIAL_SESSION', null);
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  render(<LoginPage />);
+  await screen.findByLabelText('メールアドレス');
+  if (expected) {
+    expect(screen.getByText('チームテスト用ログイン')).toBeVisible();
+  } else {
+    expect(screen.queryByText('チームテスト用ログイン')).toBeNull();
+  }
+});
+
 it('authenticates a team test account and clears its password without sending a magic link', async () => {
   vi.stubEnv('DEV', true);
   vi.stubEnv('VITE_DEV_PASSWORD_LOGIN', 'true');
@@ -357,13 +373,17 @@ it.each([
     options: { redirectTo: new URL('/login', window.location.origin).href },
   });
   expect(await screen.findByRole('alert')).toHaveTextContent(label + 'ログインを開始できませんでした。');
-  for (const other of screen.getAllByRole('button', { name: /でログイン$/ })) expect(other).toBeEnabled();
+  for (const provider of ['Google', 'Discord', 'GitHub', 'Slack']) {
+    expect(screen.getByRole('button', { name: provider + 'でログイン' })).toBeEnabled();
+  }
 
   let finish: (value: { error: null }) => void = () => {};
   auth.signInWithOAuth.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
   await userEvent.click(button);
   expect(screen.getByRole('button', { name: label + 'に移動しています…' })).toBeDisabled();
-  for (const other of screen.getAllByRole('button', { name: /でログイン$/ })) expect(other).toBeDisabled();
+  for (const provider of ['Google', 'Discord', 'GitHub', 'Slack'].filter(name => name !== label)) {
+    expect(screen.getByRole('button', { name: provider + 'でログイン' })).toBeDisabled();
+  }
   await userEvent.click(screen.getByRole('button', { name: label + 'に移動しています…' }));
   expect(auth.signInWithOAuth).toHaveBeenCalledTimes(2);
   await act(async () => finish({ error: null }));

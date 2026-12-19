@@ -34,14 +34,15 @@ services:
   web:
     <<: *dev
     working_dir: /workspace/apps/web
-    command: ["/workspace/node_modules/.bin/vite --host 0.0.0.0"]
+    # 依存が追加されても古い volume のまま起動しないよう、起動のたびに lockfile と同期する。
+    command: ["corepack enable && cd /workspace && corepack pnpm install --frozen-lockfile --prefer-offline && cd apps/web && /workspace/node_modules/.bin/vite --host 0.0.0.0"]
     environment:
       <<: *dev-env
       API_PROXY_TARGET: http://api:47311
       VITE_SUPABASE_URL: "${SUPABASE_BROWSER_URL:-${SUPABASE_URL:-}}"
       VITE_SUPABASE_PUBLISHABLE_KEY: "${SUPABASE_PUBLISHABLE_KEY:-}"
       VITE_SUPABASE_LOCAL_EMAIL_AUTH: "${SUPABASE_LOCAL_EMAIL_AUTH:-false}"
-      VITE_DEV_PASSWORD_LOGIN: "${VITE_DEV_PASSWORD_LOGIN:-false}"
+      VITE_DEV_PASSWORD_LOGIN: "${VITE_DEV_PASSWORD_LOGIN:-true}"
       VITE_AUTH_PROVIDERS: "${VITE_AUTH_PROVIDERS:-google}"
     ports:
       - "${WEB_PORT:-47310}:47310"

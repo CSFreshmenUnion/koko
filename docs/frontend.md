@@ -1,13 +1,10 @@
 # フロントエンド仕様書
 
-F13の所属一覧・全体/団体プロフィール・2タブ分離に加え、F14の団体作成（`/organizations/new`：発行時のみ招待コード表示・コピー、localStorage/URL 非保存、二重送信防止）と団体管理画面（`/orgs/:id/admin`：作成者は招待コード再発行＋管理者指定/解除、指定管理者は招待コード再発行のみ）を実装済み。詳細は[F14](features/F14-organization-administration.md)。
+更新：2026-12-19（`main` `47b0095` / PR #137 反映済み）。F13の所属一覧・全体/団体プロフィール・2タブ分離に加え、F14の団体作成（`/organizations/new`：発行時のみ招待コード表示・コピー、localStorage/URL 非保存、二重送信防止）と団体管理画面（`/orgs/:id/admin`：作成者は招待コード再発行＋管理者指定/解除、指定管理者は招待コード再発行のみ）を実装済み（[F14](features/F14-organization-administration.md)）。
 
+さらに PR #137 でコミュニティ取得失敗時の通常一覧フォールバック再試行（`CommunityField.tsx`）、団体管理画面の初回ロード失敗時再試行・作成フォームの `required` / `aria-describedby` 対応（`OrganizationAdmin.tsx`）、キーボード再試行テスト（79件）、および 375px モバイルプロフィール編集 E2E（`e2e/home.spec.ts`）を反映済み。
 
-
-
-F13の/account、/organizations、招待参加/初期コピー確認、/orgs/:id配下の画面を機能ブランチに実装済み。同一セッションで別タブ別団体、キャッシュ/下書きは利用者+団体別。main反映済み（PR #123）。
-
-状態: 草案。
+状態: `main` 稼働中（実 OAuth・複数ユーザー通しは未確認、#57/#106/#117〜#121/#127 はフォローアップ PR 待ち）。
 
 ## 現行MVPの画面と接続（2026-12-16時点）
 

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { CreateOrganization, OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
 
@@ -24,7 +25,10 @@ test('creates an organization, shows invite code once without storage, and preve
 
   render(<CreateOrganization request={request} created={created} open={open} back={vi.fn()} />);
 
-  fireEvent.change(screen.getByLabelText('団体名（必須）'), { target: { value: '新しいサークル' } });
+  const name = screen.getByLabelText('団体名（必須）');
+  expect(name).toBeRequired();
+  expect(name).toHaveAttribute('aria-describedby', 'organization-name-count');
+  fireEvent.change(name, { target: { value: '新しいサークル' } });
   fireEvent.change(screen.getByLabelText('説明（任意）'), { target: { value: '説明文' } });
 
   const submitButton = screen.getByRole('button', { name: '団体を作成' });
@@ -110,4 +114,31 @@ test('owner sees rotate and administrator role buttons while appointed admin onl
   expect(await screen.findByRole('button', { name: '招待コードを再発行' })).toBeVisible();
   expect(screen.queryByRole('button', { name: '管理者に指定' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '管理者を解除' })).not.toBeInTheDocument();
+});
+
+test('retries loading organization administration after a temporary failure', async () => {
+  const getAdministration = vi.fn()
+    .mockRejectedValueOnce(new Error('一時的に読み込めませんでした。'))
+    .mockResolvedValueOnce({
+      organization: { id: 'org-1', name: 'テスト団体' },
+      viewerRole: 'admin' as const,
+      viewerIsOwner: true,
+      canRotateInviteCode: true,
+      canManageAdministrators: true,
+      members: [],
+    });
+  const api: OrganizationAdminApi = {
+    getAdministration,
+    rotateInviteCode: vi.fn(),
+    setAdministrator: vi.fn(),
+  };
+
+  render(<OrganizationAdminPage api={api} back={vi.fn()} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('一時的に読み込めませんでした。');
+  const retry = screen.getByRole('button', { name: '再試行' });
+  await userEvent.tab();
+  expect(retry).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByRole('heading', { name: '団体管理: テスト団体' })).toBeVisible();
+  expect(getAdministration).toHaveBeenCalledTimes(2);
 });

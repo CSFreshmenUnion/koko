@@ -1,5 +1,10 @@
 # テストと受入確認
 
+## BE契約・決定性強化（PR #135）と UX 仕上げ・デモ台本統合（PR #137）（2026-12-19）
+
+- **PR #135（BE 契約・決定性）**: `REQUIRE_DB_TESTS=1`・専用ローカル `koko_latest_test` 上で API **350 passed / skip なし**（`test_openapi.py` 全74操作 `422` ゼロ/全リクエスト `additionalProperties=false`、`test_validation.py` 未知キー/NUL/孤立サロゲート、`test_reliability.py` `GET /me` タイムアウト、`test_matching.py` 100件決定性を含む）。Markdown 相対リンク切れ0件。
+- **PR #137（UX 仕上げ・デモ台本・Copilot 統合）**: `NODE_OPTIONS=--no-experimental-webstorage pnpm test` で Web **13ファイル・79 passed**、`pnpm --filter @karno/web build`（`tsc --noEmit && vite build`）成功。`e2e/home.spec.ts` モバイル375pxプロフィール編集 E2E 追加。
+
 ## バックエンド監査 P2 検証・ベンチマーク（2026-12-19, #95・#97・#98）
 
 - **API 全件**: `REQUIRE_DB_TESTS=1`・専用ローカル `koko_latest_test` 上で **321 passed / skip なし**（`test_db.py` リモート TLS 検証 15件、`test_auth_resilience.py` 16並列遅延・失効・障害 fail-closed 4件を含む）。
@@ -43,7 +48,7 @@ PR #110はmain 1990205へマージ済み。GitHubでapi/verifyの全チェック
 - 孤立サロゲートは招待入力・活動投稿のPydanticモデル双方でValidationError。HTTP 500の不具合として登録しない。
 - 追加の受入条件は[監査案A01〜A14](backend-audit.md)。今回の変更は文書のみで、製品コードの修正や既存スイートの再実行はしていない。
 
-更新：2026-12-18。対象コードと検証環境を分ける。
+更新：2026-12-19。対象コードと検証環境を分ける。
 
 | 対象 | 環境 | 結果 |
 | --- | --- | --- |

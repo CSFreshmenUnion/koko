@@ -13,6 +13,7 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 | 文書 | 内容 |
 | --- | --- |
 | [status.md](status.md) | main実装（PR #140 / `76c1ad4` 時点）・クラウド0013適用と検証・残作業 |
+| [runtime-verification.md](runtime-verification.md) | 通常Web/APIの起動・クラウド疎通・OAuth開始・PC/スマホ確認と再起動方法 |
 | [spec.md](spec.md) | 全体仕様（原本） |
 | [api.md](api.md) | API契約 |
 | [database.md](database.md) | DB定義 |

@@ -1,4 +1,7 @@
 .organization-shell { max-width: 56rem; margin: auto; padding: 1.25rem; }
+.global-profile, .organization-shell nav { overflow-wrap: anywhere; }
+.global-profile .profile-bio { white-space: pre-wrap; }
+.organization-shell form, .organization-shell label { grid-template-columns: minmax(0, 1fr); }
 .organization-shell nav, .organization-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.5rem; }
 .organization-shell section { padding: 1.5rem; border: 1px solid #485260; border-radius: 1rem; }
 .organization-shell form { display: grid; gap: .75rem; }

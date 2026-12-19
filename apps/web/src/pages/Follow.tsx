@@ -29,7 +29,10 @@ export function FollowButton({ api, id }: Props) {
     try {
       const state = await api.follow(id, following ? 'DELETE' : 'PUT');
       setFollowing(state.following);
-    } catch { setError(true); }
+    } catch (reason) {
+      if (reason instanceof Error && reason.message === 'not-found') setAttempt(n => n + 1);
+      else setError(true);
+    }
     finally { setSaving(false); }
   }
 
@@ -72,6 +75,7 @@ export function FollowList({ api, id, kind }: Props & { kind: FollowKind }) {
 
   return <section className="follow-list">
     <h1>{kind === 'following' ? 'フォロー中' : 'フォロワー'}</h1>
+    <p>この団体で閲覧できるメンバーのみを表示しています。</p>
     {result.items.map(member => <OrganizationLink memberId={member.id} className="member-row" key={member.id} onClick={() => open?.(member.id)}>
       <b aria-hidden="true">{Array.from(member.displayName)[0]}</b>
       <span><strong>{member.displayName}</strong>

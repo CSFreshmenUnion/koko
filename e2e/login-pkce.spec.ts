@@ -7,7 +7,7 @@ test.use({ viewport: { width: 375, height: 800 } });
 test.beforeEach(async ({ page }) => {
   await page.route('**/auth/v1/**', route => route.abort());
   await page.goto('/login');
-  await expect(page.getByLabel('メールアドレス')).toBeVisible();
+  await expect(page.getByLabel('メールアドレス', { exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: '外部アカウントでログイン' }).getByRole('button')).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
@@ -44,7 +44,7 @@ test('email link uses PKCE and the same login origin without delivering mail', a
       body.code_challenge_method?.toLowerCase() === 's256' && !!body.code_challenge;
     return route.fulfill({ json: {} });
   });
-  const input = page.getByLabel('メールアドレス');
+  const input = page.getByLabel('メールアドレス', { exact: true });
   await input.fill('fictional@example.invalid');
   await input.press('Enter');
   await expect(page.getByRole('status')).toContainText('このブラウザでログインリンク');

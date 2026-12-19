@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import HomePreview from './HomePreview';
+import CommunityField from './CommunityField';
 import { createFeed } from './feed';
 
 beforeEach(() => {
@@ -18,6 +19,29 @@ it('requests the field with cancellation support', async () => {
   const signal = new AbortController().signal;
   await createFeed(send).field(signal);
   expect(send).toHaveBeenCalledWith('/api/v1/posts/field?limit=60', expect.objectContaining({ signal }));
+});
+
+it('keeps posts available and retries the list fallback after a field request fails', async () => {
+  const post = {
+    id: 'solo', title: null, body: 'ひとつの投稿', tags: [],
+    author: { displayName: '参加者' }, createdAt: new Date().toISOString(),
+    likeCount: 0, likedByMe: false, replyCount: 0,
+  };
+  const send = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ clusters: [], isolated: [], bridgeEdges: [] }));
+  render(<CommunityField feed={createFeed(send)} posts={[post]} paused={false}
+    open={vi.fn()} compose={vi.fn()} layout={0} />);
+
+  expect(await screen.findByText('コミュニティを取得できませんでした。通常の投稿一覧を表示しています。')).toBeVisible();
+  expect(screen.getByRole('button', { name: /ひとつの投稿/ })).toBeVisible();
+  await userEvent.tab();
+  const retry = screen.getByRole('button', { name: '再試行' });
+  expect(retry).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByRole('button', { name: /ひとつの投稿/ })).toBeVisible();
+  expect(screen.queryByText('コミュニティを取得できませんでした。通常の投稿一覧を表示しています。')).toBeNull();
+  expect(send).toHaveBeenCalledTimes(2);
 });
 
 it('switches views and creates a tagged post in the chosen community', async () => {

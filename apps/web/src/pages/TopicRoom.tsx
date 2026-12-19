@@ -17,11 +17,18 @@ const swipe = 48;
 
 export default function TopicRoom({ topic, tint, feed, open, compose, close, at, move }: Props) {
   const management = useContext(Management);
-  const [reactions, setReactions] = useState<Record<string, Pick<Post, 'likeCount' | 'likedByMe'>>>({});
+  const [reactions, setReactions] = useState<Record<string, { source: Post; reaction: Pick<Post, 'likeCount' | 'likedByMe'> }>>({});
   const [failed, setFailed] = useState('');
-  const pointer = useRef<{ x: number; moved: boolean } | null>(null);
+  const pointer = useRef<{ id: number; x: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
-  const posts = topic.posts.map(p => reactions[p.id] ? { ...p, ...reactions[p.id] } : p);
+  const posts = topic.posts.map(p => reactions[p.id]?.source === p ? { ...p, ...reactions[p.id].reaction } : p);
+  const latest = useRef(topic.posts);
+  latest.current = topic.posts;
+  useEffect(() => {
+    const cancel = () => { pointer.current = null; };
+    window.addEventListener('blur', cancel);
+    return () => window.removeEventListener('blur', cancel);
+  }, []);
   const found = posts.findIndex(p => p.id === at.id);
   // 選択中の投稿が消えたときは同じ位置付近の投稿を表示する。
   const index = found >= 0 ? found : Math.max(0, Math.min(at.index, posts.length - 1));
@@ -53,10 +60,13 @@ export default function TopicRoom({ topic, tint, feed, open, compose, close, at,
   });
 
   async function like(post: Post) {
+    const source = topic.posts.find(p => p.id === post.id);
+    if (!source) return;
     setFailed('');
     try {
       const reaction = await feed.like(post);
-      setReactions(old => ({ ...old, [post.id]: reaction }));
+      if (!latest.current.includes(source)) return;
+      setReactions(old => ({ ...old, [post.id]: { source, reaction } }));
       management?.changed({ ...post, ...reaction });
     } catch { setFailed(post.id); }
   }
@@ -76,19 +86,27 @@ export default function TopicRoom({ topic, tint, feed, open, compose, close, at,
       <span aria-hidden="true">×</span> 閉じる
     </button>
     <div className="room-stage" onPointerDown={event => {
-      if (event.button !== 0) return;
-      pointer.current = { x: event.clientX, moved: false };
+      if (event.button !== 0 || pointer.current) return;
+      dragged.current = false;
+      pointer.current = { id: event.pointerId, x: event.clientX, moved: false };
     }} onPointerMove={event => {
-      if (pointer.current && Math.abs(event.clientX - pointer.current.x) > 8) pointer.current.moved = true;
+      if (pointer.current && pointer.current.id === event.pointerId && Math.abs(event.clientX - pointer.current.x) > 8) pointer.current.moved = true;
     }} onPointerUp={event => {
       const start = pointer.current;
+      if (!start || start.id !== event.pointerId) return;
       pointer.current = null;
       dragged.current = !!start?.moved;
       if (!start?.moved) return;
       const dx = event.clientX - start.x;
       if (dx <= -swipe) go(index + 1);
       else if (dx >= swipe) go(index - 1);
-    }} onPointerCancel={() => { pointer.current = null; }} onClickCapture={event => {
+    }} onPointerCancel={event => {
+      if (pointer.current?.id === event.pointerId) pointer.current = null;
+    }} onLostPointerCapture={event => {
+      if (pointer.current?.id === event.pointerId) pointer.current = null;
+    }} onPointerLeave={event => {
+      if (event.pointerType === 'mouse' && pointer.current?.id === event.pointerId) pointer.current = null;
+    }} onClickCapture={event => {
       // ドラッグやスワイプの直後に発生するクリックでは詳細を開かない。
       if (!dragged.current) return;
       dragged.current = false;

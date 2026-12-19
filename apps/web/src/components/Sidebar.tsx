@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { AppearanceButton } from '../AppearanceSettings';
 import OrganizationIcon, { type OrganizationIdentity } from '../pages/OrganizationIcon';
 
@@ -12,7 +13,6 @@ const paths = {
   search: 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16 M21 21l-4.35-4.35',
   ranking: 'M4 20V4m0 16h17M8 16v-4h3v4m2 0V8h3v8m2 0V5h3v11',
   account: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0',
-  compose: 'M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M9 15l1-4 9-9 3 3-9 9z',
   plus: 'M12 5v14M5 12h14',
   logout: 'M10 3H4v18h6 M9 12h12 M16 7l5 5-5 5',
 };
@@ -41,10 +41,14 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
     { icon: 'home', label: homeLabel, href: home, active: !writing && !viewing && !discovering && !managing && !rankingActive },
     { icon: 'members', label: 'メンバー検索', href: members, active: discovering },
     { icon: 'ranking', label: '活動量ランキング', href: ranking, active: rankingActive },
-    { icon: 'compose', label: '投稿作成', href: compose, active: writing },
     { icon: 'account', label: 'マイページ', href: account, active: viewing && !editing },
     { icon: 'settings', label: '設定', href: settings, active: editing },
   ] as const;
+  const current = !writing && !adminActive ? links.find(link => link.href && link.active) : undefined;
+  const tools = <section className="sidebar-page-tools" aria-label="画面の操作">
+    {pageTitle && <h1 className="sidebar-page-title">{pageTitle}</h1>}
+    <div className="sidebar-tools" data-sidebar-tools />
+  </section>;
   return <aside id="sidebar" aria-label="サイドバー">
     <div className="sidebar-header">
       <strong className="sidebar-brand"><span aria-hidden="true">✳</span><span className="sidebar-text">LoGeek</span></strong>
@@ -66,6 +70,7 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
       }}>
       <Icon name="plus" /><span className="sidebar-text">＋ 投稿する</span>
     </a>}
+    {!current && !(administration && adminActive) && tools}
     <nav aria-label="メインメニュー">
       {collapsed && <button className="sidebar-search-expand" title="検索・画面操作を表示"
         aria-label="検索・画面操作を表示" onClick={() => {
@@ -73,7 +78,8 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
           requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-sidebar-tools] input[type="search"]')?.focus());
         }}><Icon name="search" /></button>}
       {links.map(({ icon, label, href, active }) => href && (
-        <a key={icon} href={href} aria-label={label} title={label} aria-current={active ? 'page' : undefined}
+        <Fragment key={icon}>
+        <a href={href} aria-label={label} title={label} aria-current={current?.icon === icon ? 'page' : undefined}
           onClick={event => {
             // 修飾キー付き・中クリックは新しいタブなどブラウザ標準の動作に任せる。
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -83,6 +89,8 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
           }}>
           <Icon name={icon} /><span className="sidebar-text">{label}</span>
         </a>
+        {current?.icon === icon && tools}
+        </Fragment>
       ))}
       {organizationList && <a href={organizationList} aria-label="団体を切り替える" title="団体を切り替える" onClick={event => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -105,6 +113,7 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
         }}>
         <Icon name="settings" /><span className="sidebar-text">団体管理</span>
       </a>}
+      {administration && adminActive && tools}
       <AppearanceButton />
       <span className="pending-notice" aria-disabled="true" title="通知（準備中）">
         <Icon name="bell" /><span className="sidebar-text">通知（準備中）</span>
@@ -115,10 +124,6 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
       <span className="sidebar-text">{organization.name}</span>
       {organization.description && <small className="sidebar-text">{organization.description}</small>}
     </div>}
-    <section className="sidebar-page-tools" aria-label="画面の操作">
-      {pageTitle && <h1 className="sidebar-page-title">{pageTitle}</h1>}
-      <div className="sidebar-tools" data-sidebar-tools />
-    </section>
     <div className="sidebar-user">
       <div className="sidebar-identity" title={member}>
         <b aria-hidden="true">{Array.from(member)[0]}</b><span className="sidebar-text">{member}</span>

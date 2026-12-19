@@ -158,7 +158,7 @@ function TopicBoard({ topics, all, feed, paused, open, compose, layout }: Pick<P
   return <div className="topic-board">
     <div className="topic-stage" ref={area} data-paused={paused} data-popping={!!pop}>
       {items.length ? <Orbs key={JSON.stringify([layout,width,height,current,items.map(t => t.key)])}
-        items={items} paused={paused || !!room || !!pop} width={width} height={height} select={choose} /> : <p>条件に合う話題はありません</p>}
+        items={items} paused={paused || Boolean(room && topic) || !!pop} width={width} height={height} select={choose} /> : <p>条件に合う話題はありません</p>}
       {pop && <>
         <div className="orb-pop" aria-hidden="true" style={{ '--x': pop.x + 'px', '--y': pop.y + 'px', '--s': pop.size + 'px',
           '--cx': width / 2 + 'px', '--cy': height / 2 + 'px', '--tint': pop.tint } as CSSProperties} />

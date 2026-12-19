@@ -16,10 +16,13 @@ Web133件・API396件（専用ローカルDB、skipなし）成功。ブラウ�
 ## F17 上部操作のサイドバー統合
 
 - ホームの見出し・検索・表示形式・浮遊停止・話題の絞り込み/件数/全画面/配置リセットがサイドバーにあり、メイン上部に重複表示されないことを確認する。
+- 投稿作成の主要アクション「＋ 投稿する」を残し、重複する「投稿作成」ナビ項目がないことを確認する。
 - 折りたたみ時は検索・画面操作アイコンからサイドバーを開き、検索欄へフォーカスできることを確認する。
 - 375px幅でドロワー内の操作が使え、メイン画面との横はみ出しやスクロール干渉がないことを確認する。
+- 話題カルーセルを開くと、サイドバーを含むビューポート全体がダイアログで覆われることを確認する。
 - 所属団体、全体プロフィール、団体管理、ログイン画面で、認証・団体コンテキストに応じたリンクとページタイトルを確認する。未認証では認証済みリンクを表示しない。
 - 自動検証: `ux.test.tsx`, `Discovery.test.tsx`, `ActivityRanking.test.tsx`, `e2e/home.spec.ts`。
+- 2026-12-19追加確認（`test/kacy-local-integration`）: `pnpm exec playwright test e2e/home.spec.ts -g "swiping a topic card"` **1 passed**。ダイアログの左上が `(0, 0)` で、幅・高さがビューポートと一致することを確認。`pnpm typecheck` 成功。
 - ローカル結果（main `576c14f` 取り込み後）: `pnpm typecheck` 成功、`pnpm test` **118 passed**、`pnpm --filter @karno/web build` 成功、`pnpm test:e2e` **20 passed / 32 skipped**。実API/認証環境が必要なE2Eはskipであり、実認証の完了を示さない。
 - `pnpm build` は `plasmic/packages/host` の `./update_version.sh` を Windows のコマンドシェルで実行できず失敗。Web単体の本番ビルドは成功。外部取り込みコードの `plasmic/` は変更していない。
 

@@ -157,6 +157,8 @@ it('keeps the home title and all top-bar controls in the sidebar', async () => {
   const sidebar = document.getElementById('sidebar')!;
   await screen.findByText('#写真');
   expect(within(sidebar).getByRole('heading', { name: 'ホーム' })).toBeVisible();
+  expect(within(sidebar).getByRole('link', { name: /投稿する/ })).toBeVisible();
+  expect(within(sidebar).queryByRole('link', { name: '投稿作成' })).not.toBeInTheDocument();
   expect(within(sidebar).getByRole('searchbox', { name: 'キーワード' })).toBeVisible();
   expect(within(sidebar).getByRole('searchbox', { name: 'タグ' })).toBeVisible();
   expect(within(sidebar).getByLabelText('絞り込み')).toBeVisible();

@@ -79,6 +79,12 @@ test('swiping a topic card advances without opening a different post', async ({ 
   await page.locator('.topic-orb').filter({ hasText: '#Python' }).click();
   const room = page.locator('dialog.topic-room');
   await expect(room).toBeVisible();
+  const roomBox = (await room.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(roomBox.x).toBe(0);
+  expect(roomBox.y).toBe(0);
+  expect(roomBox.width).toBe(viewport.width);
+  expect(roomBox.height).toBe(viewport.height);
   await expect(room.locator('.room-position')).toHaveText('1 / 2');
   const currentCard = room.locator('.room-card[data-place="current"] .room-card-open');
   const originalPost = await currentCard.innerText();
@@ -132,6 +138,11 @@ test('stage margins hold during diagonal drags, floating, resizing and view chan
   const bubble = stage.locator('.topic-orb').first();
   await expect(bubble).toBeVisible();
   async function check() {
+    const menu = page.getByRole('button', { name: 'メニューを開く' });
+    if (await menu.isVisible()) {
+      const box = (await menu.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await stage.boundingBox())!.y);
+    }
     const ok = await stage.evaluate(el => {
       const box = el.getBoundingClientRect();
       const orbs = Array.from(el.querySelectorAll('button'), b => b.getBoundingClientRect());
@@ -364,7 +375,9 @@ test('preview navigation, sidebar and local posting stay in preview', async ({ p
   await page.getByRole('button', { name: 'サイドバーを折りたたむ' }).click();
   await expect(page.getByRole('button', { name: 'サイドバーを展開' })).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: 'サイドバーを展開' }).click();
-  await page.getByText('投稿作成', { exact: false }).click();
+  await expect(page.getByRole('link', { name: '投稿作成' })).toHaveCount(0);
+  await expect(page.locator('#sidebar a[aria-current="page"] + .sidebar-page-tools').getByLabel('絞り込み')).toBeVisible();
+  await page.getByRole('link', { name: '＋ 投稿する' }).click();
   await page.getByRole('link', { name: 'ホーム' }).click();
   await expect(page).toHaveURL(/preview\/home$/);
   await page.getByText('＋ 投稿する').click();

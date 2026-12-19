@@ -47,7 +47,7 @@
 }
 @media(max-width:760px){
   .timeline main:has(.topic-space) { height:auto; min-height:100dvh; padding:10px 12px; gap:6px }
-  .timeline main:has(.topic-space) .menu-toggle { position:absolute; z-index:2; top:10px; left:12px }
+  .timeline main:has(.topic-space) .menu-toggle { flex:none; align-self:flex-start }
   .timeline .bubble-tools { gap:4px }
   .timeline .bubble-tools select { max-width:30% }
   .timeline .bubble-tools .expand-topics { padding:8px }

@@ -91,7 +91,7 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
   useEffect(() => { updateEntry(storageScope, { query }); }, [storageScope, query]);
 
   return <>
-    <header>
+    <header className={view === 'bubbles' && !query ? 'topic-header' : undefined}>
       <h1>ホーム</h1>
       <div className="home-tools">
         {!query && <div className="view-switch" role="group" aria-label="表示形式">
@@ -108,7 +108,7 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
       </div>
     </header>
     <form role="search" onSubmit={e => { e.preventDefault(); search(tag); }}>
-      <input type="search" aria-label="キーワード" placeholder="投稿を検索" maxLength={50}
+      <input type="search" aria-label="キーワード" placeholder="話題・投稿を検索" maxLength={50}
         value={q} onChange={e => setQ(e.target.value)} />
       <input type="search" aria-label="タグ" placeholder="# タグ" maxLength={30}
         value={tag} onChange={e => setTag(e.target.value)} />
@@ -139,21 +139,17 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
   const restore = useRef(memory.current?.query === query && !created && memory.current.posts.length > 0
     ? memory.current : null);
   const [selected, setSelected] = useState<Post | null>(null);
-  const field = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState(0);
+  const [filter, setFilter] = useState('');
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => {
-    const node = field.current;
-    if (!node || typeof ResizeObserver === 'undefined') return;
-    let width = node.clientWidth;
-    const observer = new ResizeObserver(() => {
-      // Appending a page changes height only. Keep manual positions in that case.
-      if (width === node.clientWidth) return;
-      width = node.clientWidth;
-      setLayout(value => value + 1);
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [view]);
+    if (!expanded) return;
+    const exit = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setExpanded(false);
+    };
+    window.addEventListener('keydown', exit);
+    return () => window.removeEventListener('keydown', exit);
+  }, [expanded]);
   const [missing, setMissing] = useState(false);
   const change = useContext(Management)?.lastChange;
   const [posts, setPosts] = useState<Post[]>(restore.current?.posts ?? (created ? [created] : []));
@@ -243,15 +239,23 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
     {missing && <p role="alert" className="notice">開いていた投稿は削除されたか、表示できなくなりました。
       <button onClick={() => setMissing(false)}>閉じる</button></p>}
     {view === 'bubbles'
-      ? <>
-        <div className="bubble-tools">
+      ? <CommunityField feed={feed} posts={listed} paused={paused} open={select} compose={compose}
+        change={change} layout={layout} filter={filter} keyword={q} tag={normalizeTagSearch(tag)}
+        toolbar={count =>
+        <div className="bubble-tools" data-expanded={expanded}>
+          <select aria-label="絞り込み" value={filter} onChange={e => setFilter(e.target.value)}>
+            <option value="">すべて</option><option value="active">参加者2人以上</option><option value="solo">参加者1人</option>
+          </select>
+          <span className="topic-count" aria-live="polite">{count}件の話題</span>
+          <button type="button" className="expand-topics" aria-pressed={expanded}
+            aria-label={expanded ? '全画面を終了' : '全画面表示'} onClick={() => setExpanded(!expanded)}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d={expanded ? 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6' : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'} />
+            </svg>
+            <span>{expanded ? '全画面を終了' : '全画面表示'}</span>
+          </button>
           <button type="button" disabled={!grouped.length} onClick={() => setLayout(value => value + 1)}>配置を戻す</button>
-        </div>
-        <div ref={field}>
-          <CommunityField feed={feed} posts={listed} paused={paused} open={select} compose={compose}
-            change={change} layout={layout} />
-        </div>
-      </>
+        </div>} />
       : <ul className="post-list" aria-label="投稿一覧">
         {listed.map(p => <li key={p.id}><PostRow post={p} open={() => select(p)} /></li>)}
       </ul>}
@@ -271,7 +275,7 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
         <p>キーワードを短くするか、タグを外して探してみてください。</p>
         <button onClick={clear}>条件をすべて解除</button></div>
       : <p role="status">まだ投稿がありません</p>)}
-    {status === 'ready' && next && <button onClick={() => setPage({ cursor: next })}>もっと見る</button>}
+    {status === 'ready' && next && <button className="more-posts" onClick={() => setPage({ cursor: next })}>もっと見る</button>}
   </>;
 }
 

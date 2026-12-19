@@ -53,6 +53,7 @@ function mount() {
 
 it('appends pages and toggles likes in the bubble detail panel', async () => {
   const request = mount();
+  await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   await screen.findByText('hello');
   request.mockResolvedValueOnce(Response.json({ items: [{ ...post, id: 'two', body: 'second' }], nextCursor: null }));
   await userEvent.click(screen.getByText('もっと見る'));
@@ -74,6 +75,7 @@ it('appends pages and toggles likes in the bubble detail panel', async () => {
 
 it('combines filters and retries the failed search', async () => {
   const request = mount();
+  await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   await screen.findByText('hello');
   await userEvent.type(screen.getByLabelText('キーワード'), 'hello');
   request.mockResolvedValueOnce(Response.json(post))
@@ -99,6 +101,7 @@ it('normalizes leading tag markers for typed and tag-button searches while prese
     return Response.json({ items: [python, csharp], nextCursor: null });
   });
   render(<HomePage feed={createFeed(request)} member="test" logout={vi.fn()} />);
+  await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   await screen.findByText('hello');
 
   const tagInput = screen.getByLabelText('タグ');

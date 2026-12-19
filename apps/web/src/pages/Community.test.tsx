@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import HomePreview from './HomePreview';
 import CommunityField from './CommunityField';
 import { createFeed } from './feed';
+import { topicsFor } from './topics';
 
 beforeEach(() => {
   history.replaceState(null, '', '/preview/home');
@@ -13,6 +14,14 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 });
 afterEach(() => { cleanup(); history.replaceState(null, '', '/'); });
+
+it('merges normalized tags while counting each author and post only once per topic', () => {
+  const item = { id: '1', title: null, body: 'test', tags: ['＃Ｐｙｔｈｏｎ', 'python', 'C#'],
+    author: { id: 'a', displayName: 'A' }, createdAt: '', likeCount: 0, likedByMe: false, replyCount: 0 };
+  const topics = topicsFor([item, item, { ...item, id: '2', tags: ['Python'] },
+    { ...item, id: '3', isDeleted: true }, { ...item, id: '4', replyToId: '1' }], []);
+  expect(topics.map(t => [t.label, t.members, t.posts.length])).toEqual([['#Python', 1, 2], ['#C#', 1, 1]]);
+});
 
 it('requests the field with cancellation support', async () => {
   const send = vi.fn(async () => Response.json({ clusters: [], isolated: [], bridgeEdges: [] }));
@@ -33,36 +42,41 @@ it('keeps posts available and retries the list fallback after a field request fa
   render(<CommunityField feed={createFeed(send)} posts={[post]} paused={false}
     open={vi.fn()} compose={vi.fn()} layout={0} />);
 
-  expect(await screen.findByText('コミュニティを取得できませんでした。通常の投稿一覧を表示しています。')).toBeVisible();
-  expect(screen.getByRole('button', { name: /ひとつの投稿/ })).toBeVisible();
+  expect(await screen.findByText(/関連テーマを取得できなかった/)).toBeVisible();
+  expect(screen.getByRole('button', { name: /タグなし/ })).toBeVisible();
   await userEvent.tab();
   const retry = screen.getByRole('button', { name: '再試行' });
   expect(retry).toHaveFocus();
   await userEvent.keyboard('{Enter}');
+  await userEvent.click(await screen.findByRole('button', { name: /タグなし/ }));
   expect(await screen.findByRole('button', { name: /ひとつの投稿/ })).toBeVisible();
-  expect(screen.queryByText('コミュニティを取得できませんでした。通常の投稿一覧を表示しています。')).toBeNull();
+  expect(screen.queryByText(/関連テーマを取得できなかった/)).toBeNull();
   expect(send).toHaveBeenCalledTimes(2);
 });
 
 it('switches views and creates a tagged post in the chosen community', async () => {
   render(<HomePreview />);
-  const island = () => screen.findByRole('region', { name: '#Python' });
+  const island = () => screen.findByRole('button', { name: /#Python/ });
   const area = within(await island());
+  expect(screen.queryByText('もくもく会')).toBeNull();
   for (const label of ['交流エリア', '参加 2人', '投稿 2件']) expect(area.getByText(label)).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   expect(screen.getByRole('list', { name: '投稿一覧' })).toHaveTextContent('もくもく会');
   await userEvent.click(screen.getByRole('button', { name: 'コミュニティ表示' }));
-  await userEvent.click(within(await island()).getByText('この話題で投稿'));
+  await userEvent.click(await island());
+  await userEvent.click(screen.getByText('この話題で投稿'));
   expect(screen.getByLabelText(/タグ（任意/)).toHaveValue('Python');
   await userEvent.type(screen.getByLabelText(/本文/), '集計を試しました');
   await userEvent.click(screen.getByRole('button', { name: '投稿する' }));
   const updated = within(await island());
-  expect(updated.getByText('集計を試しました')).toBeVisible();
   expect(updated.getByText('投稿 3件')).toBeVisible();
+  await userEvent.click(await island());
+  expect(screen.getByText('集計を試しました')).toBeVisible();
 });
 
 it('opens a tagless recommendation with a score and explanation', async () => {
   render(<HomePreview />);
+  await userEvent.click(await screen.findByRole('button', { name: /最短経路/ }));
   await userEvent.click(await screen.findByText('文化祭ゲームの敵AI'));
   await userEvent.click(await screen.findByRole('button', { name: /関連する投稿/ }));
   const match = await screen.findByText('共通のキーワード：最短経路');

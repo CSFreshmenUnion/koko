@@ -14,6 +14,7 @@ it('reflects a follow on both pages and restores the state after reopening a pro
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   render(<HomePreview />);
   const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+  await userEvent.click(await screen.findByText('#デザイン'));
   await userEvent.click(await screen.findByText('夜の地図'));
   await click('凪');
   await click('フォローする');

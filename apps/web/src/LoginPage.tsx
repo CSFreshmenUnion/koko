@@ -30,6 +30,8 @@ function signInError() {
 export default function LoginPage() {
   const localEmailAuth = import.meta.env.DEV
     && import.meta.env.VITE_SUPABASE_LOCAL_EMAIL_AUTH === 'true';
+  const teamPasswordLogin = import.meta.env.DEV
+    && import.meta.env.VITE_DEV_PASSWORD_LOGIN === 'true';
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [identity, setIdentity] = useState('');
   const activeUser = useRef('');
@@ -37,6 +39,9 @@ export default function LoginPage() {
   const signingOut = useRef(false);
   const [account, setAccount] = useState<Me | null>(null);
   const [email, setEmail] = useState('');
+  const [testEmail, setTestEmail] = useState('');
+  const [testPassword, setTestPassword] = useState('');
+  const passwordPending = useRef(false);
   const [mailSent, setMailSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState<AuthProvider | null>(null);
@@ -198,6 +203,24 @@ export default function LoginPage() {
     }
   }
 
+  async function signInTestAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!teamPasswordLogin || !supabase || busy || passwordPending.current || !testEmail.trim() || !testPassword) return;
+    passwordPending.current = true;
+    setBusy(true);
+    setFailure('');
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: testEmail.trim(), password: testPassword });
+      if (error) throw error;
+    } catch {
+      setFailure('ログインできませんでした。メールアドレスとパスワードを確認し、もう一度お試しください。');
+    } finally {
+      setTestPassword('');
+      passwordPending.current = false;
+      setBusy(false);
+    }
+  }
+
   async function signOut() {
     if (!supabase) return;
     if (!window.confirm('ログアウトすると、すべてのタブの書きかけを破棄します。よろしいですか？')) return;
@@ -251,6 +274,19 @@ export default function LoginPage() {
               ? 'ローカルのメール受信箱でログインリンクを開いてください。'
               : 'メールを確認し、このブラウザでログインリンクを開いてください。届かない場合は迷惑メールも確認してください。'}</p>}
           </form>
+          {teamPasswordLogin && <details className="team-test-login">
+            <summary>チームテスト用ログイン</summary>
+            <p>共有されたテストアカウントでログインできます。</p>
+            <form onSubmit={signInTestAccount}>
+              <label htmlFor="test-login-email">テストアカウントのメールアドレス</label>
+              <input id="test-login-email" type="email" autoComplete="username" value={testEmail}
+                onChange={event => setTestEmail(event.target.value)} required disabled={busy} />
+              <label htmlFor="test-login-password">テストアカウントのパスワード</label>
+              <input id="test-login-password" type="password" autoComplete="off" value={testPassword}
+                onChange={event => setTestPassword(event.target.value)} required disabled={busy} />
+              <button type="submit" disabled={busy || !testEmail.trim() || !testPassword}>テストアカウントでログイン</button>
+            </form>
+          </details>}
         </>}
         {token && !account && !failure && <p role="status">所属を確認しています…</p>}
         {token && !account && failure && (

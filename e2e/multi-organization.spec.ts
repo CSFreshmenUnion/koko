@@ -69,6 +69,17 @@ test('one account uses two organizations, independent profiles and drafts, and s
   const pageB = await context.newPage();
   await pageB.goto(`/orgs/${orgB}/home`);
   await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
+  const [accountB] = await Promise.all([
+    context.waitForEvent('page'), pageB.getByRole('link', { name: 'マイページ' }).click({ button: 'middle' }),
+  ]);
+  await expect(accountB.getByRole('link', { name: 'プロフィールを編集' })).toHaveAttribute('href', `/orgs/${orgB}/settings`);
+  await expect(accountB.getByRole('link', { name: '全体プロフィール' })).toHaveAttribute('href', '/account');
+  await accountB.close();
+  await pageA.getByRole('link', { name: 'マイページ' }).press('Enter');
+  await expect(pageA).toHaveURL(`/orgs/${orgA}/me`);
+  await pageA.goBack();
+  await expect(pageA.getByText('Only in organization A', { exact: true })).toBeVisible();
+  await expect(pageB).toHaveURL(`/orgs/${orgB}/home`);
   await pageA.getByRole('button', { name: '＋ 投稿する', exact: true }).click();
   await pageA.locator('textarea').fill('A draft stays in A');
   await pageB.getByRole('button', { name: '＋ 投稿する', exact: true }).click();

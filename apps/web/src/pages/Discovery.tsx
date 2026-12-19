@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { OpenProfile } from './Author';
+import OrganizationLink from './OrganizationLink';
 import type { Accounts, Recommendation } from './profileApi';
 import './discovery.css';
 
@@ -41,7 +42,7 @@ export default function Discovery({ api, viewer, recommended = false, browse, se
   return <section className={recommended ? 'discovery suggested' : 'discovery'} aria-label={title}>
     {recommended ? <div className="discovery-heading">
       <h2>{title}</h2>
-      {browse && <button onClick={browse}>メンバーを探す</button>}
+      {browse && <OrganizationLink path="/members" onClick={browse}>メンバーを探す</OrganizationLink>}
     </div> : <>
       <h1>{title}</h1>
       <form role="search" onSubmit={event => {
@@ -66,17 +67,17 @@ export default function Discovery({ api, viewer, recommended = false, browse, se
       <button onClick={() => setQuery({ ...query })}>再試行</button></p>}
     {state === 'ready' && !items.length && <div className="discovery-empty">
       <p role="status">{recommended ? '共通の公開タグを持つメンバーが見つかりませんでした。' : '該当するメンバーがいません'}</p>
-      {recommended && settings && <button onClick={settings}>プロフィールにタグを登録</button>}
+      {recommended && settings && <OrganizationLink path="/settings" onClick={settings}>プロフィールにタグを登録</OrganizationLink>}
     </div>}
     {state === 'ready' && items.length > 0 && <div className="member-grid">
-      {items.map(({ member, reasons }) => <button key={member.id} className="discovery-card"
+      {items.map(({ member, reasons }) => <OrganizationLink memberId={member.id} key={member.id} className="discovery-card"
         aria-label={member.displayName + 'のプロフィールを開く'} onClick={() => open?.(member.id)}>
         <span className="member-name"><b aria-hidden="true">{Array.from(member.displayName)[0]}</b>
           <strong>{member.displayName}</strong><span aria-hidden="true">›</span></span>
         {recommended ? reasons.map(reason => <small key={reason}>{reason}</small>)
           : <span className="member-tags">{member.tags.filter(t => t.visibility === 'org')
             .map(t => <small key={t.kind + t.name}>#{t.name}</small>)}</span>}
-      </button>)}
+      </OrganizationLink>)}
     </div>}
   </section>;
 }

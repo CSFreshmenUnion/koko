@@ -12,7 +12,7 @@
 
 ## 構成
 
-Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest、uv。独自Cookieセッションは作らずSupabase AuthのBearerトークンを検証する。
+Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、Pillow（`>=12,<13`）、pytest、uv。独自Cookieセッションは作らずSupabase AuthのBearerトークンを検証する。
 
 | モジュール | mainでの責務 |
 | --- | --- |
@@ -20,6 +20,7 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 | access.py/db.py | 接続・トランザクション・有効所属・`SET LOCAL` SQL/ロックタイムアウト（既定10s/3s）・readiness（`--check-schema`）およびリモートTLS検証（`--check-tls`・`DB_REQUIRE_TLS_REMOTE`）。成功レスポンス前にcommit |
 | me.py/invitations.py/account.py | 初回利用者・全体/団体プロフィール・招待参加（レート制限・初期コピー）・団体作成（`POST /account/organizations`） |
 | organization_admin.py | 団体作成者・指定管理者向けの管理最小一覧・招待コード再発行・管理者権限更新（団体行→所属行の決定的ロック順、非公開情報非露出） |
+| organization_identity.py / organization_settings.py | F15 団体名・紹介・非公開アイコン（PNG/JPEG/WebP 2MiB検証、EXIF反映・256px PNG縮小・メタデータ除去、処理後権限再確認、Bearer必須返却） |
 | posts.py/likes.py | 元投稿/返信、会話、タグ、関連候補、検索、いいね追加/解除 |
 | matching.py | 外部AIなしのローカル5シグナル関連度スコアとコミュニティ自動クラスタリング（PR #105） |
 | members.py/tags.py | 公開プロフィール・タグ、検索、理由付きルール推薦 |

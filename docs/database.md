@@ -23,6 +23,7 @@
 | 0011_validate_feed_limits | 既存feed_postsのCHECK制約をVALIDATE |
 | 0012_multiple_organizations | organization_profiles追加・バックフィル、memberships複数所属対応 |
 | 0013_organization_admin | organizations.created_by追加・非NULL部分索引 |
+| 0014_organization_settings | organizations.updated_at追加、organization_icons（非公開PNG bytea・2MiB上限CHECK・RLS有効）。`feat/organization-settings`（クラウドは `0013`） |
 
 以後の追加テーブルもRLS有効。Supabase公開キーで直アクセスするポリシーは作らずAPI用DB所有ロールを使う。旧案のgoogle_sub/sessions/connections/games/notificationsテーブルは存在しない。
 
@@ -54,3 +55,7 @@
 ## F14追加スキーマ（0013_organization_admin）
 
 `0013_organization_admin`（親 `0012_multiple_organizations`）は `organizations` に `created_by uuid REFERENCES users(id) ON DELETE SET NULL` と非NULL部分索引 `organizations_created_by_idx` を追加する。既存団体は初期値 `NULL` のまま保持し、既存の `memberships.role`（`'member' | 'admin'`）と組み合わせて作成者・指定管理者権限を管理する。`organizations` テーブルの RLS は 0005 から継続して有効。
+
+## F15追加スキーマ（0014_organization_settings・機能ブランチのみ）
+
+`0014_organization_settings`（親 `0013_organization_admin`）は `organizations.updated_at`（`timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP`）と、`organization_icons` テーブル（`organization_id` PK/FK `ON DELETE CASCADE`、`version uuid NOT NULL`、`content bytea NOT NULL CHECK (octet_length(content) BETWEEN 1 AND 2097152)`、`updated_at`、RLS 有効）を追加する。追加データ保護のため `downgrade` は削除を行わない。クラウド DB は承認済み適用まで `0013` を維持する（[F15仕様](features/F15-organization-settings.md)）。

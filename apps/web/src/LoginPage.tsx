@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
+import LoginIcon from './LoginIcon';
 import OrganizationApp from './OrganizationApp';
 import { enabledProviders, type AuthProvider } from './authProviders';
 import { usePageTitle } from './pageTitle';
@@ -258,6 +259,7 @@ export default function LoginPage() {
           {!localEmailAuth && providers.length > 0 && <div className="login-providers" role="group" aria-label="外部アカウントでログイン">
             {providers.map(provider => <button key={provider.id} type="button" onClick={() => signIn(provider)}
               disabled={busy} aria-busy={starting === provider}>
+              <LoginIcon id={provider.id} />
               {starting === provider ? provider.label + 'に移動しています…' : provider.label + 'でログイン'}
             </button>)}
           </div>}
@@ -269,7 +271,7 @@ export default function LoginPage() {
               setEmail(event.target.value);
               setMailSent(false);
             }} required disabled={busy} />
-            <button type="submit" disabled={busy || !email.trim()}>ログインリンクを送る</button>
+            <button type="submit" disabled={busy || !email.trim()}><LoginIcon id="email" />ログインリンクを送る</button>
             {mailSent && <p role="status">{localEmailAuth
               ? 'ローカルのメール受信箱でログインリンクを開いてください。'
               : 'メールを確認し、このブラウザでログインリンクを開いてください。届かない場合は迷惑メールも確認してください。'}</p>}

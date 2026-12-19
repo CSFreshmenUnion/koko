@@ -17,6 +17,7 @@ def test_openapi_describes_authentication_and_error_responses():
         ("/api/v1/posts/{post_id}", "get"),
         ("/api/v1/posts/{post_id}/replies", "get"),
         ("/api/v1/posts/{post_id}/related", "get"),
+        ("/api/v1/activity-ranking", "get"),
     ]:
         operation = paths[path][method]
         assert {"HTTPBearer": []} in operation["security"]
@@ -62,6 +63,7 @@ def test_all_openapi_operations_enforce_auth_and_error_contract():
         ("/api/v1/account/organizations", "get"),
         ("/api/v1/account/organizations", "post"),
         ("/api/v1/orgs/{organization_id}/administration", "get"),
+        ("/api/v1/orgs/{organization_id}/activity-ranking", "get"),
         ("/api/v1/orgs/{organization_id}/invite-code", "post"),
         ("/api/v1/orgs/{organization_id}/administrators/{member_id}", "put"),
     ]:

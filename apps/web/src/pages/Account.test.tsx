@@ -120,6 +120,7 @@ it('reopens saved settings and opens another author from a bubble', async () => 
   expect(await screen.findByText('夜景が好きです')).toBeVisible();
   expect(screen.getByText('写真')).toBeVisible();
   await userEvent.click(screen.getByText('ホームに戻る'));
+  await userEvent.click(await screen.findByText('#デザイン'));
   await userEvent.click(await screen.findByText('夜の地図'));
   await userEvent.click(await screen.findByRole('button', { name: '凪' }));
   expect(await screen.findByRole('heading', { name: '凪' })).toBeVisible();

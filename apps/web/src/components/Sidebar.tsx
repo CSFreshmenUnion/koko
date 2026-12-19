@@ -1,4 +1,6 @@
 const paths = {
+  bell: 'M5 17h14l-2-4V9a5 5 0 0 0-10 0v4z M10 20q2 2 4 0',
+  settings: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
   menu: 'M3 5h18M3 12h18M3 19h18',
   close: 'M5 5l14 14M5 19L19 5',
   chevron: 'M15 5l-7 7 7 7',
@@ -16,7 +18,8 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   </svg>;
 }
 
-export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing, dismiss, members, discovering }: {
+export default function Sidebar({ member, logout, busy, home, compose, writing, navigate, account, viewing, dismiss, members, discovering, settings, editing }: {
+  settings?: string; editing?: boolean;
   members?: string; discovering?: boolean;
   dismiss?: () => void;
   account?: string; viewing?: boolean;
@@ -26,8 +29,9 @@ export default function Sidebar({ member, logout, busy, home, compose, writing, 
   const links = [
     { icon: 'home', label: 'ホーム', href: home, active: !writing && !viewing && !discovering },
     { icon: 'members', label: 'メンバー検索', href: members, active: discovering },
-    { icon: 'account', label: 'マイページ', href: account, active: viewing },
     { icon: 'compose', label: '投稿作成', href: compose, active: writing },
+    { icon: 'account', label: 'マイページ', href: account, active: viewing && !editing },
+    { icon: 'settings', label: '設定', href: settings, active: editing },
   ] as const;
   return <aside id="sidebar" aria-label="サイドバー">
     <strong className="sidebar-brand"><span aria-hidden="true">✳</span><span className="sidebar-text">LoGeek</span></strong>
@@ -47,6 +51,9 @@ export default function Sidebar({ member, logout, busy, home, compose, writing, 
           <Icon name={icon} /><span className="sidebar-text">{label}</span>
         </a>
       ))}
+      <span className="pending-notice" aria-disabled="true" title="通知（準備中）">
+        <Icon name="bell" /><span className="sidebar-text">通知（準備中）</span>
+      </span>
     </nav>
     <div className="sidebar-user">
       <div className="sidebar-identity" title={member}>

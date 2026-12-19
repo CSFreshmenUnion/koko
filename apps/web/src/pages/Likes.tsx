@@ -52,6 +52,18 @@ export default function Likes({ feed, search }: { feed: Feed; search: (tag: stri
     return () => controller.abort();
   }, [feed, page, restart]);
 
+  useEffect(() => {
+    const sync = () => {
+      if (document.visibilityState === 'visible') restart();
+    };
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pageshow', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pageshow', sync);
+    };
+  }, [restart]);
+
   const seen = useRef(change);
   useEffect(() => {
     if (seen.current === change) return;

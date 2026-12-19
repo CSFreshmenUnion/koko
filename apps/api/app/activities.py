@@ -246,9 +246,11 @@ def invite_members(
     invited = set(payload.userIds)
     found = connection.execute(
         text("""
-            SELECT user_id FROM memberships
-            WHERE organization_id = :org AND status = 'active' AND user_id = ANY(:users)
-            ORDER BY user_id FOR SHARE
+            SELECT m.user_id FROM memberships m
+            JOIN organization_profiles p ON p.organization_id = m.organization_id AND p.user_id = m.user_id
+            WHERE m.organization_id = :org AND m.status = 'active' AND p.visibility = 'org'
+              AND m.user_id = ANY(:users)
+            ORDER BY m.user_id FOR SHARE OF m
         """),
         {"org": organization_id, "users": list(invited)},
     ).scalars().all()

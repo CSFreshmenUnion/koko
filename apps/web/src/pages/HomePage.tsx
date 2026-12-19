@@ -8,6 +8,7 @@ import { OpenProfile } from './Author';
 import type { Accounts, Profile } from './profileApi';
 import { OrganizationRoutes } from './OrganizationLink';
 import { OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
+import OrganizationIcon, { type OrganizationIdentity } from './OrganizationIcon';
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
 import { DraftScope } from './drafts';
@@ -18,7 +19,8 @@ import PostForm from './PostForm';
 import './bubbles.css';
 
 type Props = {
-  organization?: { id: string; name: string; role?: 'member' | 'admin'; isOwner?: boolean };
+  organization?: OrganizationIdentity & { role?: 'member' | 'admin'; isOwner?: boolean };
+  organizationChanged?: (organization: OrganizationIdentity) => void;
   feed: Feed;
   accounts?: Accounts;
   admin?: OrganizationAdminApi;
@@ -63,7 +65,7 @@ export function useBubbleMotion(scope?: string) {
   return { paused: manualPause || reduced, reduced, toggle };
 }
 
-export default function HomePage({ feed, failure, accounts, admin, viewer, draftScope, organization, ...sidebar }: Props) {
+export default function HomePage({ feed, failure, accounts, admin, viewer, draftScope, organization, organizationChanged, ...sidebar }: Props) {
   const motion = useBubbleMotion(draftScope);
   const preview = import.meta.env.DEV && !sidebar.logout;
   const base = organization ? '/orgs/' + encodeURIComponent(organization.id) : '';
@@ -146,12 +148,14 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
     setPath(path);
   }
 
-  return <Layout {...sidebar} member={name} writing={writing} home={home} compose={compose} navigate={navigate}
+  return <Layout {...sidebar} member={name} writing={writing} managing={managing} home={home} compose={compose} navigate={navigate}
     logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
     account={accounts && url('/me')} viewing={viewing} settings={accounts && url('/settings')} editing={editing}>
     {organization && <nav className="organization-bar" aria-label="団体メニュー">
-      <strong>{organization.name}</strong>
+      <div className="organization-identity"><OrganizationIcon organization={organization} /><div>
+        <strong>{organization.name}</strong>{organization.description && <p className="organization-description">{organization.description}</p>}
+      </div></div>
       <a href="/organizations">団体を切り替える</a>
       <a href="/account">全体プロフィール</a>
       {admin && (organization.isOwner || organization.role === 'admin') && (
@@ -169,7 +173,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
     {managing && admin ? <>
       <button onClick={() => navigate(home)}>ホームに戻る</button>
-      <OrganizationAdminPage api={admin} back={() => navigate(home)} />
+      <OrganizationAdminPage api={admin} back={() => navigate(home)} changed={organizationChanged} onDirtyChange={setDirty} />
     </> : accounts && viewer && discovering ? <>
       <button onClick={() => navigate(home)}>ホームに戻る</button>
       <Discovery api={accounts} viewer={viewer} />

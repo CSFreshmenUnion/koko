@@ -27,6 +27,7 @@ from app.likes import router as likes_router
 from app.me import router as me_router
 from app.members import router as members_router
 from app.organization_admin import router as organization_admin_router
+from app.organization_settings import router as organization_settings_router, image_router as organization_image_router
 from app.posts import router as posts_router
 from app.social import router as social_router
 
@@ -46,6 +47,8 @@ app.include_router(activity_posts_router)
 app.include_router(social_router)
 app.include_router(account_router)
 app.include_router(organization_admin_router)
+app.include_router(organization_settings_router)
+app.include_router(organization_image_router)
 
 # Reuse the same endpoints and response contracts with explicit tenant context.
 def explicit_organization_path(organization_id: UUID) -> None:

@@ -1,5 +1,15 @@
 # テストと受入確認
 
+## F15 団体プロフィール・アイコン設定の確認（2026-12-19, `feat/organization-settings`）
+
+- **API 全件**: `REQUIRE_DB_TESTS=1`・専用ローカル `koko_latest_test`（`0014_organization_settings` 適用）上で **372 passed / skip なし**（`test_organization_settings.py` の権限境界・形式/2MiB/画素数検証・EXIF反映・256px PNG化・メタデータ除去・処理後権限再確認・非公開配信・`test_openapi.py` バイナリ `requestBody` 確認を含む）。
+- **Web / 型 / ビルド**: `NODE_OPTIONS=--no-experimental-webstorage pnpm test` で **14ファイル・98 passed**、`pnpm --filter @karno/web build`（`tsc --noEmit && vite build`）成功。
+- **Playwright E2E**: 隔離 API（47522）・Web（47520）・代役 Auth（47521）・`koko_latest_test` で `e2e/organization-admin.spec.ts` **1 passed (7.2s)**（団体名/紹介更新、PNGアップロード→ヘッダー `blob:` 反映→リロード永続化、375px横はみ出しなし、標準アイコン復帰、管理画面からのサイドバー「ホーム」遷移、指定管理者の紹介更新・コード再発行・権限剥奪）。
+- **E2E で発見・修正した UI バグ 2件**:
+  1. `OrganizationProfileEditor.tsx`: `<label>` が入力済み `<textarea>` を内包しアクセシブル名が崩れていた問題を `htmlFor`/`id` 明示紐付けへ修正。
+  2. `Sidebar.tsx` / `HomePage.tsx`: `/orgs/:id/admin` 表示中に「ホーム」リンクが `active` 扱いとなりクリック遷移しなかった問題を `managing` 状態追加で修正。
+- クラウド DB（`0013`）への `0014` 適用・pytest 実行は未実施（PR 確認後にバックアップ・照合付きで別途実施）。
+
 ## チーム共有の開発用ログイン（2026-12-19）
 
 型チェック、Web94件、本番Webビルド成功。DEV/フラグの非表示、本番ビルドでフラグtrueでも入口を除外、二重送信・失敗時メール保持/秘密入力消去を確認。開発フラグ有効時のAuth導線12件と、PKCE/375pxパスワード失敗・再試行6件を確認。共有ComposeのクラウドDB上書きと共通URL/公開キー/開発フラグも検証。

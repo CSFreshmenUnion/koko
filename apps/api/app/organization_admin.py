@@ -11,6 +11,7 @@ from app.access import Database, UserId
 from app.api_errors import AUTH_ERRORS, VALIDATION_ERRORS, ApiError, error_description
 from app.invitations import issue_invite
 from app.me import OrganizationSummary
+from app.organization_identity import OrganizationSettings, read_settings
 
 ADMIN_ERRORS = {
     **AUTH_ERRORS,
@@ -31,11 +32,12 @@ class AdminMember(BaseModel):
 
 
 class OrganizationAdministration(BaseModel):
-    organization: OrganizationSummary
+    organization: OrganizationSettings
     viewerRole: Literal["admin"]
     viewerIsOwner: bool
     canRotateInviteCode: bool
     canManageAdministrators: bool
+    canEditProfile: bool
     members: list[AdminMember]
 
 
@@ -138,11 +140,12 @@ def get_administration(
     ).mappings().all()
     is_owner = bool(org["is_owner"])
     return OrganizationAdministration(
-        organization=OrganizationSummary(id=org["id"], name=str(org["name"])),
+        organization=read_settings(connection, organization_id),
         viewerRole="admin",
         viewerIsOwner=is_owner,
         canRotateInviteCode=True,
         canManageAdministrators=is_owner,
+        canEditProfile=True,
         members=[AdminMember.model_validate(row) for row in rows],
     )
 

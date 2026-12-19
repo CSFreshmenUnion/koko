@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
+import SidebarPortal from '../components/SidebarPortal';
 import { OpenProfile } from './Author';
 import OrganizationLink from './OrganizationLink';
 import type { Accounts, Recommendation } from './profileApi';
@@ -44,8 +45,8 @@ export default function Discovery({ api, viewer, recommended = false, browse, se
       <h2>{title}</h2>
       {browse && <OrganizationLink path="/members" onClick={browse}>メンバーを探す</OrganizationLink>}
     </div> : <>
-      <h1>{title}</h1>
-      <form role="search" onSubmit={event => {
+      <SidebarPortal><section className="sidebar-tool-group discovery-tools" aria-label="メンバー検索">
+      <form role="search" aria-label="メンバーを検索" onSubmit={event => {
         event.preventDefault();
         setQuery({ q: q.trim(), tag: tag.trim() });
       }}>
@@ -55,11 +56,12 @@ export default function Discovery({ api, viewer, recommended = false, browse, se
           onChange={event => setTag(event.target.value)} /></label>
         <button>検索</button>
       </form>
+      {(query.q || query.tag) && <button onClick={() => {
+        setQ(''); setTag(''); setQuery({ q: '', tag: '' });
+      }}>検索を解除</button>}
+      </section></SidebarPortal>
       <div className="discovery-heading">
         <h2>{query.q || query.tag ? '検索結果' : '団体のメンバー'}</h2>
-        {(query.q || query.tag) && <button onClick={() => {
-          setQ(''); setTag(''); setQuery({ q: '', tag: '' });
-        }}>検索を解除</button>}
       </div>
     </>}
     {state === 'loading' && <p role="status">メンバーを読み込み中…</p>}

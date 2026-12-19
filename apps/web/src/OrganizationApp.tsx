@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
+import Layout from './components/Layout';
 import { AppearanceSettings } from './AppearanceSettings';
 import Avatar from './pages/Avatar';
 import OrganizationIcon, { OrganizationIconRequest } from './pages/OrganizationIcon';
@@ -42,7 +43,9 @@ export default function OrganizationApp({ request, identity, logout, authFailure
       ? '団体プロフィールの確認'
       : orgId
         ? null
-        : path.startsWith('/account')
+        : path === '/account/settings'
+          ? '全体プロフィール編集'
+          : path.startsWith('/account')
           ? '全体プロフィール'
           : path === '/organizations/new'
             ? '団体を作成'
@@ -130,13 +133,31 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     ranking={scoped.ranking}
     organizationChanged={updated => setOrganizations(current => current?.map(item => item.id === updated.id ? { ...item, ...updated } : item))} /></OrganizationIconRequest.Provider>;
 
-  return <OrganizationIconRequest.Provider value={request}><main className="organization-shell">
-    <nav aria-label="アカウントメニュー"><a href="/organizations">所属団体一覧</a><a href="/account">全体プロフィール</a>
-      <button onClick={logout} disabled={busy}>ログアウト</button></nav>
+  const globalEditing = path === '/account/settings';
+  const setupProfile = path === `/orgs/${orgId}/profile/setup`;
+  const pageTitle = setupProfile ? '団体プロフィールの確認'
+    : orgId ? !organizations ? '団体を確認中' : !organization ? 'この団体は開けません' : !member ? '所属を確認中' : '団体'
+      : path === '/account/settings' ? '全体プロフィール編集'
+        : path === '/account' ? '全体プロフィール'
+          : path === '/organizations/new' ? '団体を作成'
+            : path === '/organizations/join' ? '団体に参加' : '所属団体一覧';
+  const canAdminister = Boolean(orgId && organization && (organization.isOwner || organization.role === 'admin'));
+  const shellHome = orgId ? `/orgs/${orgId}/home` : '/organizations';
+  const shellCompose = orgId && member && !setupProfile ? `/orgs/${orgId}/posts/new` : undefined;
+  return <OrganizationIconRequest.Provider value={request}>
+    <Layout member={orgId ? member?.displayName ?? '読み込み中' : account?.displayName ?? 'アカウント'} home={shellHome}
+      homeLabel={orgId ? 'ホーム' : '所属団体一覧'} compose={shellCompose} writing={false} navigate={navigate}
+      pageTitle={pageTitle} organization={organization} organizationList={orgId ? '/organizations' : undefined}
+      globalProfile={orgId ? '/account' : undefined}
+      administration={canAdminister ? `/orgs/${orgId}/admin` : undefined}
+      adminActive={path === `/orgs/${orgId}/admin`} members={orgId && member ? `/orgs/${orgId}/members` : undefined}
+      logout={logout} busy={busy} account="/account" viewing={path === '/account' || globalEditing}
+      settings={path.startsWith('/account') ? '/account/settings' : undefined} editing={globalEditing}>
+    <div className="organization-shell">
     {authFailure && <p role="alert">{authFailure}</p>}
     {(error || orgError) && <p role="alert">{error || orgError}<button onClick={() => setRetry(n => n + 1)}>再試行</button></p>}
     {!account || !organizations ? !error && <p role="status">アカウントを読み込んでいます…</p>
-      : orgId ? !organization ? <><h1>この団体は開けません</h1><p>所属団体一覧から選び直してください。</p></>
+      : orgId ? !organization ? <p>この団体は開けません。所属団体一覧から選び直してください。</p>
         : path === `/orgs/${orgId}/profile/setup` ? <ProfileEditor key={orgId} initial={member}
           heading="団体プロフィールの確認" cancelLabel="変更せずホームへ"
           note={organization.name + 'のプロフィールに全体プロフィールをコピーしました。ここで変更しても、全体プロフィールや他の団体には反映されません。'}
@@ -145,7 +166,7 @@ export default function OrganizationApp({ request, identity, logout, authFailure
       : path.startsWith('/account') ? path === '/account/settings' ? <><AppearanceSettings /><ProfileEditor initial={account}
           heading="全体プロフィールの編集" note={templateNote}
           save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} /></>
-        : <section className="global-profile"><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p className="profile-bio">{account.bio || '自己紹介はまだありません。'}</p>
+        : <section className="global-profile"><Avatar profile={account} /><h2>{account.displayName}</h2><p className="profile-bio">{account.bio || '自己紹介はまだありません。'}</p>
           <p>初回ログイン時に、認証サービスの情報から表示名とアイコンを自動設定します。取得できない場合は仮の名前や標準アイコンを使います。</p>
           <p>{templateNote}</p><a href="/account/settings">全体プロフィールを編集</a></section>
       : path === '/organizations/new' ? <CreateOrganization<Account> request={request}
@@ -155,11 +176,13 @@ export default function OrganizationApp({ request, identity, logout, authFailure
       : path === '/organizations/join' ? <Join request={request} joined={org => {
           setOrganizations(old => [...(old ?? []), org]); navigate(`/orgs/${org.id}/profile/setup`);
         }} />
-      : <section><h1>所属団体一覧</h1><p>{account.displayName}さんの参加先です。別タブで別の団体も開けます。</p>
+      : <section><p>{account.displayName}さんの参加先です。別タブで別の団体も開けます。</p>
           {!organizations.length && <p>まだ所属している団体はありません。新しい団体を作成するか、招待コードで参加してください。</p>}
           <ul>{organizations.map(org => <li key={org.id} className="org-list-item"><a href={`/orgs/${org.id}/home`} className="organization-identity"><OrganizationIcon organization={org} /><span>{org.name}</span></a>{org.description && <p className="organization-description">{org.description}</p>}{org.isOwner ? <span className="role-badge">作成者</span> : org.role === 'admin' ? <span className="role-badge">管理者</span> : null}</li>)}</ul>
           <div className="org-entry-actions"><a href="/organizations/new">団体を作成</a><a href="/organizations/join">招待コードで団体に参加</a></div></section>}
-  </main></OrganizationIconRequest.Provider>;
+    </div>
+    </Layout>
+  </OrganizationIconRequest.Provider>;
 }
 
 const json = (value: unknown): RequestInit => ({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
@@ -201,7 +224,7 @@ function ProfileFields({ initial, heading, note, save, done, cancelLabel = '変�
     catch (reason) { setError(reason instanceof TypeError ? '接続を確認できませんでした。再試行してください。' : reason instanceof Error ? reason.message : '保存できませんでした。'); }
     finally { setBusy(false); }
   }
-  return <section><h1>{heading}</h1><p>{note}</p><Avatar profile={initial} /><form onSubmit={submit}>
+  return <section aria-label={heading}><p>{note}</p><Avatar profile={initial} /><form onSubmit={submit}>
     <label>表示名<input required aria-describedby="name-limit" aria-invalid={!nameLength || nameLength > 30} value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
     <p id="name-limit">{nameLength} / 30文字{(!nameLength || nameLength > 30) && '　表示名は1〜30文字で入力してください。'}</p>
     <label>自己紹介<textarea aria-describedby="bio-limit" aria-invalid={bioLength > 500} value={bio} onChange={event => setBio(event.target.value)} disabled={busy} /></label>
@@ -252,7 +275,7 @@ function Join({ request, joined }: { request: Request; joined: (org: Organizatio
     } catch { setError('参加できませんでした。接続を確認して再試行してください。'); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <section><h1>団体に参加</h1><p>全体プロフィールをひな形に、団体用のプロフィールを作成します。</p><form onSubmit={submit}>
+  return <section><p>全体プロフィールをひな形に、団体用のプロフィールを作成します。</p><form onSubmit={submit}>
     <label>招待コード<input value={code} onChange={event => setCode(event.target.value)} disabled={busy} autoComplete="off" /></label>
     {error && <p role="alert">{error}</p>}{remaining > 0 && <p>{remaining}秒後に再試行できます。</p>}
     <button disabled={busy || !code.trim() || remaining > 0}>{busy ? '参加中…' : '団体に参加'}</button>

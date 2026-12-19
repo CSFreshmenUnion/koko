@@ -1,5 +1,7 @@
 .activity-ranking { margin: 20px 0; min-width: 0 }
 .timeline .activity-ranking-periods { display: flex; gap: 8px; margin: 20px 0 }
+.timeline .sidebar-tool-group .activity-ranking-periods { display: grid; margin: 0 }
+.timeline .sidebar-tool-group .activity-ranking-periods button { width: 100% }
 .timeline .activity-ranking-periods button[aria-pressed=true] { background: #087960; color: white; }
 .activity-ranking-list { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 10px }
 .activity-ranking-item { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center;

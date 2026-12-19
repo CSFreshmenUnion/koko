@@ -38,7 +38,7 @@ function Drawer(props: Props) {
         const dx = from.clientX - to.clientX;
         if (dx >= 56 && dx > Math.abs(from.clientY - to.clientY)) close();
       }}>
-      <Sidebar {...props} dismiss={close} />
+      <Sidebar {...props} collapsed={false} toggleSidebar={undefined} dismiss={close} />
     </dialog>
   </>;
 }
@@ -58,19 +58,18 @@ export default function Layout({ children, ...props }: Props & { children: React
   }, []);
 
   function toggle() {
-    setCollapsed(!collapsed);
-    try { localStorage.setItem(storageKey, String(!collapsed)); }
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem(storageKey, String(next)); }
     catch { /* Keep the control usable when browser storage is disabled. */ }
   }
-  const label = collapsed ? 'サイドバーを展開' : 'サイドバーを折りたたむ';
+  const sidebarProps = { ...props, collapsed: !mobile && collapsed, toggleSidebar: mobile ? undefined : toggle };
   return <div className={collapsed && !mobile ? 'timeline collapsed' : 'timeline'}>
     {!mobile && <div className="sidebar-rail">
-      <Sidebar {...props} />
-      <button className="sidebar-toggle" aria-expanded={!collapsed} aria-controls="sidebar"
-        title={label} aria-label={label} onClick={toggle}><Icon name="chevron" /></button>
+      <Sidebar {...sidebarProps} />
     </div>}
     <main>
-      {mobile && <Drawer {...props} />}
+      {mobile && <Drawer {...sidebarProps} />}
       {children}
     </main>
   </div>;

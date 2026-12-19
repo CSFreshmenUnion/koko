@@ -8,6 +8,7 @@ import { clearDrafts, DraftScope } from './drafts';
 import Timeline, { type HomeMemory } from './Timeline';
 import { clearTabState } from './tabState';
 import Sidebar from '../components/Sidebar';
+import Layout from '../components/Layout';
 import { enabledProviders } from '../authProviders';
 import type { Feed, Post } from './feed';
 
@@ -145,11 +146,24 @@ it('does not send while Japanese input is still being converted', async () => {
 
 function Home({ feed, memory, scope = 'u:o' }: { feed: Feed; memory?: { current: HomeMemory | null }; scope?: string }) {
   const own = useRef<HomeMemory | null>(null);
-  return <div className="timeline"><main>
+  return <Layout member="凪" home="/" compose="/posts/new" writing={false} pageTitle="ホーム" navigate={vi.fn()}>
     <Timeline feed={feed} created={null} compose={vi.fn()} initialTag="" memory={memory ?? own}
       motion={{ paused: false, reduced: false, toggle: vi.fn() }} storageScope={scope} />
-  </main></div>;
+  </Layout>;
 }
+
+it('keeps the home title and all top-bar controls in the sidebar', async () => {
+  render(<Home feed={fakeFeed([post('1')])} />);
+  const sidebar = document.getElementById('sidebar')!;
+  await screen.findByText('#写真');
+  expect(within(sidebar).getByRole('heading', { name: 'ホーム' })).toBeVisible();
+  expect(within(sidebar).getByRole('searchbox', { name: 'キーワード' })).toBeVisible();
+  expect(within(sidebar).getByRole('searchbox', { name: 'タグ' })).toBeVisible();
+  expect(within(sidebar).getByLabelText('絞り込み')).toBeVisible();
+  expect(within(sidebar).getByText(/件の話題/)).toBeVisible();
+  expect(document.querySelector('main > form[role=search]')).toBeNull();
+  expect(document.querySelector('main > header h1')).toBeNull();
+});
 
 it('switches between bubbles and a list with author, time, tags and counts, and remembers the choice', async () => {
   const feed = fakeFeed([post('1', { title: '夜の地図' }), post('2')]);

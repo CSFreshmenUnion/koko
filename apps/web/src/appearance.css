@@ -23,6 +23,15 @@ html[data-theme] .timeline:has(.bubble-tools[data-expanded=true]) main { backgro
 html[data-theme] .timeline aside {
   color:var(--color-text); background:var(--color-sidebar); box-shadow:inset -1px 0 var(--color-border);
 }
+html[data-theme] .timeline .sidebar-primary { background:var(--color-button); color:var(--on-button) }
+html[data-theme] .timeline .sidebar-organization { border-color:var(--color-border) }
+html[data-theme] .timeline .sidebar-tool-group :is(button,select),html[data-theme] .timeline .sidebar-search-expand {
+  background:var(--color-card); border-color:var(--color-border); color:var(--color-text);
+}
+html[data-theme] .timeline .sidebar-tool-group .view-switch { background:var(--color-surface) }
+html[data-theme] .timeline .sidebar-tool-group .view-switch button[aria-pressed=true] {
+  background:var(--selected); color:var(--color-primary);
+}
 html[data-theme] .timeline :is(.sidebar-brand span:first-child,.sidebar-user button,.drawer-close) { color:var(--color-primary) }
 html[data-theme] .sidebar-user { border-color:var(--color-border) }
 html[data-theme] .timeline :is(.menu-toggle,.sidebar-toggle,.sidebar-identity b,nav a[aria-current],aside nav a:hover,.appearance-open:hover) {
@@ -80,10 +89,10 @@ html[data-theme] :is(input,textarea)::placeholder { color:var(--color-text-secon
 html[data-theme] :is(.login-card p,.login-card label,.timeline article p,.post-row-body,.post-row time,.post-row-foot,.byline time,.member-row small,.post-form small,.draft-status,.draft-note,.empty-state,.discovery-empty,.topic-count,.topic-board nav,.view-switch button,.chip-clear,.reactions button) {
   color:var(--color-text-secondary);
 }
-html[data-theme] :is(.organization-shell a,.timeline .organization-bar a,.timeline .follow-links :is(button,a),.timeline .related-toggle,.post-row-tags,.feed-label,.discovery-card small,.discovery-heading button,.discovery-empty button,.related-posts small,.member-name span) {
+html[data-theme] :is(.organization-shell a,.timeline .follow-links :is(button,a),.timeline .related-toggle,.post-row-tags,.feed-label,.discovery-card small,.discovery-heading button,.discovery-empty button,.related-posts small,.member-name span) {
   color:var(--color-primary);
 }
-html[data-theme] .timeline :is(.topic-space,.reactions,.organization-bar) { border-color:var(--color-border) }
+html[data-theme] .timeline :is(.topic-space,.reactions,.sidebar-tool-group) { border-color:var(--color-border) }
 html[data-theme] :is(.login-card button,.timeline header .compose,.timeline form button,.timeline .topic-compose,.timeline .account [aria-pressed=true]) {
   background:var(--color-button); color:var(--on-button);
 }
@@ -106,7 +115,6 @@ html[data-theme] .organization-shell :is(button,input,textarea,select) {
 html[data-theme] .organization-shell button:not(:disabled) { cursor:pointer }
 html[data-theme] .organization-shell button:disabled { opacity:.65 }
 html[data-theme] .organization-shell .appearance input { padding:0 }
-html[data-theme] .timeline .topic-header + form input { background:var(--color-input); border-color:var(--color-border) }
 html[data-theme]:not([data-theme=light]) .timeline main :is(button:not(.topic-orb,.compose,.topic-compose,.discard,.drawer-close),a.org-link) {
   background:var(--color-card); border-color:var(--color-border); color:var(--color-text);
 }
@@ -143,7 +151,7 @@ html[data-theme=dopagaki] .timeline .sidebar-brand span {
   animation:prism-flow 10s ease-in-out infinite alternate;
 }
 html[data-theme=dopagaki] .timeline nav :is(a[aria-current],a[aria-current]:hover),
-html[data-theme=dopagaki] .timeline main :is(button.compose,button.topic-compose,.post-form button[type=submit]:not(.discard)) {
+html[data-theme=dopagaki] .timeline :is(.sidebar-primary,button.compose,button.topic-compose,.post-form button[type=submit]:not(.discard)) {
   background:var(--spectrum); background-size:210% 100%; color:#101830;
   animation:prism-flow 6s ease-in-out infinite alternate;
 }

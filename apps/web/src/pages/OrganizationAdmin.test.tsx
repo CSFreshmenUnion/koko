@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { CreateOrganization, OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
+import Layout from '../components/Layout';
 
 beforeEach(() => {
   localStorage.clear();
@@ -135,12 +136,15 @@ test('retries loading organization administration after a temporary failure', as
     setAdministrator: vi.fn(),
   };
 
-  render(<OrganizationAdminPage api={api} back={vi.fn()} />);
+  render(<Layout member="作成者" home="/orgs/org-1/home" pageTitle="団体管理" navigate={vi.fn()}>
+    <OrganizationAdminPage api={api} back={vi.fn()} />
+  </Layout>);
   expect(await screen.findByRole('alert')).toHaveTextContent('一時的に読み込めませんでした。');
   const retry = screen.getByRole('button', { name: '再試行' });
-  await userEvent.tab();
+  for (let index = 0; index < 20 && document.activeElement !== retry; index += 1) await userEvent.tab();
   expect(retry).toHaveFocus();
   await userEvent.keyboard('{Enter}');
-  expect(await screen.findByRole('heading', { name: '団体管理: テスト団体' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '招待コードの管理' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: '団体管理' })).toBeVisible();
   expect(getAdministration).toHaveBeenCalledTimes(2);
 });

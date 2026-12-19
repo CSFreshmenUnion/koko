@@ -1,5 +1,22 @@
 # テストと受入確認
 
+## F11 移動直後のクリック
+
+- 現行仕様の「ドラッグ後のクリックでは開かない」と話題カルーセルのドラッグ/スワイプに含まれるため、仕様変更は不要。
+- 環境: ローカル Chromium / Playwright、`/preview/home` の架空データ。カルーセル遷移は `prefers-reduced-motion: reduce` で演出を省略して確認。
+- `pnpm exec playwright test e2e/home.spec.ts -g "dragging a bubble|swiping a topic card"`: **2 passed**。
+- バブルをドラッグして離した直後に話題が開かないこと、その後の通常クリックでは開くことを確認。2件ある `#Python` の投稿カルーセルを1件目から2件目へスワイプした直後も、2件目の投稿詳細が誤って開かず、選択中の投稿だけが切り替わることを確認。
+
+## F17 上部操作のサイドバー統合
+
+- ホームの見出し・検索・表示形式・浮遊停止・話題の絞り込み/件数/全画面/配置リセットがサイドバーにあり、メイン上部に重複表示されないことを確認する。
+- 折りたたみ時は検索・画面操作アイコンからサイドバーを開き、検索欄へフォーカスできることを確認する。
+- 375px幅でドロワー内の操作が使え、メイン画面との横はみ出しやスクロール干渉がないことを確認する。
+- 所属団体、全体プロフィール、団体管理、ログイン画面で、認証・団体コンテキストに応じたリンクとページタイトルを確認する。未認証では認証済みリンクを表示しない。
+- 自動検証: `ux.test.tsx`, `Discovery.test.tsx`, `ActivityRanking.test.tsx`, `e2e/home.spec.ts`。
+- ローカル結果: `pnpm typecheck` 成功、`pnpm test` **114 passed**、`pnpm --filter @karno/web build` 成功、`pnpm test:e2e` **20 passed / 32 skipped**。実API/認証環境が必要なE2Eはskipであり、実認証の完了を示さない。
+- `pnpm build` は `plasmic/packages/host` の `./update_version.sh` を Windows のコマンドシェルで実行できず失敗。Web単体の本番ビルドは成功。外部取り込みコードの `plasmic/` は変更していない。
+
 ## F15 団体プロフィール・アイコン設定の確認（2026-12-19, `feat/organization-settings`）
 
 - **API 全件**: `REQUIRE_DB_TESTS=1`・専用ローカル `koko_latest_test`（`0014_organization_settings` 適用）上で **372 passed / skip なし**（`test_organization_settings.py` の権限境界・形式/2MiB/画素数検証・EXIF反映・256px PNG化・メタデータ除去・処理後権限再確認・非公開配信・`test_openapi.py` バイナリ `requestBody` 確認を含む）。

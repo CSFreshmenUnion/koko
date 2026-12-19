@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Management } from './PostActions';
 import Layout from '../components/Layout';
+import SidebarPortal from '../components/SidebarPortal';
 import Account from './Account';
 import Discovery from './Discovery';
 import { FollowList } from './Follow';
@@ -8,7 +9,7 @@ import { OpenProfile } from './Author';
 import type { Accounts, Profile } from './profileApi';
 import { OrganizationRoutes } from './OrganizationLink';
 import { OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
-import OrganizationIcon, { type OrganizationIdentity } from './OrganizationIcon';
+import { type OrganizationIdentity } from './OrganizationIcon';
 import ActivityRanking, { type ActivityRankingApi } from './ActivityRanking';
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
@@ -90,13 +91,15 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
   const discovering = route === '/members';
   const viewing = Boolean(accounts && (route === '/me' || editing || memberId));
   const writing = path === compose;
+  const pageTitle = rankingPage ? '活動量ランキング' : writing ? '新規投稿' : managing ? '団体管理' : !accounts ? 'ホーム'
+    : discovering ? 'メンバーを探す' : editing ? 'プロフィール編集'
+      : list === 'following' ? 'フォロー中' : list === 'followers' ? 'フォロワー'
+        : memberId && memberId !== viewer ? 'メンバー' : viewing ? 'マイページ' : 'ホーム';
   const [created, setCreated] = useState<Post | null>(null);
   const [lastChange, setLastChange] = useState<Post>();
   const [initialTag, setInitialTag] = useState('');
   const memory = useRef<HomeMemory | null>(null);
-  usePageTitle(rankingPage ? '活動量ランキング' : writing ? '新規投稿' : managing ? '団体管理' : !accounts ? 'ホーム' : discovering ? 'メンバー検索' : editing ? 'プロフィール編集'
-    : list === 'following' ? 'フォロー中' : list === 'followers' ? 'フォロワー'
-    : memberId && memberId !== viewer ? 'メンバー' : viewing ? 'マイページ' : 'ホーム');
+  usePageTitle(pageTitle);
   function profileSaved({ id, displayName, avatarUrl }: Profile) {
     setName(displayName);
     const refresh = (post: Post) => post.author.id === id
@@ -152,44 +155,34 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
     setPath(path);
   }
 
-  return <Layout {...sidebar} member={name} writing={writing} managing={managing} rankingActive={rankingPage} home={home} compose={compose} navigate={navigate}
+  return <Layout {...sidebar} member={name} writing={writing} managing={managing} rankingActive={rankingPage} home={home} compose={compose}
+    pageTitle={pageTitle} organization={organization} organizationList={organization && '/organizations'}
+    globalProfile={organization && '/account'}
+    administration={admin && organization && (organization.isOwner || organization.role === 'admin') ? url('/admin') : undefined}
+    adminActive={managing} navigate={navigate}
     logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
     ranking={ranking ? url('/ranking') : undefined}
     account={accounts && url('/me')} viewing={viewing} settings={accounts && url('/settings')} editing={editing}>
-    {organization && <nav className="organization-bar" aria-label="団体メニュー">
-      <div className="organization-identity"><OrganizationIcon organization={organization} /><div>
-        <strong>{organization.name}</strong>{organization.description && <p className="organization-description">{organization.description}</p>}
-      </div></div>
-      <a href="/organizations">団体を切り替える</a>
-      <a href="/account">全体プロフィール</a>
-      {admin && (organization.isOwner || organization.role === 'admin') && (
-        <a href={url('/admin')} aria-current={managing ? 'page' : undefined} onClick={event => {
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          navigate(url('/admin'));
-        }}>団体管理</a>
-      )}
-    </nav>}
     {failure && <p role="alert">{failure}</p>}
     <OrganizationRoutes.Provider value={base ? { base, viewer } : null}>
     <DraftScope.Provider value={draftScope ?? (preview ? 'preview' : null)}>
     <Management.Provider value={{ viewer, feed, lastChange, changed }}>
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
-    {rankingPage && ranking ? <>
-      <button onClick={() => navigate(home)}>ホームに戻る</button>
-      <ActivityRanking api={ranking} />
-    </> : managing && admin ? <>
-      <button onClick={() => navigate(home)}>ホームに戻る</button>
-      <OrganizationAdminPage api={admin} back={() => navigate(home)} changed={organizationChanged} onDirtyChange={setDirty} />
-    </> : accounts && viewer && discovering ? <>
-      <button onClick={() => navigate(home)}>ホームに戻る</button>
-      <Discovery api={accounts} viewer={viewer} />
-    </> : accounts && memberId && (list === 'following' || list === 'followers') ? <>
-      <button onClick={() => navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
+    {rankingPage && ranking ? <ActivityRanking api={ranking} />
+      : managing && admin ? <OrganizationAdminPage api={admin} back={() => navigate(home)} changed={organizationChanged} onDirtyChange={setDirty} />
+        : accounts && viewer && discovering ? <Discovery api={accounts} viewer={viewer} />
+          : accounts && memberId && (list === 'following' || list === 'followers') ? <>
+      <SidebarPortal><section className="sidebar-tool-group">
+        <button onClick={() => navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
+      </section></SidebarPortal>
       <FollowList key={path} api={accounts} id={memberId} kind={list} />
     </> : accounts && viewing ? <>
-      <button onClick={() => navigate(editing ? url('/me') : home)}>{editing ? 'マイページに戻る' : 'ホームに戻る'}</button>
+      <SidebarPortal><section className="sidebar-tool-group">
+        <button onClick={() => navigate(editing ? url('/me') : home)}>
+          {editing ? 'マイページに戻る' : 'ホームに戻る'}
+        </button>
+      </section></SidebarPortal>
       {preview && <p>架空データの変更は再読み込みで消えます。</p>}
       {editing && <AppearanceSettings />}
       <Account key={path} api={accounts} editing={editing} memberId={memberId && memberId !== viewer ? memberId : null}

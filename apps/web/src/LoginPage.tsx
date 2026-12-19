@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import Layout from './components/Layout';
 import { supabase } from './supabase';
 import LoginIcon from './LoginIcon';
 import OrganizationApp from './OrganizationApp';
@@ -250,7 +251,8 @@ export default function LoginPage() {
   if (token && account) return <OrganizationApp request={api.request} identity={identity} logout={signOut} authFailure={failure} busy={busy} />;
 
   return (
-    <main className="login-shell">
+    <Layout member="ゲスト" home="/login" homeLabel="ログイン" pageTitle="ログイン" writing={false} navigate={() => {}}>
+    <div className="login-shell">
       <section className="card login-card" aria-labelledby="login-title">
         <h1 id="login-title">LoGeek ログイン</h1>
         {!supabase && <p role="status">Supabaseの接続設定が必要です。</p>}
@@ -297,6 +299,7 @@ export default function LoginPage() {
         {token && <button type="button" disabled={busy} onClick={signOut}>ログアウト</button>}
         {failure && <p role="alert">{failure}</p>}
       </section>
-    </main>
+    </div>
+    </Layout>
   );
 }

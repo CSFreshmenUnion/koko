@@ -38,7 +38,30 @@ const periods: { value: RankingPeriod; label: string }[] = [
   { value: 'year', label: '今年' },
 ];
 
-export default function ActivityRanking({ api }: { api: ActivityRankingApi }) {
+const dayMs = 86400000;
+const jstTime = () => Date.now() + 9 * 3600000;
+const today = () => Math.floor(jstTime() / dayMs);
+
+export default function ActivityRanking({ api, viewer }: { api: ActivityRankingApi; viewer?: string }) {
+  const [day, setDay] = useState(today);
+  useEffect(() => {
+    let timer: number;
+    function refresh() {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const now = jstTime();
+      setDay(Math.floor(now / dayMs));
+      timer = window.setTimeout(refresh, dayMs - now % dayMs);
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
   const [period, setPeriod] = useState<RankingPeriod>('day');
   const [items, setItems] = useState<ActivityRankingResponse>();
   const [error, setError] = useState(false);
@@ -56,7 +79,7 @@ export default function ActivityRanking({ api }: { api: ActivityRankingApi }) {
       if (!controller.signal.aborted) setError(true);
     });
     return () => controller.abort();
-  }, [api, period, attempt]);
+  }, [api, period, attempt, day]);
 
   const visibleItems = items && (showAll ? items : items.slice(0, 5));
 
@@ -78,7 +101,7 @@ export default function ActivityRanking({ api }: { api: ActivityRankingApi }) {
       {visibleItems?.map(item => <li key={item.memberId} className="activity-ranking-item">
         <strong className="activity-ranking-place">{item.rank}位</strong>
         <div className="activity-ranking-member">
-          <b>{item.displayName}</b>
+          <b>{item.displayName}</b>{viewer && item.memberId === viewer && <span>（あなた）</span>}
           <small>投稿 {item.postCount} ・ 返信 {item.replyCount} ・ 受け取ったいいね {item.receivedLikeCount}</small>
         </div>
         <strong className="activity-ranking-count">{item.activityCount}<small>件</small></strong>

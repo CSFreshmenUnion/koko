@@ -1,6 +1,7 @@
 import { useDrag } from '@use-gesture/react';
 import { useState, useRef, type CSSProperties } from 'react';
 import type { Orb } from './orbMotion';
+import { orbEffect } from './orbEffects';
 import type { Topic } from './topics';
 
 export function symbol(label: string) {
@@ -42,6 +43,7 @@ export default function Bubble({ topic, spot, index, open, move, register }: Pro
       const dragged = moved.current && event.detail > 0;
       moved.current = false;
       if (dragged) return;
+      orbEffect(event.currentTarget, true);
       open(event.currentTarget);
     }} aria-haspopup="dialog" title={topic.label}>
     <svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"

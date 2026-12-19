@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import ActivityRanking, { type ActivityRankingApi } from './ActivityRanking';
+import Layout from '../components/Layout';
 
 afterEach(cleanup);
 
@@ -17,10 +18,16 @@ const row = {
   activityCount: 6,
 };
 
+function renderRanking(api: ActivityRankingApi) {
+  render(<Layout member="凪" home="/" pageTitle="活動量ランキング" navigate={vi.fn()}>
+    <ActivityRanking api={api} />
+  </Layout>);
+}
+
 it('loads the selected calendar period and shows the activity breakdown', async () => {
   const list = vi.fn().mockResolvedValue([row]);
   const api: ActivityRankingApi = { list };
-  render(<ActivityRanking api={api} />);
+  renderRanking(api);
 
   expect(await screen.findByText('蒼')).toBeVisible();
   expect(screen.getByText('投稿 2 ・ 返信 1 ・ 受け取ったいいね 3')).toBeVisible();
@@ -40,11 +47,12 @@ it('previews five members and can expand the complete ranking', async () => {
     memberId: `member-${index + 1}`,
     displayName: `Member ${index + 1}`,
   })));
-  render(<ActivityRanking api={{ list }} />);
+  renderRanking({ list });
 
   expect(await screen.findByText('Member 5')).toBeVisible();
   expect(screen.queryByText('Member 6')).toBeNull();
-  const showAll = screen.getByRole('button', { name: '全員を表示（7名）' });
+  const showAll = await screen.findByRole('button', { name: '全員を表示（7名）' });
+  expect(document.getElementById('sidebar')).toContainElement(showAll);
   expect(showAll).toHaveAttribute('aria-expanded', 'false');
   await userEvent.click(showAll);
   expect(screen.getByText('Member 7')).toBeVisible();
@@ -56,11 +64,11 @@ it('shows an empty state and retries a failed request accessibly', async () => {
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce([]);
   const api: ActivityRankingApi = { list };
-  render(<ActivityRanking api={api} />);
+  renderRanking(api);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('ランキングを取得できませんでした。');
   const retry = screen.getByRole('button', { name: '再試行' });
-  for (let index = 0; index < 4; index += 1) await userEvent.tab();
+  for (let index = 0; index < 20 && document.activeElement !== retry; index += 1) await userEvent.tab();
   expect(retry).toHaveFocus();
   await userEvent.keyboard('{Enter}');
   expect(await screen.findByText('この期間の活動はまだありません。')).toBeVisible();

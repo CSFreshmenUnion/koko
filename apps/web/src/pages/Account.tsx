@@ -21,8 +21,16 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [kind, setKind] = useState<HistoryKind | 'likes'>('posts');
+  const [kind, setKind] = useState<HistoryKind | 'likes'>(() => {
+    const restored = history.state?.profileTab;
+    if (restored === 'likes' && memberId === null && likes) return 'likes';
+    return restored === 'replies' ? 'replies' : 'posts';
+  });
   const own = memberId === null;
+  function chooseTab(tab: HistoryKind | 'likes') {
+    history.replaceState({ ...history.state, profileTab: tab }, '');
+    setKind(tab);
+  }
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -62,9 +70,9 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
       })}
     </article>
     <div role="group" aria-label="投稿の種類">
-      <button aria-pressed={kind === 'posts'} onClick={() => setKind('posts')}>元の投稿</button>
-      <button aria-pressed={kind === 'replies'} onClick={() => setKind('replies')}>返信</button>
-      {own && likes && <button aria-pressed={kind === 'likes'} onClick={() => setKind('likes')}>いいね</button>}
+      <button aria-pressed={kind === 'posts'} onClick={() => chooseTab('posts')}>元の投稿</button>
+      <button aria-pressed={kind === 'replies'} onClick={() => chooseTab('replies')}>返信</button>
+      {own && likes && <button aria-pressed={kind === 'likes'} onClick={() => chooseTab('likes')}>いいね</button>}
     </div>
     {kind === 'likes' ? own && likes && <Likes {...likes} />
       : <MemberPosts key={kind} api={api} id={profile.id} kind={kind} search={likes?.search} />}

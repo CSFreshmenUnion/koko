@@ -10,6 +10,7 @@ import {
 } from './pages/OrganizationAdmin';
 import { createFeed } from './pages/feed';
 import { createAccounts } from './pages/profileApi';
+import { createActivityRanking } from './pages/ActivityRanking';
 import { usePageTitle } from './pageTitle';
 import './organizations.css';
 
@@ -102,6 +103,7 @@ export default function OrganizationApp({ request, identity, logout, authFailure
       send,
       feed: createFeed(send),
       accounts: createAccounts(send),
+      ranking: createActivityRanking(send),
       admin: createOrganizationAdmin(send),
     };
   }, [orgId, request]);
@@ -125,6 +127,7 @@ export default function OrganizationApp({ request, identity, logout, authFailure
   if (organization && member && path !== `/orgs/${orgId}/profile/setup`) return <OrganizationIconRequest.Provider value={request}><HomePage
     key={identity + ':' + orgId} feed={scoped.feed} accounts={scoped.accounts} admin={scoped.admin} viewer={identity}
     member={member.displayName} organization={organization} draftScope={identity + ':' + orgId} logout={logout} failure={authFailure} busy={busy}
+    ranking={scoped.ranking}
     organizationChanged={updated => setOrganizations(current => current?.map(item => item.id === updated.id ? { ...item, ...updated } : item))} /></OrganizationIconRequest.Provider>;
 
   return <OrganizationIconRequest.Provider value={request}><main className="organization-shell">

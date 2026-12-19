@@ -1,30 +1,28 @@
 # フロントエンド仕様書
 
-更新：2026-12-19（`main` `47b0095` / PR #137 反映済み）。F13の所属一覧・全体/団体プロフィール・2タブ分離に加え、F14の団体作成（`/organizations/new`：発行時のみ招待コード表示・コピー、localStorage/URL 非保存、二重送信防止）と団体管理画面（`/orgs/:id/admin`：作成者は招待コード再発行＋管理者指定/解除、指定管理者は招待コード再発行のみ）を実装済み（[F14](features/F14-organization-administration.md)）。
+更新：2026-12-19（`main` `76c1ad4` / PR #140まで反映済み）。F13の所属一覧・全体/団体プロフィール・2タブ分離に加え、F14の団体作成（`/organizations/new`：発行時のみ招待コード表示・コピー、localStorage/URL 非保存、二重送信防止）と団体管理画面（`/orgs/:id/admin`：作成者は招待コード再発行＋管理者指定/解除、指定管理者は招待コード再発行のみ）を実装済み（[F14](features/F14-organization-administration.md)）。
 
 さらに PR #137 でコミュニティ取得失敗時の通常一覧フォールバック再試行（`CommunityField.tsx`）、団体管理画面の初回ロード失敗時再試行・作成フォームの `required` / `aria-describedby` 対応（`OrganizationAdmin.tsx`）、キーボード再試行テスト（79件）、および 375px モバイルプロフィール編集 E2E（`e2e/home.spec.ts`）を反映済み。
 
-状態: `main` 稼働中（実 OAuth・複数ユーザー通しは未確認、#57/#106/#117〜#121/#127 はフォローアップ PR 待ち）。
+状態: PR #128/#130〜#134/#136/#140をmainへ統合済み。全体/団体プロフィール・招待参加・団体URL・作者情報更新・タブ分離の画面接続と自動受入は完了。Web90件・E2E42件成功。実OAuthと実Supabase認証での複数人通しは#57/#99/#100/#127へ残す。
 
-## 現行MVPの画面と接続（2026-12-16時点）
+## 現行MVPの画面と接続（2026-12-19）
 
-| 画面 | 状況 | API・動作 | 対応Issue |
-| --- | --- | --- | --- |
-| ログイン | `/login` 実装済み。メールリンクでの実認証を確認済み | Supabase Auth のGoogleまたはメールリンクで開始し、復帰後に `GET /api/v1/me` で所属を確認する。ローカルメールモードは専用案内 | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
-| 団体参加・初期プロフィール | `/onboarding` 実装済み。検証環境での招待コード登録・ブラウザ通し確認待ち | 招待コード（`POST /api/v1/organizations/join`）と表示名（`PATCH /api/v1/me`）を順に登録する | [#7](https://github.com/CSFreshmenUnion/koko/issues/7) |
-| アカウント | `/me`、`/members/:id`、`/settings` 実装済み・実環境確認待ち | [F02](features/F02-profile.md)。元の投稿と返信の一覧にはmainのF12 APIを使用（9ebd4f1は反映済み） | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) |
-| フォロー | プロフィールの操作と `/members/:id/following`、`/members/:id/followers` を実装済み・実環境確認待ち | [F02](features/F02-profile.md)。mainのF12 APIを使用（9ebd4f1は反映済み） | [#46](https://github.com/CSFreshmenUnion/koko/issues/46) |
-| いいね一覧 | `/me` の本人専用タブに実装済み・実環境確認待ち | [F11](features/F11-shared-feed.md)。main F12 (`9ebd4f1`) の `GET /api/v1/me/likes` を使用 | [#44](https://github.com/CSFreshmenUnion/koko/issues/44) |
-| 投稿・返信の編集と削除 | 詳細パネルとマイページに実装済み・実環境確認待ち | [F11](features/F11-shared-feed.md)。main F12 (`9ebd4f1`) の PATCH・DELETE を使用 | [#48](https://github.com/CSFreshmenUnion/koko/issues/48) |
-| 共通レイアウト・ルート保護 | 実装済み・実環境確認待ち | 共通サイドバー・ルーティング、未ログイン→`/login`、未所属/未設定→`/onboarding`、設定済み→`/` 遷移、最小ログアウト導線 | [#7](https://github.com/CSFreshmenUnion/koko/issues/7), [#38](https://github.com/CSFreshmenUnion/koko/issues/38) |
-| 共有フィールド・新規投稿 | 泡表示・検索・いいね・新規投稿を実装、実環境確認待ち | `GET /api/v1/posts`（`nextCursor` ページ分割）と `POST /api/v1/posts`。[03-home.md](frontend/03-home.md)（③-B 泡の投稿を採用）・[04-post-new.md](frontend/04-post-new.md) | [#18](https://github.com/CSFreshmenUnion/koko/issues/18), [#29](https://github.com/CSFreshmenUnion/koko/issues/29) |
-| ホームおすすめ・メンバー発見 | `/` に理由付きおすすめ、`/members` に名前/公開タグ検索を実装。実環境確認待ち | `GET /api/v1/recommendations/members`、`GET /api/v1/members?q=&tag=`。カードから公開プロフィールへ移動 | [#8](https://github.com/CSFreshmenUnion/koko/issues/8) |
-| 投稿詳細・返信 | 泡の詳細パネルに実装済み・実環境確認待ち | `GET /api/v1/posts/{id}`、`GET /api/v1/posts/{id}/replies`、`POST /api/v1/posts`（`replyToId` 指定）。[現行仕様](features/F11-shared-feed.md) | [#30](https://github.com/CSFreshmenUnion/koko/issues/30) |
-| 関連候補 | 各投稿・返信の下に実装済み・実環境確認待ち | 「関連する投稿」を開くと `GET /api/v1/posts/{id}/related` の `reason.commonTags` を表示し、対象の投稿・返信へ移動できる | [#31](https://github.com/CSFreshmenUnion/koko/issues/31) |
+| 画面 | URL・動作 | 状態 |
+| --- | --- | --- |
+| ログイン | /login、メール/Google/Discord/GitHub/Slack、PKCE | 実装・代役Auth検証済み、実OAuth確認は残る |
+| 全体プロフィール | /account、/account/settings、参加時のひな形 | 自動設定・編集・入力保持・再試行・375px検証済み |
+| 所属一覧・参加・作成 | /organizations、/organizations/join、/organizations/new | 一覧・招待参加・初期コピー・団体作成を接続済み |
+| 団体ホーム | /orgs/:id/home、コミュニティ/一覧・検索・投稿 | API接続・関連理由/スコア・失敗/空状態検証済み |
+| 投稿詳細・返信 | ホームの詳細パネル、返信/起点/関連会話 | 保存・再読込・返信・編集/会話保持削除を検証済み |
+| 団体プロフィール | /orgs/:id/me、/settings、/members/:memberId | 団体別編集・作者表示更新・公開範囲・画像失敗時表示を接続済み |
+| いいね・フォロー | 本人いいねタブ、団体内一方向フォローと一覧 | 接続済み、実認証の最終確認は#100へ残る |
+| 団体管理 | /orgs/:id/admin | 固定作成者・指定管理者・コード更新・権限境界を検証済み |
+| タブ分離・ログアウト | 団体URL、user+org保存キー、消去可能なsessionStorage履歴 | 遅延応答・別タブ・下書き・検索/会話復元・全タブログアウト検証済み |
 
-ログアウトは Supabase SDK を使用する。フロントは同一オリジンの `/api` に Supabase の Bearer トークンを送る。設定値とOAuthの戻り先は [F01](features/F01-auth.md)、投稿の挙動は [F11](features/F11-shared-feed.md)、Issue 全体の整理は [issues-summary.md](issues-summary.md) を参照する。
+旧URLは互換用。複数所属時に団体を勝手に選ばない。全体プロフィールと所属一覧は本人専用、団体内APIはURLの団体を明示する。
 
-また、PR #35 等で更新・作成された [docs/frontend/](frontend/) 配下の画面案（`01`〜`10`、特に `03-home.md` の投稿カード案・泡の投稿案）には現行 API 未実装の項目（おすすめタグ、画像/リンク添付、アバター/自己紹介、通知、詳細設定）が含まれるため、[#18](https://github.com/CSFreshmenUnion/koko/issues/18)・[#19](https://github.com/CSFreshmenUnion/koko/issues/19)・[#38](https://github.com/CSFreshmenUnion/koko/issues/38) で MVP 採用範囲を調整してから実装する。以下の画面・API連携は初期企画の参考案。
+以下の画面詳細（提案）は初期企画の参考資料。通知/グラフ/AI/ゲームや画像アップロードの実装済み一覧ではない。現行契約は[API](api.md)、[F13](features/F13-multi-organization.md)、[F14](features/F14-organization-administration.md)を優先する。
 
 ## 技術構成
 

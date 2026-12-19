@@ -1,5 +1,7 @@
 # API契約
 
+統合基準（2026-12-19）：main 76c1ad4、クラウド0013。FE/BE接続と自動受入（API350/Web90/E2E42件）は完了。実OAuth・実認証複数人の手動通しと公開保留は別。[現在地](status.md)を参照。
+
 F13（複数団体）および F14（団体作成・コード再発行・管理者操作）は `main` 反映・クラウド `0013` 適用・稼働中サービス再起動まで完了（[F13仕様](features/F13-multi-organization.md)、[F14仕様](features/F14-organization-administration.md)）。旧団体APIは1所属だけ互換、複数所属は409 `ORGANIZATION_REQUIRED`、GET `/me` の未所属200は維持。
 
 更新: 2026-12-19。ベースパス `/api/v1`。実装の正は対象コードで生成するOpenAPI `/api/v1/openapi.json`、Swagger UIは `/api/docs`。[現在地](status.md) を先に確認する。

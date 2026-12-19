@@ -174,7 +174,7 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
         : accounts && viewer && discovering ? <Discovery api={accounts} viewer={viewer} />
           : accounts && memberId && (list === 'following' || list === 'followers') ? <>
       <SidebarPortal><section className="sidebar-tool-group">
-        <button onClick={() => navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
+        <button onClick={() => history.state?.fromProfile ? history.back() : navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
       </section></SidebarPortal>
       <FollowList key={path} api={accounts} id={memberId} kind={list} />
     </> : accounts && viewing ? <>
@@ -187,7 +187,10 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
       {editing && <AppearanceSettings />}
       <Account key={path} api={accounts} editing={editing} memberId={memberId && memberId !== viewer ? memberId : null}
         onDirtyChange={setDirty}
-        openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
+        openList={(id, kind) => {
+          navigate(url('/members/' + encodeURIComponent(id) + '/' + kind));
+          history.replaceState({ ...history.state, fromProfile: true }, '');
+        }}
         likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
         edit={() => navigate(url('/settings'))} saved={profileSaved} />
     </> : writing ? <PostForm feed={feed} initialTag={readEntry(draftScope).topic} preview={preview} back={() => navigate(home, true)}

@@ -1,17 +1,12 @@
 # API契約
 
-F14の団体作成・コード再発行・管理者操作はBE/FE実装およびテスト検証を完了（詳細は[F14仕様](features/F14-organization-administration.md)）。クラウドDBの0013適用・承認済み既存作成者割当・稼働中サービス再起動は次工程。
+F13（複数団体）および F14（団体作成・コード再発行・管理者操作）は `main` 反映・クラウド `0013` 適用・稼働中サービス再起動まで完了（[F13仕様](features/F13-multi-organization.md)、[F14仕様](features/F14-organization-administration.md)）。旧団体APIは1所属だけ互換、複数所属は409 `ORGANIZATION_REQUIRED`、GET `/me` の未所属200は維持。
 
-
-
-
-F13の/accountと/orgs/{organization_id}/...は機能ブランチに実装済み。旧団体APIは1所属だけ互換、複数所属は409 ORGANIZATION_REQUIRED。GET /meの未所属200は維持。[詳細契約](features/F13-multi-organization.md)。
-
-更新: 2026-12-18。ベースパス `/api/v1`。実装の正は対象コードで生成するOpenAPI `/api/v1/openapi.json`、Swagger UIは `/api/docs`。[mainとF12の区別](status.md) を先に確認する。
+更新: 2026-12-19。ベースパス `/api/v1`。実装の正は対象コードで生成するOpenAPI `/api/v1/openapi.json`、Swagger UIは `/api/docs`。[現在地](status.md) を先に確認する。
 
 ## 共通
 
-Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招待参加を除く非公開APIは有効所属が必要。認証401、所属なし403、他団体の個別対象404、入力400。FastAPIの422は400 VALIDATION_ERRORに変換する。APIを通してDB所有ロールでアクセスし、公開クライアントへDBを開放しない。
+Supabase Bearer認証、JSON/camelCase、UUID、UTCのISO 8601。GET /meと招待参加を除く非公開APIは有効所属が必要。認証401、所属なし403、他団体の個別対象404、入力400。FastAPIの422は400 `VALIDATION_ERROR` に変換し、OpenAPI仕様上も全 `/api/v1/*` エンドポイントで `HTTPBearer` と `ErrorResponse`（422非露出）を統一する。リクエスト入力モデルは未知キーを禁止（`extra="forbid"`）し、APIを通してDB所有ロールでアクセスし、公開クライアントへDBを開放しない。
 
 エラー形式は `{ "error": { "code": "NOT_FOUND", "message": "…" } }`。画面分岐はcodeで行う。招待無効404 INVALID_INVITE_CODE、参加済み409 ALREADY_JOINED、試行制限429 RATE_LIMITED/Retry-After、認証サービス障害503 AUTH_UNAVAILABLE、DB接続・タイムアウト・設定障害503 DATABASE_UNAVAILABLE、スキーマ未適用/不整合503 SCHEMA_NOT_READY、想定外サーバー障害500 INTERNAL_ERROR。別人のF12更新403はFORBIDDEN。全応答ヘッダに安全な範囲の `X-Request-ID`（英数字・`._-`・最大64文字、不正値時は新規採番）を付与する。
 
@@ -80,7 +75,7 @@ F12 PostはupdatedAt（未編集null）とisDeletedを追加。削除時はbody=
 | API | 応答 |
 | --- | --- |
 | GET/PATCH /account | {id,displayName,avatarUrl,bio}。本人だけ、未所属可、PATCHは名前/自己紹介のみ |
-| GET /account/organizations | {items:[{id,name,joinedAt}]}。本人のactive所属だけ |
+| GET /account/organizations | `{items:[{id,name,joinedAt,role,isOwner}]}`（F14拡張済み）。本人のactive所属だけ |
 | POST /account/organizations/join | 201 {organization:{id,name},profile:Me}。同団体/退会履歴409、無効404、本人単位毎分10回超429/Retry-After |
 | /orgs/{organization_id}/me・posts・members等 | 既存APIの末尾・メソッド・応答を維持。全団体ルーターに明示団体パスを追加 |
 

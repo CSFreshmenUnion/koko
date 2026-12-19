@@ -9,6 +9,7 @@ type Props = {
 
 export default function CommunityField({ feed, posts, paused, open, compose, change, layout }: Props) {
   const [field, setField] = useState<FieldResponse | null>();
+  const [attempt, setAttempt] = useState(0);
   const hasPosts = posts.length > 0;
   useEffect(() => {
     if (!hasPosts) return;
@@ -21,11 +22,11 @@ export default function CommunityField({ feed, posts, paused, open, compose, cha
     feed.field(signal).then(result => {
       if (!signal.aborted) setField(result);
     }).catch(() => {
-      // Older servers do not expose the field. Keep the ordinary feed usable.
+      // Field data is optional; the ordinary post feed remains available.
       if (!signal.aborted) setField(null);
     }).finally(() => window.clearTimeout(timeout));
     return () => { window.clearTimeout(timeout); controller.abort(); };
-  }, [feed, change, hasPosts]);
+  }, [feed, change, hasPosts, attempt]);
 
   if (!hasPosts) return null;
   if (field === undefined) return <div className="skeleton" role="status" aria-label="コミュニティを読み込み中" />;
@@ -37,7 +38,13 @@ export default function CommunityField({ feed, posts, paused, open, compose, cha
   }
   // Only the paginated feed owns post state. Never revive removed posts from a field snapshot.
   const remaining = new Map(posts.map(post => [post.id, post]));
-  if (!field?.clusters?.length) return bubbles(posts);
+  if (!field?.clusters?.length) return <>
+    {field === null && <p className="notice" role="status">
+      コミュニティを取得できませんでした。通常の投稿一覧を表示しています。{' '}
+      <button type="button" onClick={() => { setField(undefined); setAttempt(value => value + 1); }}>再試行</button>
+    </p>}
+    {bubbles(posts)}
+  </>;
   function take(members: Post[]) {
     return members.flatMap(({ id }) => {
       const post = remaining.get(id);

@@ -1,14 +1,12 @@
 # バックエンド仕様
 
-
-
-複数団体・全体/団体プロフィールはF13機能ブランチにBE/FE実装済み。団体認可はURLのorganization_idとactive所属で毎回確認する。単一所属のscalar前提は除去済み。PR #123でmain反映済み・クラウド0012適用済み。
+複数団体・全体/団体プロフィール（F13）および団体作成・招待コード再発行・管理者権限（F14）は `main` 反映済み・クラウド `0013` 適用済み。団体認可はURLのorganization_idとactive所属で毎回確認する。単一所属のscalar前提は除去済み。
 
 ## 監査で見つかった改善候補（2026-12-18）
 
-[監査・Issue投稿案](backend-audit.md)の14件のうち、非OAuth・非デプロイ系のP1運用信頼性タスク（#88 DB障害JSON化、#89 readiness、#93 SQL・ロックタイムアウト、#94 テストDB誤接続/skip防止、および関連する #96 リクエストID追跡ログ）を実装済み。一覧ページング（A03〜A05）やOAuth/実環境検証（A12〜A14）は引き続き範囲合意・環境確認の上で対応する。
+[監査・Issue投稿案](backend-audit.md)の14件のうち、非OAuth・非デプロイ系のP1運用信頼性タスク（#88 DB障害JSON化、#89 readiness、#93 SQL・ロックタイムアウト、#94 テストDB誤接続/skip防止、および関連する #96 リクエストID追跡ログ）と、P2のうち3件（#95 リモートDB TLS検証、#97 100人規模SQL計測、#98 Auth遅延/障害耐性試験）を実装・計測済み。一覧ページング（#90〜#92 / A03〜A05）やOAuth/実環境検証（#99〜#101 / A12〜A14）は引き続き範囲合意・環境確認の上で対応する。
 
-更新: 2026-12-18。現在地は [status.md](status.md)、契約は [api.md](api.md)、実テーブルはAlembicを参照する。
+更新: 2026-12-19。現在地は [status.md](status.md)、契約は [api.md](api.md)、実テーブルはAlembicを参照する。
 
 ## 構成
 
@@ -28,7 +26,7 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、pytest
 
 ## F12のmain反映
 
-9ebd4f1のsocial.py、posts.py/likes.py、0010はmain cc640b1へ反映済み。クラウドDBも0010。認証・クラウドCompose・管理CLIはPR #79でmain反映済み。仕様は[F12](features/F12-account-social-management.md)。
+9ebd4f1のsocial.py、posts.py/likes.py、0010はmain cc640b1へ反映済み。クラウドDBも0013まで移行済み。認証・クラウドCompose・管理CLIはPR #79でmain反映済み。仕様は[F12](features/F12-account-social-management.md)。
 
 ## 接続とセキュリティ
 

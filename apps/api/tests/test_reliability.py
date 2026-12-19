@@ -349,3 +349,54 @@ def test_set_local_timeouts_do_not_leak_across_pooled_connections(world, monkeyp
         lock_timeout = connection.execute(text("SHOW lock_timeout")).scalar_one()
     assert stmt_timeout != "250ms"
     assert lock_timeout != "220ms"
+
+
+def test_get_me_applies_request_timeouts(monkeypatch):
+    executed_sql: list[str] = []
+    user_id = uuid4()
+
+    class _FakeMeResult:
+        def __init__(self, mapping=None, scalars_list=None) -> None:
+            self._mapping = mapping
+            self._scalars_list = scalars_list if scalars_list is not None else []
+
+        def mappings(self):
+            return self
+
+        def one(self):
+            return self._mapping
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return list(self._scalars_list)
+
+    def on_execute(sql: str, _params):
+        executed_sql.append(sql.strip())
+        if "FROM memberships" in sql:
+            return _FakeMeResult(scalars_list=[])
+        if "FROM users AS u" in sql:
+            return _FakeMeResult(
+                mapping={
+                    "display_name": "メンバー",
+                    "avatar_url": None,
+                    "bio": "",
+                    "visibility": "org",
+                    "profile_completed": False,
+                    "organization_id": None,
+                    "organization_name": None,
+                    "tags": [],
+                }
+            )
+        return _FakeMeResult()
+
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user_id, lambda: user_id)
+    monkeypatch.setitem(app.dependency_overrides, get_db_engine, lambda: _FakeEngine(on_execute=on_execute))
+    with TestClient(app) as client:
+        response = client.get("/api/v1/me")
+
+    assert response.status_code == 200
+    assert executed_sql[0].startswith("SET LOCAL statement_timeout =")
+    assert executed_sql[1].startswith("SET LOCAL lock_timeout =")
+    assert executed_sql[2].startswith("INSERT INTO users")

@@ -99,6 +99,7 @@ def get_me(
     request: Request,
 ) -> Me:
     with engine.begin() as connection:
+        apply_request_timeouts(connection)
         ensure_user(connection, user_id)
         explicit=request_organization(request)
         if explicit is not None:
@@ -107,7 +108,10 @@ def get_me(
 
 
 class JoinOrganizationRequest(BaseModel):
-    inviteCode: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    model_config = ConfigDict(extra="forbid")
+    inviteCode: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(check_storable)
+    ]
 
 
 def validate_tag_name(value: str) -> str:

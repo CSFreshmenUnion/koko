@@ -91,7 +91,7 @@ test('waits for the destination membership before mounting a different organizat
   resolve(Response.json({ ...profile, displayName: 'Bの名前' }));
   expect(await screen.findByText('Bの名前')).toBeVisible();
   expect(screen.getByRole('link', { name: 'マイページ' })).toHaveAttribute('href', '/orgs/b/me');
-  expect(request.mock.calls.some(([path]) => path.startsWith('/api/v1/orgs/b/posts'))).toBe(true);
+  await waitFor(() => expect(request.mock.calls.some(([path]) => path.startsWith('/api/v1/orgs/b/posts'))).toBe(true));
 });
 
 test('retries loading a private template without exposing organization tags', async () => {

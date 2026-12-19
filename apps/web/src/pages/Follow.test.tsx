@@ -25,6 +25,10 @@ it('reflects a follow on both pages and restores the state after reopening a pro
   await screen.findByText('プロフィールを編集');
   expect(screen.queryByText('フォローする')).toBeNull();
   expect(screen.queryByText('フォローを解除')).toBeNull();
+  await click('返信');
+  await click('フォロー中');
+  await click('プロフィールに戻る');
+  expect(await screen.findByRole('button', { name: '返信' })).toHaveAttribute('aria-pressed', 'true');
   await click('フォロー中');
   expect(location.search).toContain('/members/self/following');
   await userEvent.click(await screen.findByRole('button', { name: /^凪/ }));
@@ -88,4 +92,14 @@ it('restarts the followers list when a relationship cursor has expired', async (
   expect(await screen.findByText('まだフォロワーはいません')).toBeVisible();
   expect(screen.queryByText('凪')).toBeNull();
   expect(send).toHaveBeenLastCalledWith('/api/v1/members/a/followers', expect.anything());
+});
+
+it('checks the relationship again when the target disappears during removal', async () => {
+  const send = vi.fn().mockResolvedValueOnce(Response.json({ following: true }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  render(<FollowButton api={createAccounts(send)} id="a" />);
+  await userEvent.click(await screen.findByText('フォローを解除'));
+  expect(await screen.findByText(/フォロー状態を取得できませんでした/)).toBeVisible();
+  expect(send).toHaveBeenCalledTimes(3);
 });

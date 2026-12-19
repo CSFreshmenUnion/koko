@@ -1,8 +1,8 @@
 # バックエンド仕様
 
-統合基準（2026-12-19）：main 76c1ad4、クラウド0013。FE/BE接続と自動受入（API350/Web90/E2E42件）は完了。実OAuth・実認証複数人の手動通しと公開保留は別。[現在地](status.md)を参照。
+統合基準：main `430d673`。F15/0014の適用記録とF16のランキングAPIを含む。テスト件数は実行時点別に [tests.md](tests.md) で管理し、最新main全体の再検証済みとは扱わない。実OAuth・実認証複数人の手動通しと公開保留は別。[現在地](status.md)を参照。
 
-複数団体・全体/団体プロフィール（F13）および団体作成・招待コード再発行・管理者権限（F14）は `main` 反映済み・クラウド `0013` 適用済み。団体認可はURLのorganization_idとactive所属で毎回確認する。単一所属のscalar前提は除去済み。
+複数団体・全体/団体プロフィール（F13）および団体作成・招待コード再発行・管理者権限（F14）は `main` 反映済み・クラウド `0014` 適用記録あり。団体認可はURLのorganization_idとactive所属で毎回確認する。単一所属のscalar前提は除去済み。
 
 ## 監査で見つかった改善候補（2026-12-18）
 
@@ -29,7 +29,7 @@ Python 3.12、FastAPI、Pydantic v2、SQLAlchemy 2、psycopg3、Alembic、Pillow
 
 ## F12のmain反映
 
-9ebd4f1のsocial.py、posts.py/likes.py、0010はmain cc640b1へ反映済み。クラウドDBも0013まで移行済み。認証・クラウドCompose・管理CLIはPR #79でmain反映済み。仕様は[F12](features/F12-account-social-management.md)。
+9ebd4f1のsocial.py、posts.py/likes.py、0010はmain cc640b1へ反映済み。クラウドDBも0014まで移行した記録あり。認証・クラウドCompose・管理CLIはPR #79でmain反映済み。仕様は[F12](features/F12-account-social-management.md)。
 
 ## 接続とセキュリティ
 

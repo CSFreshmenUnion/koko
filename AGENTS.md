@@ -28,3 +28,11 @@ pnpm build
 ```
 
 API は `pnpm test:api` も実行する。
+
+## Docker 開発環境の注意
+
+- `node_modules` はホストと別の Docker volume にある。ホストで `pnpm install` しても コンテナには反映されない。
+- 依存を追加・変更したら `pnpm-lock.yaml` を必ずコミットし、`docker compose up -d workspace web` で起動し直す（`web` は起動時に lockfile と同期する）。
+- 「Failed to resolve import」が Docker 上だけで出る場合はコードではなく依存の同期漏れを疑い、`docker compose exec workspace corepack pnpm install --frozen-lockfile` を実行してから `web` を再起動する。
+- サイトを動かすには web だけでなく api と db も必要。`docker compose up -d web api db` で起動し、`docker compose ps` で全て Up であることを確認する（Docker Desktop 再起動後は止まったままになる）。
+- 動作確認は `curl http://localhost:47310/` が 200、`curl http://localhost:47310/api/v1/posts` が 401（未ログイン）になることまで確認する。404 や接続失敗なら api が止まっている。

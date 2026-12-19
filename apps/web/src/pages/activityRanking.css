@@ -1,0 +1,16 @@
+.activity-ranking { margin: 20px 0; min-width: 0 }
+.timeline .activity-ranking-periods { display: flex; gap: 8px; margin: 20px 0 }
+.timeline .activity-ranking-periods button[aria-pressed=true] { background: #087960; color: white; }
+.activity-ranking-list { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 10px }
+.activity-ranking-item { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center;
+  gap: 12px; padding: 14px; border: 1px solid #dce6e3; border-radius: 14px; background: white; min-width: 0 }
+.activity-ranking-place { color: #087960; font-size: 1.1rem; text-align: center }
+.activity-ranking-member { display: grid; gap: 4px; min-width: 0 }
+.activity-ranking-member b { overflow-wrap: anywhere }
+.activity-ranking-member small { color: #526a65; overflow-wrap: anywhere }
+.activity-ranking-count { color: #087960; font-size: 1.3rem; white-space: nowrap }
+.activity-ranking-count small { margin-left: 3px; font-size: .8rem }
+@media(max-width: 480px) {
+  .activity-ranking-item { grid-template-columns: 2.8rem minmax(0, 1fr) auto; gap: 8px; padding: 10px }
+  .activity-ranking-member small { font-size: .75rem }
+}

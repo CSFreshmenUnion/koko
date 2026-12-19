@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import Bubble from './Bubble';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import Bubble, { tints } from './Bubble';
+import TopicRoom from './TopicRoom';
 import { orbEffect } from './orbEffects';
 import { advance, arrange, capacity, dragTo, type Orb } from './orbMotion';
 import { topicsFor, type Topic } from './topics';
@@ -35,7 +36,8 @@ export default function CommunityField({ feed, posts, paused, open, compose, cha
 
   if (!hasPosts) return toolbar?.(0) ?? null;
   const term = keyword.normalize('NFKC').trim().toLowerCase();
-  const topics = topicsFor(posts, field?.clusters ?? []).filter(t => {
+  const all = topicsFor(posts, field?.clusters ?? []);
+  const topics = all.filter(t => {
     if (filter === 'active' && t.members < 2 || filter === 'solo' && t.members > 1) return false;
     if (tag && !t.key.includes(tag.toLowerCase())) return false;
     return !term || [t.label, ...t.keywords, ...t.posts.flatMap(p => [p.title ?? '', p.body])]
@@ -49,17 +51,35 @@ export default function CommunityField({ feed, posts, paused, open, compose, cha
       <button onClick={() => setAttempt(value => value + 1)}>再試行</button>
     </p>}
     {field === undefined ? <div className="skeleton" role="status" aria-label="コミュニティを読み込み中" /> :
-      <TopicBoard key={JSON.stringify([filter, term, tag])} topics={topics} paused={paused} open={open} compose={compose} layout={layout} />}
+      <TopicBoard key={JSON.stringify([filter, term, tag])} topics={topics} all={all} feed={feed}
+        paused={paused} open={open} compose={compose} layout={layout} />}
     </div>
   </>;
 }
 
-function TopicBoard({ topics, paused, open, compose, layout }: Pick<Props, 'paused'|'open'|'compose'|'layout'> & { topics: Topic[] }) {
+type Room = { key: string; label: string; tag?: string; tint: string };
+const returnKey = 'logeek.tab.room';
+const popMs = 600;
+
+function roomFromHistory(): Room | null {
+  const room: unknown = history.state?.topicRoom;
+  return room && typeof room === 'object' && typeof (room as Room).key === 'string' ? room as Room : null;
+}
+
+function animated() {
+  return !!window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function TopicBoard({ topics, all, feed, paused, open, compose, layout }: Pick<Props, 'paused'|'open'|'compose'|'layout'|'feed'> & {
+  topics: Topic[]; all: Topic[];
+}) {
   const area = useRef<HTMLDivElement>(null);
   const [{ width, height }, resize] = useState({ width: 960, height: 540 });
   const [page, setPage] = useState(0);
-  const [selected, select] = useState('');
-  const topic = topics.find(t => t.key === selected);
+  const [room, setRoom] = useState(roomFromHistory);
+  const [at, setAt] = useState<{ id?: string; index: number }>({ index: 0 });
+  const [pop, setPop] = useState<(Room & { x: number; y: number; size: number }) | null>(null);
+  const topic = room && (all.find(t => t.key === room.key) ?? { ...room, posts: [], members: 0, keywords: [] });
   useLayoutEffect(() => {
     const rect = area.current!.getBoundingClientRect();
     if (rect.width && rect.height) resize({ width: rect.width, height: rect.height });
@@ -71,40 +91,79 @@ function TopicBoard({ topics, paused, open, compose, layout }: Pick<Props, 'paus
     observer.observe(area.current!);
     return () => observer.disconnect();
   }, []);
+
+  function enter(next: Room) {
+    // 戻る操作で閉じられるよう、同じURLのまま履歴を1つ積む。
+    history.pushState({ ...history.state, topicRoom: next }, '');
+    setAt({ index: 0 });
+    setRoom(next);
+  }
+  useEffect(() => {
+    const sync = () => setRoom(roomFromHistory());
+    window.addEventListener('popstate', sync);
+    // 「この話題で投稿」から戻ったときは同じ話題を開き直す。
+    try {
+      const saved = sessionStorage.getItem(returnKey);
+      sessionStorage.removeItem(returnKey);
+      if (saved && !roomFromHistory()) enter(JSON.parse(saved));
+    } catch { /* Storage is optional. */ }
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  useEffect(() => {
+    if (!pop) return;
+    const timer = window.setTimeout(() => { setPop(null); enter(pop); }, popMs);
+    return () => window.clearTimeout(timer);
+  }, [pop]);
+
+  function choose(t: Topic, node: HTMLButtonElement) {
+    if (pop || room) return;
+    const next = { key: t.key, label: t.label, tag: t.tag, tint: node.style.getPropertyValue('--tint') || tints[0] };
+    if (!animated()) return enter(next);
+    const stage = area.current!.getBoundingClientRect();
+    const rect = node.getBoundingClientRect();
+    setPop({ ...next, x: rect.left - stage.left + rect.width / 2, y: rect.top - stage.top + rect.height / 2, size: rect.width });
+  }
+  function leave() {
+    if (roomFromHistory()) history.back();
+    else setRoom(null);
+  }
+
   const perPage = capacity({ width, height });
   const pages = Math.max(1, Math.ceil(topics.length / perPage));
   const current = Math.min(page, pages - 1);
   const items = topics.slice(current * perPage, (current + 1) * perPage);
   return <div className="topic-board">
-    <div className="topic-stage" ref={area} data-paused={paused}>
+    <div className="topic-stage" ref={area} data-paused={paused} data-popping={!!pop}>
       {items.length ? <Orbs key={JSON.stringify([layout,width,height,current,items.map(t => [t.key,t.posts.length,t.members])])}
-        items={items} paused={paused || !!topic} width={width} height={height} select={select} /> : <p>条件に合う話題はありません</p>}
+        items={items} paused={paused || !!room || !!pop} width={width} height={height} select={choose} /> : <p>条件に合う話題はありません</p>}
+      {pop && <>
+        <div className="orb-pop" aria-hidden="true" style={{ '--x': pop.x + 'px', '--y': pop.y + 'px', '--s': pop.size + 'px',
+          '--cx': width / 2 + 'px', '--cy': height / 2 + 'px', '--tint': pop.tint } as CSSProperties} />
+        {Array.from({ length: 14 }, (_, i) => {
+          const angle = i / 14 * Math.PI * 2;
+          const reach = pop.size * (1.05 + (i % 3) * .18);
+          return <span key={i} className="orb-drop" aria-hidden="true" style={{ '--cx': width / 2 + 'px', '--cy': height / 2 + 'px',
+            '--d': 6 + (i % 4) * 3 + 'px', '--tint': pop.tint,
+            '--dx': Math.cos(angle) * reach + 'px', '--dy': Math.sin(angle) * reach + 'px' } as CSSProperties} />;
+        })}
+      </>}
     </div>
     {pages > 1 && <nav aria-label="話題のページ">
       <button disabled={!current} onClick={() => setPage(current - 1)}>前へ</button>
       <span aria-live="polite">{current + 1} / {pages}</span>
       <button disabled={current + 1 === pages} onClick={() => setPage(current + 1)}>次へ</button>
     </nav>}
-    {topic && <dialog className="topic-panel" aria-label={topic.label} ref={node => {
-      if (node && !node.open) node.showModal();
-    }} onClose={() => select('')}>
-      <button autoFocus onClick={event => event.currentTarget.closest('dialog')?.close()}>閉じる</button>
-      <h2>{topic.label}</h2>
-      {topic.keywords.length > 0 && <p>{topic.keywords.join(' ・ ')}</p>}
-      <button className="topic-compose" onClick={() => compose(topic.tag)}>この話題で投稿</button>
-      <ul className="post-list">{topic.posts.map(p => <li key={p.id}>
-        <button className="post-row" onClick={() => { select(''); open(p); }}>
-          <span className="post-row-author">{p.author.displayName}</span>
-          {p.title && <strong>{p.title}</strong>}<span className="post-row-body">{p.body}</span>
-          <small>♡ {p.likeCount}　返信 {p.replyCount}</small>
-        </button>
-      </li>)}</ul>
-    </dialog>}
+    {room && topic && <TopicRoom topic={topic} tint={room.tint} feed={feed} open={open} close={leave} at={at} move={setAt}
+      compose={() => {
+        try { sessionStorage.setItem(returnKey, JSON.stringify(room)); }
+        catch { /* 戻ったときに開き直せないだけで投稿はできる。 */ }
+        compose(topic.tag);
+      }} />}
   </div>;
 }
 
 function Orbs({ items, width, height, select, paused }: {
-  items: Topic[]; width: number; height: number; select: (key: string) => void; paused: boolean;
+  items: Topic[]; width: number; height: number; select: (topic: Topic, node: HTMLButtonElement) => void; paused: boolean;
 }) {
   // Remounted when the stage or the set of visible topics changes.
   const [initial] = useState(() => arrange({ width, height },
@@ -154,7 +213,7 @@ function Orbs({ items, width, height, select, paused }: {
 
   return items.map((t, i) => <Bubble key={t.key} topic={t} spot={initial[i]} index={i}
     register={node => { nodes.current[i] = node; }}
-    open={() => select(t.key)} move={(x, y) => {
+    open={node => select(t, node)} move={(x, y) => {
       const previous = positions.current;
       positions.current = dragTo(previous, i, x, y, { width, height });
       positions.current.forEach((point, j) => {

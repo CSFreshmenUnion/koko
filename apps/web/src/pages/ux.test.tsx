@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -185,13 +185,18 @@ it('keeps paged posts in both views without reviving stale field content', async
   await screen.findByText('#写真');
   await userEvent.click(screen.getByText('もっと見る'));
   await userEvent.click(await screen.findByText('投稿 3件'));
-  await screen.findByText('本文3');
+  const room = await screen.findByRole('dialog', { name: '#写真' });
+  await userEvent.click(within(room).getByRole('button', { name: '次の投稿' }));
+  await within(room).findByText('本文3');
   expect(screen.queryByText('古い本文')).toBeNull();
   expect(screen.queryByText('本文4')).toBeNull();
+  await userEvent.click(within(room).getByRole('button', { name: /閉じる/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: '#写真' })).toBeNull());
   await userEvent.click(screen.getByRole('button', { name: '一覧表示' }));
   expect(screen.getByRole('list', { name: '投稿一覧' }).querySelectorAll('li')).toHaveLength(3);
   await userEvent.click(screen.getByRole('button', { name: 'コミュニティ表示' }));
   await userEvent.click(await screen.findByText('投稿 3件'));
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}');
   expect(await screen.findByText('本文3')).toBeVisible();
   expect(feed.list).toHaveBeenCalledTimes(2);
 });

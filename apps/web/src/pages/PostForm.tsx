@@ -100,7 +100,6 @@ export default function PostForm({ feed, preview, back, done, replyToId, editing
   });
 
   return <>
-    {!editing && !replyToId && <header><h1>新規投稿</h1><button disabled={sending} onClick={back}>ホームに戻る</button></header>}
     {preview && <p>プレビューの投稿はこの画面だけに表示され、再読み込みで消えます。</p>}
     {!editing && draft.restored && !draft.empty && <p className="draft-note" role="status">前回の書きかけを復元しました。</p>}
     <form className="post-form" onSubmit={submit} noValidate>

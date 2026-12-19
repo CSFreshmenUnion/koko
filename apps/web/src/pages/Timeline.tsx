@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import SidebarPortal from '../components/SidebarPortal';
 import { Management } from './PostActions';
 import Conversation from './Conversation';
 import CommunityField from './CommunityField';
@@ -91,8 +92,14 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
   useEffect(() => { updateEntry(storageScope, { query }); }, [storageScope, query]);
 
   return <>
-    <header className={view === 'bubbles' && !query ? 'topic-header' : undefined}>
-      <h1>ホーム</h1>
+    <SidebarPortal><section className="sidebar-tool-group">
+      <form role="search" aria-label="投稿を検索" onSubmit={e => { e.preventDefault(); search(tag); }}>
+        <input type="search" aria-label="キーワード" placeholder="話題・投稿を検索" maxLength={50}
+          value={q} onChange={e => setQ(e.target.value)} />
+        <input type="search" aria-label="タグ" placeholder="# タグ" maxLength={30}
+          value={tag} onChange={e => setTag(e.target.value)} />
+        <button>検索</button>
+      </form>
       <div className="home-tools">
         {!query && <div className="view-switch" role="group" aria-label="表示形式">
           {(['bubbles', 'list'] as const).map(name => {
@@ -104,16 +111,8 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
         {view === 'bubbles' && <button disabled={reduced} onClick={toggle}>
           {reduced ? 'OS設定で停止中' : paused ? '動きを再開' : '動きを止める'}
         </button>}
-        <button className="compose" onClick={() => compose()}>＋ 投稿する</button>
       </div>
-    </header>
-    <form role="search" onSubmit={e => { e.preventDefault(); search(tag); }}>
-      <input type="search" aria-label="キーワード" placeholder="話題・投稿を検索" maxLength={50}
-        value={q} onChange={e => setQ(e.target.value)} />
-      <input type="search" aria-label="タグ" placeholder="# タグ" maxLength={30}
-        value={tag} onChange={e => setTag(e.target.value)} />
-      <button>検索</button>
-    </form>
+    </section></SidebarPortal>
     <div className="feed-label">
       <span>{query ? '検索結果' : 'すべて'}</span>
       {query && <div className="search-chips" role="group" aria-label="適用中の検索条件">
@@ -242,6 +241,7 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
       ? <CommunityField feed={feed} posts={listed} paused={paused} open={select} compose={compose}
         change={change} layout={layout} filter={filter} keyword={q} tag={normalizeTagSearch(tag)}
         toolbar={count =>
+        <SidebarPortal><section className="sidebar-tool-group">
         <div className="bubble-tools" data-expanded={expanded}>
           <select aria-label="絞り込み" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="">すべて</option><option value="active">参加者2人以上</option><option value="solo">参加者1人</option>
@@ -255,7 +255,8 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
             <span>{expanded ? '全画面を終了' : '全画面表示'}</span>
           </button>
           <button type="button" disabled={!grouped.length} onClick={() => setLayout(value => value + 1)}>配置を戻す</button>
-        </div>} />
+        </div>
+        </section></SidebarPortal>} />
       : <ul className="post-list" aria-label="投稿一覧">
         {listed.map(p => <li key={p.id}><PostRow post={p} open={() => select(p)} /></li>)}
       </ul>}

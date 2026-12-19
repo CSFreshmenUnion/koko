@@ -71,7 +71,6 @@ export function FollowList({ api, id, kind }: Props & { kind: FollowKind }) {
   }, [api, id, kind, page]);
 
   return <section className="follow-list">
-    <h1>{kind === 'following' ? 'フォロー中' : 'フォロワー'}</h1>
     {result.items.map(member => <OrganizationLink memberId={member.id} className="member-row" key={member.id} onClick={() => open?.(member.id)}>
       <b aria-hidden="true">{Array.from(member.displayName)[0]}</b>
       <span><strong>{member.displayName}</strong>

@@ -69,6 +69,17 @@ test('one account uses two organizations, independent profiles and drafts, and s
   const pageB = await context.newPage();
   await pageB.goto(`/orgs/${orgB}/home`);
   await expect(pageB.getByText('Only in organization B', { exact: true })).toBeVisible();
+  const [accountB] = await Promise.all([
+    context.waitForEvent('page'), pageB.getByRole('link', { name: 'マイページ' }).click({ button: 'middle' }),
+  ]);
+  await expect(accountB.getByRole('link', { name: 'プロフィールを編集' })).toHaveAttribute('href', `/orgs/${orgB}/settings`);
+  await expect(accountB.getByRole('link', { name: '全体プロフィール' })).toHaveAttribute('href', '/account');
+  await accountB.close();
+  await pageA.getByRole('link', { name: 'マイページ' }).press('Enter');
+  await expect(pageA).toHaveURL(`/orgs/${orgA}/me`);
+  await pageA.goBack();
+  await expect(pageA.getByText('Only in organization A', { exact: true })).toBeVisible();
+  await expect(pageB).toHaveURL(`/orgs/${orgB}/home`);
   await pageA.getByRole('button', { name: '＋ 投稿する', exact: true }).click();
   await pageA.locator('textarea').fill('A draft stays in A');
   await pageB.getByRole('button', { name: '＋ 投稿する', exact: true }).click();
@@ -84,6 +95,93 @@ test('one account uses two organizations, independent profiles and drafts, and s
   await expect(pageA.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
   await expect(pageB.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
   expect(await pageB.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('logeek.draft.')))).toEqual([]);
+});
+
+test('a member joins a second organization, reloads setup and keeps the template', async ({ page }) => {
+  const id = randomUUID(), token = randomUUID();
+  people.set(token, id);
+  const first = invite('検証団体A'), second = invite('検証団体B');
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/login');
+  await page.evaluate(value => localStorage.setItem('sb-127-auth-token', value), JSON.stringify({
+    access_token: token, refresh_token: 'local-test', token_type: 'bearer', expires_in: 3600,
+    expires_at: 4102444800, user: { id, aud: 'authenticated', role: 'authenticated' },
+  }));
+  await page.goto('/organizations');
+  const join = page.getByRole('link', { name: '招待コードで団体に参加' });
+  async function submit(code: string, status: number) {
+    await page.getByLabel('招待コード').fill(code);
+    const response = page.waitForResponse(r => r.url().endsWith('/account/organizations/join'));
+    await page.getByRole('button', { name: '団体に参加', exact: true }).press('Enter');
+    expect((await response).status()).toBe(status);
+  }
+  await join.click();
+  await submit(first, 201);
+  await page.getByRole('link', { name: '所属団体一覧' }).click();
+  await expect(page.getByRole('link', { name: '検証団体A' })).toBeVisible();
+  await join.press('Enter');
+  await submit(first, 409);
+  await expect(page.getByRole('alert')).toContainText('参加記録');
+  await submit(second, 201);
+  await expect(page).toHaveURL(/\/profile\/setup$/);
+  await page.reload();
+  await expect(page.getByLabel('表示名')).toHaveValue('Auto Template');
+  await expect(page.getByText(/検証団体Bのプロフィール/)).toBeVisible();
+  expect(await page.evaluate(codes => codes.some(code =>
+    [location.href, JSON.stringify(history.state), JSON.stringify(localStorage), JSON.stringify(sessionStorage)]
+      .some(value => value.includes(code))), [first, second])).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('button', { name: '変更せずホームへ' }).click();
+  await expect(page.getByRole('heading', { name: 'ホーム', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: '団体プロフィールの確認' })).toBeVisible();
+  await page.getByRole('link', { name: '所属団体一覧' }).click();
+  for (const name of ['検証団体A', '検証団体B']) {
+    await expect(page.getByRole('link', { name })).toHaveAttribute('href', /^\/orgs\/.+\/home$/);
+  }
+});
+
+test('an unaffiliated member edits the template by keyboard at 375px and sees it on sign-in again', async ({ page }) => {
+  const id = randomUUID(), token = randomUUID();
+  people.set(token, id);
+  async function login() {
+    await page.goto('/login');
+    await page.evaluate(value => localStorage.setItem('sb-127-auth-token', value), JSON.stringify({
+      access_token: token, refresh_token: 'local-test', token_type: 'bearer', expires_in: 3600,
+      expires_at: 4102444800, user: { id, aud: 'authenticated', role: 'authenticated' },
+    }));
+    await page.goto('/organizations');
+    await expect(page.getByText(/まだ所属している団体はありません/)).toBeVisible();
+    await page.getByRole('link', { name: '全体プロフィール', exact: true }).press('Enter');
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await login();
+  await expect(page.getByRole('heading', { name: 'Auto Template' })).toBeVisible();
+  await expect(page.locator('.profile-avatar')).toHaveText('A');
+  await expect(page.getByText('自己紹介はまだありません。')).toBeVisible();
+  await page.getByRole('link', { name: '全体プロフィールを編集' }).press('Enter');
+  await page.getByLabel('表示名').fill('検証用の名前');
+  page.once('dialog', prompt => prompt.dismiss());
+  await page.getByRole('button', { name: 'ログアウト' }).click();
+  await expect(page.getByLabel('表示名')).toHaveValue('検証用の名前');
+  await page.getByLabel('表示名').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('自己紹介')).toBeFocused();
+  const bio = 'x'.repeat(500);
+  await page.keyboard.insertText(bio);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: '保存して進む' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: '検証用の名前' })).toBeVisible();
+  await expect(page.getByText(bio)).toBeVisible();
+  page.once('dialog', prompt => prompt.accept());
+  await page.getByRole('button', { name: 'ログアウト' }).click();
+  await expect(page.getByRole('heading', { name: 'LoGeek ログイン' })).toBeVisible();
+  await login();
+  await expect(page.getByRole('heading', { name: '検証用の名前' })).toBeVisible();
+  await expect(page.getByText(bio)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
 test('joins through the screen and edits the copied profile without changing the template', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
 import Avatar from './pages/Avatar';
 import {
@@ -14,6 +14,8 @@ import './organizations.css';
 type Account = { id: string; displayName: string; avatarUrl: string | null; bio: string };
 type Organization = OrganizationMembership;
 type Request = (path: string, options?: RequestInit) => Promise<Response>;
+const templateNote = '新しく参加する団体では、このプロフィールが初期値になります。すでに参加している団体のプロフィールには反映されません。';
+const discardMessage = '未保存の変更を破棄しますか？';
 
 async function read<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -65,15 +67,25 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     const controllers = new Set<AbortController>();
     const send: Request = async (url, options = {}) => {
       const controller = new AbortController();
+      const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+      function checkTab() {
+        if (signal.aborted || !orgId || !location.pathname.startsWith('/orgs/' + orgId + '/')) {
+          throw new DOMException('Aborted', 'AbortError');
+        }
+      }
+      checkTab();
+      const prefix = '/api/v1/orgs/' + encodeURIComponent(orgId!) + '/';
       controllers.add(controller);
       try {
-        const result = await request(url.replace('/api/v1/', '/api/v1/orgs/' + encodeURIComponent(orgId ?? '') + '/'),
-          { ...options, signal: options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal });
-        if (controller.signal.aborted || !location.pathname.startsWith('/orgs/' + orgId + '/')) throw new DOMException('Aborted', 'AbortError');
-        if (result.status === 404) {
-          const membership = url === '/api/v1/me' ? result : await request('/api/v1/orgs/' + orgId + '/me', { signal: controller.signal });
-          if (membership.status === 404 && !controller.signal.aborted) {
-            setMember(undefined);
+        const result = await request(url.replace(/^\/api\/v1\//, prefix), { ...options, signal });
+        checkTab();
+        if (result.status === 404 || result.status === 403) {
+          const membership = url === '/api/v1/me' ? result : await request(prefix + 'me', { signal });
+          checkTab();
+          if (membership.status === 404 || (membership.status === 403 &&
+            (await membership.clone().json().catch(() => null))?.error?.code === 'NOT_MEMBER')) {
+            checkTab();
+            setMembership(undefined);
             setOrgError('この団体の参加状態を確認できません。所属団体一覧から選び直してください。');
             setOrganizations(current => current?.filter(org => org.id !== orgId));
           }
@@ -92,14 +104,15 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     };
   }, [orgId, request]);
   useEffect(() => () => scoped.abort(), [scoped]);
-  const [member, setMember] = useState<Account>();
+  const [membership, setMembership] = useState<{ orgId: string; profile: Account }>();
+  const member = membership && membership.orgId === orgId ? membership.profile : undefined;
   const [orgError, setOrgError] = useState('');
   useEffect(() => {
-    setMember(undefined); setOrgError('');
+    setMembership(undefined); setOrgError('');
     if (!orgId) return;
     const controller = new AbortController();
     scoped.send('/api/v1/me', { signal: controller.signal }).then(read<Account>).then(value => {
-      if (!controller.signal.aborted) setMember(value);
+      if (!controller.signal.aborted) setMembership({ orgId, profile: value });
     }).catch(reason => { if (!controller.signal.aborted) setOrgError(reason.message); });
     return () => controller.abort();
   }, [orgId, scoped, retry]);
@@ -116,23 +129,25 @@ export default function OrganizationApp({ request, identity, logout, authFailure
       <button onClick={logout} disabled={busy}>ログアウト</button></nav>
     {authFailure && <p role="alert">{authFailure}</p>}
     {(error || orgError) && <p role="alert">{error || orgError}<button onClick={() => setRetry(n => n + 1)}>再試行</button></p>}
-    {!account || !organizations ? <p role="status">アカウントを読み込んでいます…</p>
+    {!account || !organizations ? !error && <p role="status">アカウントを読み込んでいます…</p>
       : orgId ? !organization ? <><h1>この団体は開けません</h1><p>所属団体一覧から選び直してください。</p></>
         : path === `/orgs/${orgId}/profile/setup` ? <ProfileEditor key={orgId} initial={member}
-          heading="団体プロフィールの確認" note="全体プロフィールを引き継ぎました。この団体向けに変更できます。"
-          save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(setMember)}
+          heading="団体プロフィールの確認" cancelLabel="変更せずホームへ"
+          note={organization.name + 'のプロフィールに全体プロフィールをコピーしました。ここで変更しても、全体プロフィールや他の団体には反映されません。'}
+          save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(profile => setMembership({ orgId, profile }))}
           done={() => navigate(`/orgs/${orgId}/home`)} /> : <p role="status">団体を確認しています…</p>
       : path.startsWith('/account') ? path === '/account/settings' ? <ProfileEditor initial={account}
-          heading="全体プロフィールの編集" note="新しく参加する団体のひな形です。既存の団体プロフィールは変わりません。"
+          heading="全体プロフィールの編集" note={templateNote}
           save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} />
-        : <section><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p>{account.bio || '自己紹介はまだありません。'}</p>
-          <p>初回ログイン時の情報をもとに作成しました。団体参加時のひな形に使われます。</p><a href="/account/settings">全体プロフィールを編集</a></section>
+        : <section className="global-profile"><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p className="profile-bio">{account.bio || '自己紹介はまだありません。'}</p>
+          <p>初回ログイン時に、認証サービスの情報から表示名とアイコンを自動設定します。取得できない場合は仮の名前や標準アイコンを使います。</p>
+          <p>{templateNote}</p><a href="/account/settings">全体プロフィールを編集</a></section>
       : path === '/organizations/new' ? <CreateOrganization<Account> request={request}
-          created={(org, profile) => { setOrganizations(old => [...(old ?? []), org]); setMember(profile); }}
+          created={org => setOrganizations(old => [...(old ?? []), org])}
           open={destination => navigate(destination)}
           back={() => navigate('/organizations')} />
-      : path === '/organizations/join' ? <Join request={request} joined={(org, profile) => {
-          setOrganizations(old => [...(old ?? []), org]); setMember(profile); navigate(`/orgs/${org.id}/profile/setup`);
+      : path === '/organizations/join' ? <Join request={request} joined={org => {
+          setOrganizations(old => [...(old ?? []), org]); navigate(`/orgs/${org.id}/profile/setup`);
         }} />
       : <section><h1>所属団体一覧</h1><p>{account.displayName}さんの参加先です。別タブで別の団体も開けます。</p>
           {!organizations.length && <p>まだ所属している団体はありません。新しい団体を作成するか、招待コードで参加してください。</p>}
@@ -142,25 +157,28 @@ export default function OrganizationApp({ request, identity, logout, authFailure
 }
 
 const json = (value: unknown): RequestInit => ({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
-function ProfileEditor({ initial, heading, note, save, done }: {
-  initial?: Account; heading: string; note: string; save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
-}) {
+type ProfileProps = {
+  heading: string; note: string; cancelLabel?: string;
+  save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
+};
+function ProfileEditor({ initial, ...props }: ProfileProps & { initial?: Account }) {
   if (!initial) return <p role="status">プロフィールを読み込み中…</p>;
-  return <ProfileFields key={initial.id} initial={initial} heading={heading} note={note} save={save} done={done} />;
+  return <ProfileFields key={initial.id} initial={initial} {...props} />;
 }
-function ProfileFields({ initial, heading, note, save, done }: {
-  initial: Account; heading: string; note: string; save: (changes: { displayName: string; bio: string }) => Promise<void>; done: () => void;
-}) {
+function ProfileFields({ initial, heading, note, save, done, cancelLabel = '変更せず戻る' }: ProfileProps & { initial: Account }) {
   const [name, setName] = useState(initial.displayName), [bio, setBio] = useState(initial.bio);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const dirty = name !== initial.displayName || bio !== initial.bio;
+  const nameLength = Array.from(name.trim()).length;
+  const bioLength = Array.from(bio.trim()).length;
+  const invalid = !nameLength || nameLength > 30 || bioLength > 500;
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
     const original = location.pathname + location.search;
     const back = () => {
       if (location.pathname + location.search === original) return;
-      if (!confirm('未保存の変更を破棄しますか？')) {
+      if (!confirm(discardMessage)) {
         history.pushState(null, '', original);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
@@ -170,38 +188,68 @@ function ProfileFields({ initial, heading, note, save, done }: {
     return () => { window.removeEventListener('beforeunload', guard); window.removeEventListener('popstate', back); };
   }, [dirty]);
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
+    if (busy || invalid) return;
+    setBusy(true); setError('');
     try { await save({ displayName: name.trim(), bio: bio.trim() }); done(); }
     catch (reason) { setError(reason instanceof TypeError ? '接続を確認できませんでした。再試行してください。' : reason instanceof Error ? reason.message : '保存できませんでした。'); }
     finally { setBusy(false); }
   }
   return <section><h1>{heading}</h1><p>{note}</p><Avatar profile={initial} /><form onSubmit={submit}>
-    <label>表示名<input value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
-    <p>{Array.from(name.trim()).length} / 30文字</p>
-    <label>自己紹介<textarea value={bio} onChange={event => setBio(event.target.value)} disabled={busy} /></label>
-    <p>{Array.from(bio.trim()).length} / 500文字</p>
+    <label>表示名<input required aria-describedby="name-limit" aria-invalid={!nameLength || nameLength > 30} value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
+    <p id="name-limit">{nameLength} / 30文字{(!nameLength || nameLength > 30) && '　表示名は1〜30文字で入力してください。'}</p>
+    <label>自己紹介<textarea aria-describedby="bio-limit" aria-invalid={bioLength > 500} value={bio} onChange={event => setBio(event.target.value)} disabled={busy} /></label>
+    <p id="bio-limit">{bioLength} / 500文字{bioLength > 500 && '　自己紹介は500文字以内で入力してください。'}</p>
     {error && <p role="alert">{error}</p>}
-    <button disabled={busy || !name.trim() || Array.from(name.trim()).length > 30 || Array.from(bio.trim()).length > 500}>{busy ? '保存中…' : '保存して進む'}</button>
-    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm('未保存の変更を破棄しますか？')) done(); }}>変更せず戻る</button>
+    <button disabled={busy || invalid}>{busy ? '保存中…' : '保存して進む'}</button>
+    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm(discardMessage)) done(); }}>変更せず戻る</button>
   </form></section>;
 }
 function Join({ request, joined }: { request: Request; joined: (org: Organization, profile: Account) => void }) {
   const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const [retryAt, setRetryAt] = useState(0), [now, setNow] = useState(Date.now());
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const pending = useRef(false);
+  const [retryAt, setRetryAt] = useState(0);
+  const [remaining, setRemaining] = useState(0);
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) { setRetryAt(0); setError(''); }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
+    if (pending.current || !code.trim() || remaining) return;
+    pending.current = true;
+    setBusy(true); setError('');
     try {
       const response = await request('/api/v1/account/organizations/join', { ...json({ inviteCode: code.trim() }), method: 'POST' });
-      if (response.status === 429) setRetryAt(Date.now() + Number(response.headers.get('Retry-After') ?? 60) * 1000);
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        if (response.status === 429) {
+          const retry = Number(response.headers.get('Retry-After'));
+          const seconds = Number.isSafeInteger(retry) && retry > 0 ? retry : 60;
+          setRemaining(seconds);
+          setRetryAt(Date.now() + seconds * 1000);
+          setError('時間をおいて再試行してください。');
+        } else if (data?.error?.code === 'ALREADY_JOINED') {
+          setError('この団体への参加記録があります。所属団体一覧を確認してください。');
+        } else if (data?.error?.code === 'INVALID_INVITE_CODE') {
+          setError('招待コードが無効です。');
+        } else setError('参加できませんでした。招待コードと接続を確認して再試行してください。');
+        return;
+      }
       const result = await read<{ organization: Organization; profile: Account }>(response);
       setCode(''); joined(result.organization, result.profile);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : '参加できませんでした。'); }
-    finally { setBusy(false); }
+    } catch { setError('参加できませんでした。接続を確認して再試行してください。'); }
+    finally { pending.current = false; setBusy(false); }
   }
   return <section><h1>団体に参加</h1><p>全体プロフィールをひな形に、団体用のプロフィールを作成します。</p><form onSubmit={submit}>
     <label>招待コード<input value={code} onChange={event => setCode(event.target.value)} disabled={busy} autoComplete="off" /></label>
-    {error && <p role="alert">{error}</p>}{retryAt > now && <p>{Math.ceil((retryAt - now) / 1000)}秒後に再試行できます。</p>}
-    <button disabled={busy || !code.trim() || retryAt > now}>{busy ? '参加中…' : '団体に参加'}</button>
+    {error && <p role="alert">{error}</p>}{remaining > 0 && <p>{remaining}秒後に再試行できます。</p>}
+    <button disabled={busy || !code.trim() || remaining > 0}>{busy ? '参加中…' : '団体に参加'}</button>
+    <a href="/organizations">所属団体一覧に戻る</a>
   </form></section>;
 }

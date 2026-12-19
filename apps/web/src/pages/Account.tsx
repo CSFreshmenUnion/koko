@@ -7,6 +7,7 @@ import { FollowButton } from './Follow';
 import type { FollowKind } from './profileApi';
 import type { Feed } from './feed';
 import './account.css';
+import OrganizationLink from './OrganizationLink';
 
 type Props = {
   onDirtyChange?: (dirty: boolean) => void;
@@ -43,14 +44,15 @@ export default function Account({ api, memberId, editing, edit, saved, likes, op
   return <section className="account">
     <article>
       <header><Avatar profile={profile} /><h1>{profile.displayName}</h1>
-        {own && <button className="compose" onClick={edit}>プロフィールを編集</button>}
+        {own && <OrganizationLink path="/settings" className="compose" onClick={edit}>プロフィールを編集</OrganizationLink>}
         {!own && <FollowButton api={api} id={profile.id} />}
       </header>
       {own && <small>{profile.visibility === 'private' ? '非公開' : '団体内に公開'}</small>}
       {profile.bio && <p>{profile.bio}</p>}
       {openList && <div className="follow-links">
-        <button onClick={() => openList(profile.id, 'following')}>フォロー中</button>
-        <button onClick={() => openList(profile.id, 'followers')}>フォロワー</button>
+        {(['following', 'followers'] as const).map(kind =>
+          <OrganizationLink key={kind} path={'/members/' + encodeURIComponent(profile.id) + '/' + kind}
+            onClick={() => openList(profile.id, kind)}>{kind === 'following' ? 'フォロー中' : 'フォロワー'}</OrganizationLink>)}
       </div>}
       {Object.entries(kinds).map(([key, label]) => {
         const tags = profile.tags.filter(tag => tag.kind === key && (own || tag.visibility === 'org'));

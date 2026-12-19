@@ -7,6 +7,7 @@ export type DraftFields = { body: string; title: string; tags: string };
 
 const prefix = 'logeek.draft.';
 const delay = 400;
+let generation = 0;
 
 function store(): Storage | null {
   try { return window.localStorage; }
@@ -35,6 +36,7 @@ function remove(key: string | null) {
 
 // ログアウト時に呼び、共有端末へ書きかけの内容を残さない。
 export function clearDrafts() {
+  generation++;
   const storage = store();
   if (!storage) return;
   try {
@@ -52,8 +54,10 @@ export function useDraft(name: string | null, initial: DraftFields) {
 
   useEffect(() => {
     if (!key) return;
+    const active = generation;
     setSaved(false);
     const timer = window.setTimeout(() => {
+      if (active !== generation) return;
       if (isEmpty(fields)) return remove(key);
       try {
         store()?.setItem(key, JSON.stringify(fields));

@@ -4,6 +4,7 @@ import OrganizationApp from './OrganizationApp';
 import { enabledProviders, type AuthProvider } from './authProviders';
 import { usePageTitle } from './pageTitle';
 import { clearDrafts } from './pages/drafts';
+import { clearTabState } from './pages/tabState';
 
 type Me = {
   id: string;
@@ -64,7 +65,10 @@ export default function LoginPage() {
       }
       const next = session?.access_token ?? null;
       const id = session?.user?.id ?? '';
-      if (!next || (activeUser.current && activeUser.current !== id)) clearDrafts();
+      if (!next || (activeUser.current && activeUser.current !== id)) {
+        clearDrafts();
+        clearTabState();
+      }
       if (!next || activeUser.current !== id) {
         setAccount(null);
       }
@@ -205,6 +209,7 @@ export default function LoginPage() {
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) throw error;
       clearDrafts();
+      clearTabState();
       activeToken.current = null;
       setToken(null);
       setAccount(null);

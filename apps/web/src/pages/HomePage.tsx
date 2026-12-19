@@ -185,14 +185,17 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
       <button onClick={() => navigate(home)}>ホームに戻る</button>
       <Discovery api={accounts} viewer={viewer} />
     </> : accounts && memberId && (list === 'following' || list === 'followers') ? <>
-      <button onClick={() => navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
+      <button onClick={() => history.state?.fromProfile ? history.back() : navigate(url(memberId === viewer ? '/me' : '/members/' + memberId))}>プロフィールに戻る</button>
       <FollowList key={path} api={accounts} id={memberId} kind={list} />
     </> : accounts && viewing ? <>
       <button onClick={() => navigate(editing ? url('/me') : home)}>{editing ? 'マイページに戻る' : 'ホームに戻る'}</button>
       {preview && <p>架空データの変更は再読み込みで消えます。</p>}
       <Account key={path} api={accounts} editing={editing} memberId={memberId && memberId !== viewer ? memberId : null}
         onDirtyChange={setDirty}
-        openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
+        openList={(id, kind) => {
+          navigate(url('/members/' + encodeURIComponent(id) + '/' + kind));
+          history.replaceState({ ...history.state, fromProfile: true }, '');
+        }}
         likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
         edit={() => navigate(url('/settings'))} saved={profileSaved} />
     </> : writing ? <PostForm feed={feed} initialTag={readEntry(draftScope).topic} preview={preview} back={() => navigate(home, true)}

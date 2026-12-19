@@ -6,7 +6,7 @@ import Discovery from './Discovery';
 import { FollowList } from './Follow';
 import { OpenProfile } from './Author';
 import type { Accounts, Profile } from './profileApi';
-import { OrganizationRoutes } from './OrganizationLink';
+import { OrganizationRoutes, SpaLink } from './OrganizationLink';
 import { OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
 import OrganizationIcon, { type OrganizationIdentity } from './OrganizationIcon';
 import ActivityRanking, { type ActivityRankingApi } from './ActivityRanking';
@@ -26,6 +26,7 @@ type Props = {
   accounts?: Accounts;
   admin?: OrganizationAdminApi;
   ranking?: ActivityRankingApi;
+  leave?: (destination: string) => void;
   viewer?: string;
   member: string;
   logout?: () => void;
@@ -67,7 +68,7 @@ export function useBubbleMotion(scope?: string) {
   return { paused: manualPause || reduced, reduced, toggle };
 }
 
-export default function HomePage({ feed, failure, accounts, admin, ranking, viewer, draftScope, organization, organizationChanged, ...sidebar }: Props) {
+export default function HomePage({ feed, failure, accounts, admin, ranking, leave, viewer, draftScope, organization, organizationChanged, ...sidebar }: Props) {
   const motion = useBubbleMotion(draftScope);
   const preview = import.meta.env.DEV && !sidebar.logout;
   const base = organization ? '/orgs/' + encodeURIComponent(organization.id) : '';
@@ -141,6 +142,13 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  // 団体の外（団体一覧・全体プロフィール）へ出る遷移。未保存確認を通し、キャンセル時は留まる。
+  function leaveTo(destination: string) {
+    if (!confirmLeave(dirty)) return;
+    if (leave) leave(destination);
+    else location.assign(destination);
+  }
+
   function navigate(path: string, replace = false, topic?: string) {
     if (!confirmLeave(dirty)) return;
     setInitialTag('');
@@ -160,8 +168,8 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
       <div className="organization-identity"><OrganizationIcon organization={organization} /><div>
         <strong>{organization.name}</strong>{organization.description && <p className="organization-description">{organization.description}</p>}
       </div></div>
-      <a href="/organizations">団体を切り替える</a>
-      <a href="/account">全体プロフィール</a>
+      <SpaLink href="/organizations" navigate={leaveTo}>団体を切り替える</SpaLink>
+      <SpaLink href="/account" navigate={leaveTo}>全体プロフィール</SpaLink>
       {admin && (organization.isOwner || organization.role === 'admin') && (
         <a href={url('/admin')} aria-current={managing ? 'page' : undefined} onClick={event => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

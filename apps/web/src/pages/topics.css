@@ -45,8 +45,6 @@
 .topic-orb svg { width:16cqi; height:16cqi; max-height:34px }
 .timeline button.topic-orb:is(:hover,:focus-visible) { outline:2px solid #06b6d4; outline-offset:2px }
 .timeline button.topic-orb[data-dragging=true] { cursor:grabbing; z-index:1 }
-.timeline dialog.topic-panel { overflow-wrap:anywhere }
-.timeline .topic-panel > button:first-child { float:right }
 @media(max-height:520px) {
   .timeline main:has(.topic-header) { padding-block:4px; gap:3px }
   .timeline .topic-header :is(button,h1),.timeline .topic-header + form :is(input,button) { padding-block:3px; font-size:13px; min-height:32px }

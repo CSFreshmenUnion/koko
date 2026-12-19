@@ -266,10 +266,15 @@ test('preview keeps bubbles during search and reset', async ({ page }) => {
   await page.getByText('動きを止める').click();
   await expect(page.getByText('動きを再開')).toBeVisible();
   await page.getByRole('button', { name: /#デザイン/ }).press('Enter');
-  await page.getByRole('button', { name: /夜の地図/ }).press('Enter');
-  await expect(page.getByRole('dialog')).toBeVisible();
+  const card = page.getByRole('dialog', { name: '#デザイン' }).getByRole('button', { name: /夜の地図/ });
+  if (await card.getAttribute('aria-haspopup') !== 'dialog') await card.click();
+  await card.press('Enter');
+  await expect(page.getByRole('dialog', { name: '投稿詳細' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: '投稿詳細' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '#デザイン' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'タグ' }).fill('写真');
   await page.getByRole('button', { name: '検索', exact: true }).click();
   await expect(page.getByRole('list', { name: '投稿一覧' }).getByRole('button')).toHaveCount(2);

@@ -3,7 +3,7 @@ import { useState, useRef, type CSSProperties } from 'react';
 import type { Orb } from './orbMotion';
 import type { Topic } from './topics';
 
-function symbol(label: string) {
+export function symbol(label: string) {
   if (/写真|カメラ/.test(label)) return 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0';
   if (/python|開発|コード|AI|経路/i.test(label)) return 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16';
   if (/デザイン|アート/.test(label)) return 'M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4M4 16l4 4';
@@ -12,26 +12,38 @@ function symbol(label: string) {
 }
 
 type Props = {
-  topic: Topic; spot: Orb; index: number; open: () => void;
+  topic: Topic; spot: Orb; index: number; open: (node: HTMLButtonElement) => void;
   move: (x: number, y: number) => void;
   register: (node: HTMLButtonElement | null) => void;
 };
 
+export const tints = ['#a5f3fc','#ddd6fe','#a7f3d0','#fbcfe8','#fed7aa','#bfdbfe'];
+
 export default function Bubble({ topic, spot, index, open, move, register }: Props) {
   const origin = useRef([0, 0]);
   const [dragging, setDragging] = useState(false);
-  const bind = useDrag(({ movement: [dx, dy], active, tap, canceled }) => {
+  // ドラッグを離したときのクリックで話題を開かないようにする。
+  const moved = useRef(false);
+  const bind = useDrag(({ movement: [dx, dy], active, tap, canceled, first }) => {
+    if (first) moved.current = false;
+    if (!tap && Math.hypot(dx, dy) > 5) moved.current = true;
     setDragging(active && !tap && !canceled);
     if (!tap && !canceled) move(origin.current[0] + dx, origin.current[1] + dy);
   }, { filterTaps: true, tapsThreshold: 5, pointer: { keys: false, capture: false } });
   const style = {
     left: spot.x, top: spot.y, width: spot.size, height: spot.size,
-    '--tint': ['#a5f3fc','#ddd6fe','#a7f3d0','#fbcfe8','#fed7aa','#bfdbfe'][index % 6],
+    '--tint': tints[index % tints.length],
   } as CSSProperties;
   return <button ref={register} onPointerDownCapture={e => {
+    moved.current = false;
     origin.current = [parseFloat(e.currentTarget.style.left), parseFloat(e.currentTarget.style.top)];
   }} {...bind()} type="button" className="topic-orb" style={style} data-dragging={dragging}
-    onClick={open} aria-haspopup="dialog" title={topic.label}>
+    onClick={event => {
+      const dragged = moved.current && event.detail > 0;
+      moved.current = false;
+      if (dragged) return;
+      open(event.currentTarget);
+    }} aria-haspopup="dialog" title={topic.label}>
     <svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"
       strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={symbol(topic.label)} /></svg>
     <strong>{topic.label}</strong>

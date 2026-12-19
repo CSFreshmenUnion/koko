@@ -285,6 +285,8 @@ it.each([
   auth.signInWithOAuth.mockResolvedValueOnce({ error: new Error('provider is not enabled') });
   render(<LoginPage />);
   const button = await screen.findByRole('button', { name: label + 'でログイン' });
+  expect(button.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'ログインリンクを送る' }).querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
   await userEvent.click(button);
   expect(auth.signInWithOAuth).toHaveBeenCalledWith({
     provider: id,

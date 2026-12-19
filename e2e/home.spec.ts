@@ -244,21 +244,18 @@ test('reset moved community bubbles with keyboard, touch or a width change', asy
   const posts = await bubbles.allTextContents();
   // The orbs may have drifted between first paint and the pause gesture.
   await useMobileTools(page, async drawer => drawer.getByRole('button', { name: '配置を戻す' }).press('Enter'));
+  await waitForBoard(bubbles.first());
   const original = (await bubbles.first().boundingBox())!;
   const originalY = original.y;
   async function moveDown() {
     await bubbles.first().scrollIntoViewIfNeeded();
     const a = (await bubbles.first().boundingBox())!;
     const x = a.x + a.width / 2;
-    // 負荷が高いとドラッグ開始を取りこぼすことがあるため、動くまで数回やり直す。
-    await expect(async () => {
-      await page.mouse.move(x, a.y + a.height / 2);
-      await page.waitForTimeout(200);
-      await page.mouse.down();
-      await page.mouse.move(x, a.y + a.height / 2 + 80, { steps: 8 });
-      await page.mouse.up();
-      expect((await bubbles.first().boundingBox())!.y).toBeGreaterThan(a.y + 2);
-    }).toPass({ timeout: 10000 });
+    await page.mouse.move(x, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, a.y + a.height / 2 + 80, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await bubbles.first().boundingBox())!.y).toBeGreaterThan(a.y + 2);
   }
   async function aligned() {
     await expect(bubbles).toHaveText(posts);

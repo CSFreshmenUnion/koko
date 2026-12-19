@@ -51,3 +51,13 @@ it.each([[351, 409], [351, 538], [296, 182], [920, 530], [1500, 900]])(
       if (!fits(orbs, stage)) throw Error('Invalid position at step ' + step);
     }
   });
+
+it('slides a wall-pinned neighbor instead of blocking a perpendicular drag', () => {
+  const stage = { width: 351, height: 592 };
+  const orbs = [[94, 103], [257, 115], [94, 286], [257, 307], [173, 475]]
+    .map(([x, y]) => ({ x, y, size: 146, vx: 0, vy: 0 }));
+  const moved = dragTo(orbs, 0, 94, 143, stage);
+  expect(moved[0].y).toBeCloseTo(143);
+  expect(moved[1].x).toBeCloseTo(257);
+  expect(fits(moved, stage)).toBe(true);
+});

@@ -161,3 +161,26 @@ it('hides private fields and separates pages of posts from replies', async () =>
   expect(screen.queryByText('山の写真')).toBeNull();
   expect(send).toHaveBeenLastCalledWith('/api/v1/members/a/posts?kind=replies', expect.anything());
 });
+
+it('retries a failed profile load with the keyboard', async () => {
+  let profileAttempts = 0;
+  const send = vi.fn((path: string) => {
+    if (path === '/api/v1/members/a') {
+      profileAttempts += 1;
+      return Promise.resolve(profileAttempts === 1
+        ? new Response(null, { status: 503 })
+        : Response.json(profile));
+    }
+    if (path.endsWith('/follow')) return Promise.resolve(Response.json({ following: false }));
+    return Promise.resolve(Response.json({ items: [], nextCursor: null }));
+  });
+  render(<Account api={createAccounts(send)} editing={false} memberId="a" edit={vi.fn()} saved={vi.fn()} />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('プロフィールを読み込めませんでした。');
+  const retry = screen.getByRole('button', { name: '再試行' });
+  await userEvent.tab();
+  expect(retry).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByRole('heading', { name: '杏' })).toBeVisible();
+  expect(send.mock.calls.filter(([path]) => path === '/api/v1/members/a')).toHaveLength(2);
+});

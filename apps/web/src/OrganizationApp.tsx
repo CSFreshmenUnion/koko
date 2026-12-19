@@ -13,6 +13,8 @@ import './organizations.css';
 type Account = { id: string; displayName: string; avatarUrl: string | null; bio: string };
 type Organization = OrganizationMembership;
 type Request = (path: string, options?: RequestInit) => Promise<Response>;
+const templateNote = '新しく参加する団体では、このプロフィールが初期値になります。すでに参加している団体のプロフィールには反映されません。';
+const discardMessage = '未保存の変更を破棄しますか？';
 
 async function read<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -115,7 +117,7 @@ export default function OrganizationApp({ request, identity, logout, authFailure
       <button onClick={logout} disabled={busy}>ログアウト</button></nav>
     {authFailure && <p role="alert">{authFailure}</p>}
     {(error || orgError) && <p role="alert">{error || orgError}<button onClick={() => setRetry(n => n + 1)}>再試行</button></p>}
-    {!account || !organizations ? <p role="status">アカウントを読み込んでいます…</p>
+    {!account || !organizations ? !error && <p role="status">アカウントを読み込んでいます…</p>
       : orgId ? !organization ? <><h1>この団体は開けません</h1><p>所属団体一覧から選び直してください。</p></>
         : path === `/orgs/${orgId}/profile/setup` ? <ProfileEditor key={orgId} initial={member}
           heading="団体プロフィールの確認" cancelLabel="変更せずホームへ"
@@ -123,10 +125,11 @@ export default function OrganizationApp({ request, identity, logout, authFailure
           save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(setMember)}
           done={() => navigate(`/orgs/${orgId}/home`)} /> : <p role="status">団体を確認しています…</p>
       : path.startsWith('/account') ? path === '/account/settings' ? <ProfileEditor initial={account}
-          heading="全体プロフィールの編集" note="新しく参加する団体のひな形です。既存の団体プロフィールは変わりません。"
+          heading="全体プロフィールの編集" note={templateNote}
           save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} />
-        : <section><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p>{account.bio || '自己紹介はまだありません。'}</p>
-          <p>初回ログイン時の情報をもとに作成しました。団体参加時のひな形に使われます。</p><a href="/account/settings">全体プロフィールを編集</a></section>
+        : <section className="global-profile"><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p className="profile-bio">{account.bio || '自己紹介はまだありません。'}</p>
+          <p>初回ログイン時に、認証サービスの情報から表示名とアイコンを自動設定します。取得できない場合は仮の名前や標準アイコンを使います。</p>
+          <p>{templateNote}</p><a href="/account/settings">全体プロフィールを編集</a></section>
       : path === '/organizations/new' ? <CreateOrganization<Account> request={request}
           created={(org, profile) => { setOrganizations(old => [...(old ?? []), org]); setMember(profile); }}
           open={destination => navigate(destination)}
@@ -160,13 +163,16 @@ function ProfileFields({ initial, heading, note, save, done, cancelLabel = '変�
   const [name, setName] = useState(initial.displayName), [bio, setBio] = useState(initial.bio);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const dirty = name !== initial.displayName || bio !== initial.bio;
+  const nameLength = Array.from(name.trim()).length;
+  const bioLength = Array.from(bio.trim()).length;
+  const invalid = !nameLength || nameLength > 30 || bioLength > 500;
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
     const original = location.pathname + location.search;
     const back = () => {
       if (location.pathname + location.search === original) return;
-      if (!confirm('未保存の変更を破棄しますか？')) {
+      if (!confirm(discardMessage)) {
         history.pushState(null, '', original);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
@@ -176,19 +182,21 @@ function ProfileFields({ initial, heading, note, save, done, cancelLabel = '変�
     return () => { window.removeEventListener('beforeunload', guard); window.removeEventListener('popstate', back); };
   }, [dirty]);
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
+    if (busy || invalid) return;
+    setBusy(true); setError('');
     try { await save({ displayName: name.trim(), bio: bio.trim() }); done(); }
     catch (reason) { setError(reason instanceof TypeError ? '接続を確認できませんでした。再試行してください。' : reason instanceof Error ? reason.message : '保存できませんでした。'); }
     finally { setBusy(false); }
   }
   return <section><h1>{heading}</h1><p>{note}</p><Avatar profile={initial} /><form onSubmit={submit}>
-    <label>表示名<input value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
-    <p>{Array.from(name.trim()).length} / 30文字</p>
-    <label>自己紹介<textarea value={bio} onChange={event => setBio(event.target.value)} disabled={busy} /></label>
-    <p>{Array.from(bio.trim()).length} / 500文字</p>
+    <label>表示名<input required aria-describedby="name-limit" aria-invalid={!nameLength || nameLength > 30} value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
+    <p id="name-limit">{nameLength} / 30文字{(!nameLength || nameLength > 30) && '　表示名は1〜30文字で入力してください。'}</p>
+    <label>自己紹介<textarea aria-describedby="bio-limit" aria-invalid={bioLength > 500} value={bio} onChange={event => setBio(event.target.value)} disabled={busy} /></label>
+    <p id="bio-limit">{bioLength} / 500文字{bioLength > 500 && '　自己紹介は500文字以内で入力してください。'}</p>
     {error && <p role="alert">{error}</p>}
-    <button disabled={busy || !name.trim() || Array.from(name.trim()).length > 30 || Array.from(bio.trim()).length > 500}>{busy ? '保存中…' : '保存して進む'}</button>
-    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm('未保存の変更を破棄しますか？')) done(); }}>{cancelLabel}</button>
+    <button disabled={busy || invalid}>{busy ? '保存中…' : '保存して進む'}</button>
+    <button type="button" disabled={busy} onClick={() => { if (!dirty || confirm(discardMessage)) done(); }}>変更せず戻る</button>
   </form></section>;
 }
 function Join({ request, joined }: { request: Request; joined: (org: Organization, profile: Account) => void }) {

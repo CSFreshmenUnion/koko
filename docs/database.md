@@ -1,13 +1,8 @@
 # DB仕様
 
-クラウドは `0013_organization_admin` まで適用済み（事前バックアップ・15テーブル照合・RLS/TLS確認・承認済み既存owner1組の作成者/管理者設定完了）。[F14](features/F14-organization-administration.md)。
+クラウドおよび `main` は `0013_organization_admin` まで適用・反映済み（事前バックアップ・15テーブル照合・RLS/TLS確認・承認済み既存owner1組の作成者/管理者設定完了）。[F13](features/F13-multi-organization.md)・[F14](features/F14-organization-administration.md)。
 
-
-
-
-F13の0011/0012は機能ブランチに追加済み。専用DBで保持移行を確認したがクラウドは0010。organization_profiles追加・バックフィル、memberships単独一意制約の変更は[移行契約](features/F13-multi-organization.md)を参照。
-
-更新: 2026-12-18。PostgreSQL。実スキーマの正は対象コードの `apps/api/migrations/versions/`。
+更新: 2026-12-19。PostgreSQL。実スキーマの正は対象コードの `apps/api/migrations/versions/`。
 
 ユーザー指示でアプリデータもSupabaseクラウドDBへ集約する。接続・既存データ移行・切り替え状況は[cloud-database.md](cloud-database.md)。設定を用意したことと、移行完了を区別する。
 
@@ -22,6 +17,10 @@ F13の0011/0012は機能ブランチに追加済み。専用DBで保持移行を
 | 0007_profile_tags | users.visibility、tags、user_tags |
 | 0008_activities | activities、activity_members、activity_tags |
 | 0009_activity_posts | 活動の成果/質問/感想 |
+| 0010_social_management | 投稿更新・論理削除列、member_follows、専用索引 |
+| 0011_validate_feed_limits | 既存feed_postsのCHECK制約をVALIDATE |
+| 0012_multiple_organizations | organization_profiles追加・バックフィル、memberships複数所属対応 |
+| 0013_organization_admin | organizations.created_by追加・非NULL部分索引 |
 
 以後の追加テーブルもRLS有効。Supabase公開キーで直アクセスするポリシーは作らずAPI用DB所有ロールを使う。旧案のgoogle_sub/sessions/connections/games/notificationsテーブルは存在しない。
 
@@ -44,7 +43,7 @@ F13の0011/0012は機能ブランチに追加済み。専用DBで保持移行を
 
 巻戻し/再適用は専用テストDBで確認済み。クラウドはバックアップ後0010へ更新しデータ保持を確認した。今後もDB削除禁止、別環境への反映は対象/バックアップ/コード版を確認する。
 
-## F13追加スキーマ（機能ブランチのみ）
+## F13追加スキーマ（0011/0012・main・クラウド反映済み）
 
 0011_validate_feed_limitsは既存の本文/タグ長制約をVALIDATEするだけ。0012_multiple_organizationsはorganization_profiles（団体/利用者の複合PK/FK、表示名/画像/自己紹介/公開範囲/完了状態/更新日時）、membershipのjoined_atと利用者検索索引を追加。既存ユーザーからプロフィールをバックフィルし、user_id単独UNIQUEを外す。新規membership時はトリガーで全体から初期コピー。全体の変更は同期しない。RLS有効。
 

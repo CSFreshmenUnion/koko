@@ -183,6 +183,18 @@ test('preview keeps bubbles during search and reset', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
+test('preview profile editor fits a 375px mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/preview/home');
+  await page.getByRole('button', { name: 'メニューを開く' }).click();
+  await page.getByRole('dialog', { name: 'メニュー' }).getByRole('link', { name: 'マイページ' }).click();
+  await page.getByRole('button', { name: 'プロフィールを編集' }).click();
+  await expect(page.getByRole('heading', { name: 'プロフィール編集' })).toBeVisible();
+  await page.getByRole('button', { name: '＋ タグを追加' }).click();
+  await expect(page.getByLabel('タグ名 2')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test('preview navigation, sidebar and local posting stay in preview', async ({ page }) => {
   await page.goto('/preview/home');
   await page.getByRole('button', { name: 'サイドバーを折りたたむ' }).click();

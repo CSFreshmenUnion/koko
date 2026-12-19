@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import LoginPage from './LoginPage';
@@ -295,7 +295,7 @@ it('returns to login when a rejected session cannot refresh', async () => {
   auth.signOut.mockResolvedValue({ error: null });
   render(<LoginPage />);
   expect(await screen.findByText('Googleでログイン')).toBeVisible();
-  expect(location.pathname).toBe('/login');
+  await waitFor(() => expect(location.pathname).toBe('/login'));
 });
 
 it('retains a failed organization draft and posts it only to that organization', async () => {

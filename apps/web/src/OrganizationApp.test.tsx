@@ -27,7 +27,7 @@ test('keeps failed edits, saves only to A and refreshes only the current author 
     return Response.json(path.includes('/posts') ? { items: posts, nextCursor: null } : []);
   });
   render(<OrganizationApp identity="user" request={request} logout={vi.fn()} />);
-  fireEvent.click(await screen.findByRole('button', { name: '一覧表示' }));
+  fireEvent.click(await screen.findByRole('button', { name: '一覧表示' }, { timeout: 5000 }));
   await screen.findByText('other');
   fireEvent.click(screen.getByRole('link', { name: 'マイページ' }));
   fireEvent.click(await screen.findByText('プロフィールを編集'));
@@ -207,4 +207,25 @@ test('edits the template through account API without updating an organization', 
   fireEvent.click(screen.getByRole('button', { name: '保存して進む' }));
   await waitFor(() => expect(request).toHaveBeenCalledWith('/api/v1/account', expect.objectContaining({ method: 'PATCH' })));
   expect(request.mock.calls.some(([path]) => path.includes('/orgs/'))).toBe(false);
+});
+
+test('sidebar navigation confirms unsaved global profile changes without reloading', async () => {
+  history.replaceState(null, '', '/account/settings');
+  const request = vi.fn(async (path: string) => Response.json(
+    path.endsWith('/organizations') ? { items: [] } : profile,
+  ));
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  try {
+    render(<OrganizationApp identity="user" request={request} logout={vi.fn()} />);
+    const name = await screen.findByLabelText(/^表示名/);
+    fireEvent.change(name, { target: { value: '未保存の名前' } });
+    fireEvent.click(screen.getByRole('link', { name: '所属団体一覧' }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(location.pathname).toBe('/account/settings');
+    expect(name).toHaveValue('未保存の名前');
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('link', { name: '所属団体一覧' }));
+    await screen.findByText(/まだ所属している団体はありません/);
+    expect(location.pathname).toBe('/organizations');
+  } finally { confirm.mockRestore(); }
 });

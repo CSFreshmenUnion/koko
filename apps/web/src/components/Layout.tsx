@@ -15,8 +15,12 @@ function Drawer(props: Props) {
   }
 
   useEffect(() => {
+    const element = dialog.current;
     window.addEventListener('popstate', close);
-    return () => window.removeEventListener('popstate', close);
+    return () => {
+      window.removeEventListener('popstate', close);
+      element?.close();
+    };
   }, []);
 
   return <>
@@ -57,12 +61,11 @@ export default function Layout({ children, ...props }: Props & { children: React
     return () => query.removeEventListener('change', sync);
   }, []);
 
-  function toggle() {
-    const next = !collapsed;
-    setCollapsed(next);
-    try { localStorage.setItem(storageKey, String(next)); }
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, String(collapsed)); }
     catch { /* Keep the control usable when browser storage is disabled. */ }
-  }
+  }, [collapsed]);
+  function toggle() { setCollapsed(current => !current); }
   const sidebarProps = { ...props, collapsed: !mobile && collapsed, toggleSidebar: mobile ? undefined : toggle };
   return <div className={collapsed && !mobile ? 'timeline collapsed' : 'timeline'}>
     {!mobile && <div className="sidebar-rail">

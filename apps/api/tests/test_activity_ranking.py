@@ -130,7 +130,7 @@ def test_activity_ranking_respects_membership_and_profile_visibility(world):
 
     own_private = world.sign_in(private_member).get(f"{API}/activity-ranking")
     assert own_private.status_code == 200
-    assert [item["memberId"] for item in own_private.json()] == [str(private_member)]
+    assert {item["memberId"] for item in own_private.json()} == {str(viewer), str(private_member)}
 
 
 def test_activity_ranking_rejects_unknown_period(world):

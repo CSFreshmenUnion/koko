@@ -1,6 +1,7 @@
 """Verify bearer tokens using the configured Supabase Auth project."""
 
 import json
+import re
 from os import environ
 from typing import Annotated
 from urllib.error import HTTPError, URLError
@@ -12,6 +13,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 bearer = HTTPBearer(auto_error=False)
+BEARER_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9._~+/-]+={0,}\Z")
 
 
 class AuthError(Exception):
@@ -24,6 +26,8 @@ def get_authenticated_user_id(
     request: Request = None,
 ) -> UUID:
     if credentials is None:
+        raise AuthError(401)
+    if not BEARER_TOKEN_PATTERN.fullmatch(credentials.credentials):
         raise AuthError(401)
 
     url = environ.get("SUPABASE_URL", "").strip().rstrip("/")

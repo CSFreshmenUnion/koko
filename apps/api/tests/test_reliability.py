@@ -289,8 +289,24 @@ def test_unexpected_exception_returns_500_json_and_logs_without_secrets(monkeypa
 
     records = [json.loads(record.message) for record in caplog.records if record.name == "karno.request"]
     matching = [entry for entry in records if entry["request_id"] == "trace-unexpected-500"]
-    assert matching and matching[0]["status_code"] == 500 and matching[0]["error_code"] == "INTERNAL_ERROR"
+    assert len(matching) == 1
+    assert matching[0]["status_code"] == 500 and matching[0]["error_code"] == "INTERNAL_ERROR"
+    assert res.headers["Cache-Control"] == "private, no-store"
+    assert res.headers["X-Content-Type-Options"] == "nosniff"
     assert "UNEXPECTED_INTERNAL_SECRET_MSG" not in "\n".join(record.message for record in caplog.records)
+
+
+def test_api_success_and_error_responses_have_security_headers(world):
+    client = world.sign_in(world.user(world.organization()))
+    success = client.get("/api/v1/posts")
+    missing = client.get(f"/api/v1/posts/{uuid4()}")
+    health = client.get("/api/health")
+
+    for response in (success, missing):
+        assert response.headers["Cache-Control"] == "private, no-store"
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "Cache-Control" not in health.headers
+    assert "X-Content-Type-Options" not in health.headers
 
 
 def test_readiness_on_migrated_postgres_database(world, monkeypatch):

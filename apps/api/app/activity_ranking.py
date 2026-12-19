@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import Connection, text
 
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import MEMBER_ERRORS, error_description
@@ -47,6 +47,10 @@ def period_start(period: RankingPeriod, now: datetime | None = None) -> datetime
     return current.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
+def database_now(connection: Connection) -> datetime:
+    return connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+
+
 @router.get("/activity-ranking", response_model=list[ActivityRankingEntry])
 def get_activity_ranking(
     user_id: UserId,
@@ -54,7 +58,7 @@ def get_activity_ranking(
     connection: Database,
     period: Annotated[RankingPeriod, Query(description="集計期間: day / month / year")] = "day",
 ) -> list[ActivityRankingEntry]:
-    now = japan_now()
+    now = database_now(connection)
     start = period_start(period, now)
     rows = connection.execute(
         text("""
@@ -71,14 +75,14 @@ def get_activity_ranking(
                     count(*) FILTER (WHERE root_post_id IS NOT NULL) AS reply_count
                 FROM feed_posts
                 WHERE organization_id = :org AND deleted_at IS NULL
-                  AND created_at >= :start AND created_at < :until
+                  AND created_at >= :start
                 GROUP BY author_id
             ), received_likes AS (
                 SELECT post.author_id, count(*) AS received_like_count
                 FROM feed_post_likes liked
                 JOIN feed_posts post ON post.id = liked.post_id
                 WHERE post.organization_id = :org AND post.deleted_at IS NULL
-                  AND liked.created_at >= :start AND liked.created_at < :until
+                  AND liked.created_at >= :start AND liked.user_id <> post.author_id
                 GROUP BY post.author_id
             ), totals AS (
                 SELECT member.user_id AS "memberId",
@@ -93,13 +97,13 @@ def get_activity_ranking(
                 LEFT JOIN post_counts posts ON posts.author_id = member.user_id
                 LEFT JOIN received_likes likes ON likes.author_id = member.user_id
             )
-            SELECT row_number() OVER (ORDER BY "activityCount" DESC, "displayName", "memberId") AS "rank",
+            SELECT rank() OVER (ORDER BY "activityCount" DESC) AS "rank",
                 "memberId", "displayName", "avatarUrl", "postCount", "replyCount",
                 "receivedLikeCount", "activityCount"
             FROM totals
             WHERE "activityCount" > 0
             ORDER BY "activityCount" DESC, "displayName", "memberId"
         """),
-        {"org": organization_id, "viewer": user_id, "start": start, "until": now},
+        {"org": organization_id, "viewer": user_id, "start": start},
     ).mappings()
     return [ActivityRankingEntry.model_validate(row) for row in rows]

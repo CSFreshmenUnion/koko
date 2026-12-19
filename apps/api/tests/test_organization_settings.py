@@ -1,6 +1,8 @@
+import asyncio
 from io import BytesIO
 from uuid import UUID
 
+from fastapi import Request
 from PIL import Image, PngImagePlugin
 import pytest
 from sqlalchemy import text
@@ -115,6 +117,42 @@ def test_role_is_rechecked_after_image_processing(world, monkeypatch):
     response = world.sign_in(admin).put(f'/api/v1/orgs/{org}/icon', content=image_bytes(), headers={'Content-Type': 'image/png'})
     assert response.status_code == 403
     assert world.sign_in(owner).get(f'/api/v1/orgs/{org}/profile').json()['iconVersion'] is None
+
+def test_icon_upload_releases_database_connection_before_streaming(world):
+    owner, org = owned(world)
+    content = image_bytes()
+    calls = 0
+
+    async def receive():
+        nonlocal calls
+        assert world.engine.pool.checkedout() == 0
+        calls += 1
+        if calls == 1:
+            return {"type": "http.request", "body": content[:16], "more_body": True}
+        if calls == 2:
+            return {"type": "http.request", "body": content[16:], "more_body": False}
+        return {"type": "http.disconnect"}
+
+    request = Request(
+        {
+            "type": "http",
+            "http_version": "1.1",
+            "method": "PUT",
+            "scheme": "http",
+            "path": f"/api/v1/orgs/{org}/icon",
+            "query_string": b"",
+            "headers": [(b"content-type", b"image/png")],
+            "server": ("testserver", 80),
+            "client": ("testclient", 123),
+            "path_params": {"organization_id": str(org)},
+        },
+        receive,
+    )
+
+    result = asyncio.run(organization_settings.put_icon(org, request, owner, world.engine))
+    assert result.iconVersion is not None
+    assert calls == 2
+    assert world.engine.pool.checkedout() == 0
 
 def test_identity_update_does_not_touch_personal_or_other_organization_profiles(world):
     owner, org = owned(world)

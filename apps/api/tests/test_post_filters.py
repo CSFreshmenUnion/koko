@@ -93,6 +93,14 @@ def test_tag_filter_ignores_case_and_combines_with_search_and_cursor(client):
     assert last["nextCursor"] is None
 
 
+def test_search_normalizes_nfkc_and_matches_tags(client):
+    post = create(client, "ｶﾒﾗの相談", title="Ｐｙｔｈｏｎ入門", tags=["React"])
+
+    assert found(client, q="Python") == [post["id"]]
+    assert found(client, q="カメラ") == [post["id"]]
+    assert found(client, q="Rea") == [post["id"]]
+
+
 @pytest.mark.parametrize(
     "params", [{"q": " "}, {"q": "a" * 51}, {"q": "a\0"}, {"tag": " "}, {"tag": "a" * 31}, {"tag": "a\0"}]
 )

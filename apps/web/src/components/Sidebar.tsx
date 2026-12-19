@@ -12,7 +12,6 @@ const paths = {
   search: 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16 M21 21l-4.35-4.35',
   ranking: 'M4 20V4m0 16h17M8 16v-4h3v4m2 0V8h3v8m2 0V5h3v11',
   account: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0',
-  compose: 'M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M9 15l1-4 9-9 3 3-9 9z',
   plus: 'M12 5v14M5 12h14',
   logout: 'M10 3H4v18h6 M9 12h12 M16 7l5 5-5 5',
 };
@@ -41,7 +40,6 @@ export default function Sidebar({ member, logout, busy, home, homeLabel = 'ホ�
     { icon: 'home', label: homeLabel, href: home, active: !writing && !viewing && !discovering && !managing && !rankingActive },
     { icon: 'members', label: 'メンバー検索', href: members, active: discovering },
     { icon: 'ranking', label: '活動量ランキング', href: ranking, active: rankingActive },
-    { icon: 'compose', label: '投稿作成', href: compose, active: writing },
     { icon: 'account', label: 'マイページ', href: account, active: viewing && !editing },
     { icon: 'settings', label: '設定', href: settings, active: editing },
   ] as const;

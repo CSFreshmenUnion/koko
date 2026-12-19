@@ -58,8 +58,9 @@
   background:linear-gradient(90deg,#38bdf8,#2563eb); box-shadow:0 6px 18px #2563eb40 }
 
 /* #147 泡がはじける演出 */
-.timeline button.topic-orb { transition:scale 150ms ease, box-shadow 150ms ease, filter 200ms, opacity 200ms; cursor:pointer }
-.timeline button.topic-orb:hover { scale:1.05; box-shadow:inset 3px 5px 9px #fff, inset -4px -7px 12px #fff,0 0 0 2px var(--tint),0 0 18px color-mix(in srgb,var(--tint) 70%,white),0 6px 14px #345b8122 }
+.timeline button.topic-orb:hover { background:none }
+.timeline button.topic-orb { transition:filter 200ms, opacity 200ms; cursor:pointer }
+.timeline button.topic-orb:hover::after { scale:1.05; box-shadow:inset 3px 5px 9px #fff, inset -4px -7px 12px #fff,0 0 0 2px var(--tint),0 0 18px color-mix(in srgb,var(--tint) 70%,white),0 6px 14px #345b8122 }
 .topic-stage[data-popping=true] .topic-orb { filter:blur(3px); opacity:.4; pointer-events:none }
 .orb-pop { position:absolute; z-index:5; pointer-events:none; left:var(--x); top:var(--y); width:var(--s); height:var(--s); translate:-50% -50%;
   border-radius:50%; border:1px solid #fff;
@@ -75,8 +76,8 @@
 @keyframes pop-drop { 0% { opacity:1 } to { transform:translate(var(--dx),var(--dy)) scale(.4); opacity:0 } }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-card,.timeline button.topic-orb { animation:none; transition:none }
-  .timeline button.topic-orb:hover { scale:1 }
+  .room-card,.timeline button.topic-orb,.topic-orb::after { animation:none; transition:none }
+  .timeline button.topic-orb:hover::after { scale:1 }
 }
 @media (max-width:760px) {
   .room-head { padding-inline:48px 92px }

@@ -47,8 +47,21 @@ function distance(a: Orb, b: Orb) {
   return (a.size + b.size) / 2 + gap;
 }
 
+// A neighbor pinned against a wall slides along it when the drag runs parallel to that wall.
+// Dragging toward the wall still stops, so a blocked topic stays blocked.
+function slide(a: Orb, b: Orb, limit: number, stage: Stage, [mx, my]: number[]) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (Math.hypot(dx, dy) >= limit - .001) return;
+  const r = b.size / 2 + edge;
+  const pinnedX = b.x <= r + .001 || b.x >= stage.width - r - .001;
+  const pinnedY = b.y <= r + .001 || b.y >= stage.height - r - .001;
+  if (pinnedX && Math.abs(mx) < Math.abs(my) && Math.abs(dx) < limit) b.y = a.y + (dy < 0 ? -1 : 1) * Math.sqrt(limit ** 2 - dx ** 2);
+  else if (pinnedY && Math.abs(my) < Math.abs(mx) && Math.abs(dy) < limit) b.x = a.x + (dx < 0 ? -1 : 1) * Math.sqrt(limit ** 2 - dy ** 2);
+  bound(b, stage);
+}
+
 // Reject the entire step if a chain of pushed neighbors runs into a wall.
-function push(orbs: Orb[], i: number, stage: Stage, locked: Set<number>): boolean {
+function push(orbs: Orb[], i: number, stage: Stage, locked: Set<number>, motion: number[]): boolean {
   const a = orbs[i];
   locked.add(i);
   for (let j = 0; j < orbs.length; j++) {
@@ -61,7 +74,8 @@ function push(orbs: Orb[], i: number, stage: Stage, locked: Set<number>): boolea
     b.x = a.x + (b.x - a.x) * limit / d;
     b.y = a.y + (b.y - a.y) * limit / d;
     bound(b, stage);
-    if (!push(orbs, j, stage, locked)) return false;
+    slide(a, b, limit, stage, motion);
+    if (!push(orbs, j, stage, locked, motion)) return false;
   }
   return true;
 }
@@ -77,7 +91,7 @@ export function dragTo(orbs: Orb[], i: number, x: number, y: number, stage: Stag
     const next = orbs.map(o => ({ ...o }));
     next[i].x = start.x + dx * k / steps;
     next[i].y = start.y + dy * k / steps;
-    if (!push(next, i, stage, new Set())) break;
+    if (!push(next, i, stage, new Set(), [dx, dy])) break;
     orbs = next;
   }
   return orbs;

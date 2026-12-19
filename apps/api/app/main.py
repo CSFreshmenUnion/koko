@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.activities import router as activities_router
 from app.activity_posts import router as activity_posts_router
+from app.activity_ranking import router as activity_ranking_router
 from app.api_errors import ApiError, VALIDATION_ERRORS, error_description
 from app.auth import AuthError
 from app.db import (
@@ -42,6 +43,7 @@ app.include_router(me_router)
 app.include_router(posts_router)
 app.include_router(likes_router)
 app.include_router(members_router)
+app.include_router(activity_ranking_router)
 app.include_router(activities_router)
 app.include_router(activity_posts_router)
 app.include_router(social_router)
@@ -55,7 +57,7 @@ def explicit_organization_path(organization_id: UUID) -> None:
     """Declare and validate the tenant path in OpenAPI as well as at runtime."""
 
 organization_router = APIRouter(prefix='/api/v1/orgs/{organization_id}', dependencies=[Depends(explicit_organization_path)])
-for source in (me_router,posts_router,likes_router,members_router,activities_router,activity_posts_router,social_router):
+for source in (me_router,posts_router,likes_router,members_router,activities_router,activity_posts_router,social_router,activity_ranking_router):
     for route in source.routes:
         suffix=route.path.removeprefix('/api/v1')
         if suffix=='/organizations/join':

@@ -6,6 +6,7 @@ import App from './App';
 import { createFeed } from './pages/feed';
 import HomePage from './pages/HomePage';
 import { createAccounts } from './pages/profileApi';
+import type { ActivityRankingApi } from './pages/ActivityRanking';
 
 vi.mock('./supabase', () => ({ supabase: null }));
 afterEach(() => {
@@ -37,6 +38,22 @@ it('shows homepage recommendations and opens the member search', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'メンバーを探す' }));
   expect(await screen.findByRole('heading', { name: 'メンバーを探す' })).toBeVisible();
   expect(send).toHaveBeenCalledWith('/api/v1/members', expect.anything());
+});
+
+it('opens the organization activity ranking from the sidebar', async () => {
+  const list = vi.fn().mockResolvedValue([{
+    rank: 1, memberId: 'member-a', displayName: '蒼', avatarUrl: null,
+    postCount: 1, replyCount: 2, receivedLikeCount: 3, activityCount: 6,
+  }]);
+  const ranking: ActivityRankingApi = { list };
+  const send = vi.fn().mockResolvedValue(Response.json({ items: [], nextCursor: null }));
+  render(<HomePage feed={createFeed(send)} ranking={ranking} member="test" logout={vi.fn()} />);
+
+  await userEvent.click(screen.getByRole('link', { name: '活動量ランキング' }));
+  expect(await screen.findByRole('heading', { name: '活動量ランキング' })).toBeVisible();
+  expect(await screen.findByText('蒼')).toBeVisible();
+  expect(list).toHaveBeenCalledWith('day', expect.any(AbortSignal));
+  expect(screen.getByRole('link', { name: '活動量ランキング' })).toHaveAttribute('aria-current', 'page');
 });
 
 const post = { id: 'one', title: null, body: 'hello', tags: ['UI'], author: { displayName: '空' },

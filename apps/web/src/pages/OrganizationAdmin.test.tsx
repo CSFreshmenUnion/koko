@@ -61,6 +61,7 @@ test('creates an organization, shows invite code once without storage, and preve
 
 test('owner sees rotate and administrator role buttons while appointed admin only sees rotate', async () => {
   const ownerApi: OrganizationAdminApi = {
+    updateProfile: vi.fn(), uploadIcon: vi.fn(), removeIcon: vi.fn(),
     getAdministration: vi.fn().mockResolvedValue({
       organization: { id: 'org-1', name: 'テスト団体' },
       viewerRole: 'admin',
@@ -128,6 +129,7 @@ test('retries loading organization administration after a temporary failure', as
       members: [],
     });
   const api: OrganizationAdminApi = {
+    updateProfile: vi.fn(), uploadIcon: vi.fn(), removeIcon: vi.fn(),
     getAdministration,
     rotateInviteCode: vi.fn(),
     setAdministrator: vi.fn(),

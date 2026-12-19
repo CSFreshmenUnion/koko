@@ -11,7 +11,7 @@
 .topic-count { font-size:14px; color:#435f74; font-weight:600; margin-right:8px }
 .expand-topics { display:flex; align-items:center; gap:6px }
 .timeline .topic-space { flex:1; min-height:222px; display:flex; flex-direction:column; border-block:1px solid #e1edf4 }
-.topic-board { flex:1; display:grid; grid-template-rows:minmax(182px,1fr) auto; min-width:0 }
+.topic-board { flex:1; display:grid; grid-template-rows:minmax(182px,1fr) minmax(38px,auto); min-width:0 }
 .topic-board nav { display:flex; align-items:center; justify-content:center; gap:14px; font-size:13px; color:#435f74; min-height:38px }
 .timeline .topic-board nav button,.timeline .more-posts { padding:6px 14px; font-size:13px }
 .topic-stage { position:relative; isolation:isolate; overflow:clip; contain:paint; min-height:182px;

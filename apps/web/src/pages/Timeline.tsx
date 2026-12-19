@@ -256,6 +256,9 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
             <span>{expanded ? '全画面を終了' : '全画面表示'}</span>
           </button>
           <button type="button" disabled={!grouped.length} onClick={() => setLayout(value => value + 1)}>配置を戻す</button>
+          {next && <button type="button" disabled={status !== 'ready'} onClick={() => setPage({ cursor: next })}>
+            {status === 'loading' ? '読み込み中…' : 'もっと見る'}
+          </button>}
         </div>
         </section></SidebarPortal>} />
       : <ul className="post-list" aria-label="投稿一覧">
@@ -269,7 +272,7 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
         search={tag => { select(null); search(tag); }}
         update={post => setPosts(old => old.map(p => p.id === post.id ? post : p))} />
     </dialog>}
-    {status === 'loading' && <div role="status" aria-label={query ? '検索中' : '投稿を読み込み中'}>
+    {status === 'loading' && (view === 'list' || !grouped.length) && <div role="status" aria-label={query ? '検索中' : '投稿を読み込み中'}>
       <div className="skeleton" /><div className="skeleton" /></div>}
     {status === 'error' && <p role="alert">投稿を読み込めませんでした。<button onClick={() => setPage({ ...page })}>再試行</button></p>}
     {status === 'ready' && !grouped.length && !next && (query
@@ -277,7 +280,7 @@ function Results({ created, query, feed, paused, view, search, clear, memory, q,
         <p>キーワードを短くするか、タグを外して探してみてください。</p>
         <button onClick={clear}>条件をすべて解除</button></div>
       : <p role="status">まだ投稿がありません</p>)}
-    {status === 'ready' && next && <button className="more-posts" onClick={() => setPage({ cursor: next })}>もっと見る</button>}
+    {view === 'list' && status === 'ready' && next && <button className="more-posts" onClick={() => setPage({ cursor: next })}>もっと見る</button>}
   </>;
 }
 

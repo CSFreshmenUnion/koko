@@ -3,12 +3,13 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import Connection, text
 
 from app.access import Database, OrganizationId, UserId
 from app.api_errors import MEMBER_ERRORS, ApiError, ErrorResponse, error_description
 from app.posts import Author
+from app.tags import check_storable
 
 router = APIRouter(prefix="/api/v1/activities", tags=["activity-posts"], responses=MEMBER_ERRORS)
 ACTIVITY_ERRORS = {
@@ -30,7 +31,9 @@ INVALID_STATE = {409: error_description("Activity is closed", "INVALID_STATE", "
 PostKind = Literal["result", "question", "impression"]
 # PostgreSQL text cannot contain NUL.
 Content = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000, pattern=r"^[^\x00]*$")
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=2000, pattern=r"^[^\x00]*$"),
+    AfterValidator(check_storable),
 ]
 
 

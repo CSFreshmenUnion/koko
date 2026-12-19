@@ -146,6 +146,53 @@ test('related topics connect posts without a common tag', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: '関連する会話' }).getByRole('heading', { name: 'BFSの練習' })).toBeVisible();
 });
 
+test('tag-to-text matches show field keywords, an isolated post and the API reason', async ({ page }) => {
+  const code = invite('話題別表示検証');
+  const author = await member(code, '検証用作成者');
+  const reader = await member(code, '検証用参加者');
+  for (const [token, title, text, tags] of [
+    [author, 'アイコン制作', 'アプリのデザインを見直します', ['配色']],
+    [reader, '画面設計', '配色を調整してレイアウトを変えました', []],
+    [reader, '読書会', '短編小説を持ち寄ります', []],
+  ] as const) {
+    const response = await page.request.post(apiUrl + '/api/v1/posts', {
+      headers: { authorization: 'Bearer ' + token }, data: { title, body: text, tags },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  await signIn(page, reader);
+  const island = page.getByRole('region').filter({ hasText: 'アイコン制作' });
+  await expect(island.getByRole('heading', { level: 2 })).toHaveText(/\S/);
+  await expect(island.locator('.island-terms')).toHaveText(/\S/);
+  await expect(island.getByText('画面設計')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'つながり待ちの投稿' })).toBeVisible();
+  await expect(page.locator('.waiting').getByText('読書会')).toBeVisible();
+  await island.getByRole('button', { name: /画面設計/ }).press('Enter');
+  await page.getByRole('button', { name: '関連する投稿' }).click();
+  const candidate = page.getByRole('dialog').getByRole('button', { name: /アイコン制作/ });
+  await expect(candidate).toContainText('本文に話題あり：配色');
+  await expect(candidate).toContainText(/関連度 [1-9]\d*%/);
+});
+
+test('B replies to A and both can reopen the conversation after reload', async ({ browser }) => {
+  const response = '日付のフォルダを作る方法を試しました';
+  for (const token of [b, a]) {
+    const page = await browser.newPage();
+    await signIn(page, token);
+    const open = () => page.getByRole('button', { name: new RegExp(body) }).press('Enter');
+    if (token === b) {
+      await open();
+      await page.getByLabel(/^返信本文/).fill(response);
+      await page.getByRole('button', { name: '返信を送信' }).click();
+      await expect(page.getByText(response, { exact: true })).toBeVisible();
+    }
+    await page.reload();
+    await open();
+    await expect(page.getByText(response, { exact: true })).toBeVisible();
+    await page.close();
+  }
+});
+
 test('C in another organization sees neither the post nor the conversation', async ({ page }) => {
   await signIn(page, c);
   await expect(page.getByText('まだ投稿がありません')).toBeVisible();
@@ -178,4 +225,41 @@ test('375px wide, the feed fits and works from the keyboard', async ({ browser }
   await expect(dialog.getByRole('button', { name: '閉じる' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test('related failure and zero results leave editing, search, deletion and paging usable', async ({ page }) => {
+  test.setTimeout(90000);
+  const token = await member(invite('追加読み込み検証団体'), '検証E');
+  for (let i = 0; i <= 60; i++) {
+    const response = await page.request.post(apiUrl + '/api/v1/posts', {
+      headers: { authorization: 'Bearer ' + token }, data: { body: '検証記事 ' + i, tags: ['記録'] },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  await signIn(page, token);
+  await page.getByRole('button', { name: 'もっと見る', exact: true }).click();
+  await page.getByRole('button', { name: '一覧表示' }).click();
+  await expect(page.getByRole('list', { name: '投稿一覧' }).getByRole('listitem')).toHaveCount(61);
+  await page.getByRole('button', { name: 'コミュニティ表示' }).click();
+  await page.getByRole('button', { name: /検証記事 0/ }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: '投稿詳細' });
+  await page.route('**/related*', route => route.fulfill({ status: 503 }));
+  await dialog.getByRole('button', { name: '関連する投稿' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('関連する投稿を取得できませんでした');
+  await page.unroute('**/related*');
+  await dialog.getByRole('button', { name: '再試行' }).click();
+  await expect(dialog.getByText('関連する投稿がありません')).toBeVisible();
+  await dialog.getByRole('button', { name: '編集', exact: true }).click();
+  await dialog.getByLabel(/^本文/).fill('変更済みの検証記事');
+  await dialog.getByRole('button', { name: '保存する' }).click();
+  await expect(dialog.getByText('変更済みの検証記事', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('searchbox', { name: 'キーワード' }).fill('変更済み');
+  await page.getByRole('button', { name: '検索', exact: true }).click();
+  await page.getByRole('list', { name: '投稿一覧' }).getByText('変更済みの検証記事').click();
+  page.once('dialog', prompt => prompt.accept());
+  await dialog.getByRole('button', { name: '削除', exact: true }).click();
+  await expect(dialog.getByText('削除済みの投稿です')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('条件に一致する投稿がありません')).toBeVisible();
 });

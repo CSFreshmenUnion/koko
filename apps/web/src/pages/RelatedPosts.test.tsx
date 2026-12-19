@@ -23,6 +23,19 @@ it('shows API reasons in order, caps results and opens the matching reply', asyn
   expect(open).toHaveBeenCalledWith(items[1]!.post);
 });
 
+it('hides deleted candidates and zero scores while retaining the topic summary', async () => {
+  const author = { displayName: '検証用' };
+  const reason = { commonTags: [], sharedTopics: ['写真・カメラ'], summary: '近いテーマ：写真・カメラ' };
+  const send = vi.fn().mockResolvedValue(Response.json([
+    { post: { id: 'hidden', author, body: '削除済み候補', isDeleted: true }, reason, score: 99 },
+    { post: { id: 'topic', author, body: '星空撮影' }, reason, score: 0 },
+  ]));
+  render(<RelatedPosts feed={createFeed(send)} id="source" open={vi.fn()} />);
+  expect(await screen.findByText(reason.summary)).toBeVisible();
+  expect(screen.queryByText('削除済み候補')).toBeNull();
+  expect(screen.queryByText(/関連度/)).toBeNull();
+});
+
 it('can retry a failed request and show an empty result', async () => {
   const send = vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockResolvedValueOnce(Response.json([]));

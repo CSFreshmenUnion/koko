@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.activities import router as activities_router
 from app.activity_posts import router as activity_posts_router
-from app.api_errors import ApiError, error_description
+from app.api_errors import ApiError, VALIDATION_ERRORS, error_description
 from app.auth import AuthError
 from app.db import (
     DatabaseConfigurationError,
@@ -57,9 +57,14 @@ for source in (me_router,posts_router,likes_router,members_router,activities_rou
         suffix=route.path.removeprefix('/api/v1')
         if suffix=='/organizations/join':
             continue
+        org_responses = {
+            **VALIDATION_ERRORS,
+            404: error_description("Organization not found", "NOT_FOUND", "団体が見つかりません。"),
+            **route.responses,
+        }
         organization_router.add_api_route(suffix,route.endpoint,methods=list(route.methods),
             response_model=route.response_model,status_code=route.status_code,
-            responses=route.responses,tags=route.tags,name='org_'+route.name)
+            responses=org_responses,tags=route.tags,name='org_'+route.name)
 app.include_router(organization_router)
 
 

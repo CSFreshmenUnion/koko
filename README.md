@@ -74,7 +74,7 @@ pnpm dev
 
 Docker Desktop または Docker Engine と Compose plugin が必要です。
 
-初回は Docker が image を取得し、`workspace` が pnpm workspace 全体を install します。起動完了まで少し時間がかかります。2回目以降は volume 内の依存を再利用します。
+初回は Docker が image を取得し、`workspace` が pnpm workspace 全体を install します。起動完了まで少し時間がかかります。2回目以降は volume 内の依存を再利用し、`web` は起動のたびに lockfile と同期します。
 
 ### アプリ本体だけを操作
 

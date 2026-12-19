@@ -21,11 +21,17 @@ class AuthError(Exception):
         self.status = status
 
 
+def _is_valid_token(token: str) -> bool:
+    # Reject values that cannot form a valid HTTP header (control chars, whitespace,
+    # non-ASCII) as client errors instead of letting urllib raise ValueError (-> 503).
+    return bool(token) and all("!" <= char <= "~" for char in token)
+
+
 def get_authenticated_user_id(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
     request: Request = None,
 ) -> UUID:
-    if credentials is None:
+    if credentials is None or not _is_valid_token(credentials.credentials):
         raise AuthError(401)
     if not BEARER_TOKEN_PATTERN.fullmatch(credentials.credentials):
         raise AuthError(401)

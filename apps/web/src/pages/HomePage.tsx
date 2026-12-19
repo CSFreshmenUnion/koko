@@ -177,7 +177,7 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
     <OpenProfile.Provider value={accounts ? id => navigate(url(id === viewer ? '/me' : '/members/' + encodeURIComponent(id))) : null}>
     {rankingPage && ranking ? <>
       <button onClick={() => navigate(home)}>ホームに戻る</button>
-      <ActivityRanking api={ranking} />
+      <ActivityRanking api={ranking} viewer={viewer} />
     </> : managing && admin ? <>
       <button onClick={() => navigate(home)}>ホームに戻る</button>
       <OrganizationAdminPage api={admin} back={() => navigate(home)} changed={organizationChanged} onDirtyChange={setDirty} />

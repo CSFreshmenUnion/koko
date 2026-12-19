@@ -28,6 +28,7 @@ type Props = {
   accounts?: Accounts;
   admin?: OrganizationAdminApi;
   ranking?: ActivityRankingApi;
+  leave?: (destination: string) => void;
   viewer?: string;
   member: string;
   logout?: () => void;
@@ -69,7 +70,7 @@ export function useBubbleMotion(scope?: string) {
   return { paused: manualPause || reduced, reduced, toggle };
 }
 
-export default function HomePage({ feed, failure, accounts, admin, ranking, viewer, draftScope, organization, organizationChanged, ...sidebar }: Props) {
+export default function HomePage({ feed, failure, accounts, admin, ranking, leave, viewer, draftScope, organization, organizationChanged, ...sidebar }: Props) {
   const motion = useBubbleMotion(draftScope);
   const preview = import.meta.env.DEV && !sidebar.logout;
   const base = organization ? '/orgs/' + encodeURIComponent(organization.id) : '';
@@ -145,6 +146,13 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  // 団体の外（団体一覧・全体プロフィール）へ出る遷移。未保存確認を通し、キャンセル時は留まる。
+  function leaveTo(destination: string) {
+    if (!confirmLeave(dirty)) return;
+    if (leave) leave(destination);
+    else location.assign(destination);
+  }
+
   function navigate(path: string, replace = false, topic?: string) {
     if (!confirmLeave(dirty)) return;
     setInitialTag('');
@@ -159,7 +167,7 @@ export default function HomePage({ feed, failure, accounts, admin, ranking, view
     pageTitle={pageTitle} organization={organization} organizationList={organization && '/organizations'}
     globalProfile={organization && '/account'}
     administration={admin && organization && (organization.isOwner || organization.role === 'admin') ? url('/admin') : undefined}
-    adminActive={managing} navigate={navigate}
+    adminActive={managing} navigate={path => path === '/organizations' || path === '/account' ? leaveTo(path) : navigate(path)}
     logout={sidebar.logout && (() => { if (confirmLeave(dirty)) sidebar.logout?.(); })}
     members={accounts && viewer ? url('/members') : undefined} discovering={discovering}
     ranking={ranking ? url('/ranking') : undefined}

@@ -1,5 +1,7 @@
 # 2人で会話が続くかの確認（Issue #32）
 
+この文書は実施時点の検証履歴。現在はmain 76c1ad4・クラウド0013・API350/Web90/E2E42件まで更新済み。[現在地](status.md)を優先し、当時の未マージ/移行前表記を現状と扱わない。実OAuthは未確認。
+
 確認日 2026-12-18、origin/main 0210dbc から分岐。実API（FastAPI）と一時PostgreSQLを使用。
 Supabase Authは `apps/api/app/auth.py` と同じ `/auth/v1/user` 応答を返すローカルの代役で置き換えた。本番コードは変えていない。
 

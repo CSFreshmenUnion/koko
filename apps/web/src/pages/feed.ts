@@ -3,7 +3,7 @@ export type Post = Reaction & {
   isDeleted?: boolean; updatedAt?: string | null;
   replyToId?: string | null; rootPostId?: string | null;
   id: string; title: string | null; body: string; tags: string[];
-  author: { id?: string; displayName: string }; createdAt: string; replyCount: number;
+  author: { id?: string; displayName: string; avatarUrl?: string | null }; createdAt: string; replyCount: number;
 };
 export type Page = { items: Post[]; nextCursor: string | null };
 export type Draft = { body: string; title?: string; tags: string[]; replyToId?: string };

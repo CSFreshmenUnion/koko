@@ -1,6 +1,6 @@
 # SupabaseクラウドDBへの切り替え
 
-最新状態（2026-12-19）：`main`（`47b0095`）およびクラウド DB `0013_organization_admin` まで反映・稼働済み（F13/F14 移行前バックアップ、全15テーブル件数/SHA-256照合、承認済み既存作成者1組設定、RLS/TLS確認、および `--check-schema --check-tls` での `remote TLS active` 確認完了）。移行前バックアップとレポートは共有 root の Git 対象外 `.env.cloud-backup/` に保持。現在地の入口は [status.md](status.md) を参照。
+最新状態（2026-12-19）：`main`（`76c1ad4`）およびクラウド DB `0013_organization_admin` まで反映済み（稼働確認は当時の記録）（F13/F14 移行前バックアップ、全15テーブル件数/SHA-256照合、承認済み既存作成者1組設定、RLS/TLS確認、および `--check-schema --check-tls` での `remote TLS active` 確認完了）。移行前バックアップとレポートは共有 root の Git 対象外 `.env.cloud-backup/` に保持。現在地の入口は [status.md](status.md) を参照。
 
 
 ## 保存先

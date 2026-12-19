@@ -1,14 +1,16 @@
 # F01 認証・団体参加
 
+統合基準（2026-12-19）：main 76c1ad4、クラウド0013。FE/BE接続と自動受入（API350/Web90/E2E42件）は完了。実OAuth・実認証複数人の手動通しと公開保留は別。[現在地](../status.md)を参照。
 
 
-F13の新フローは機能ブランチに実装済み。ログイン→全体プロフィール自動作成→所属一覧→団体ホーム。未所属者だけが自分で招待参加へ進む。以下の旧単一所属フローは互換APIの説明で、画面の現在地はF13を優先する。
+
+F13の新フローはmain反映・自動受入済み。ログイン→全体プロフィール自動作成→所属一覧→団体ホーム。未所属者だけが自分で招待参加へ進む。以下の旧単一所属フローは互換APIの説明で、画面の現在地はF13を優先する。
 
 状態: 基本APIと画面はmain実装済み。実Supabase/検証環境の通し確認は未完了。対応 #2/#7。
 
 ## 処理
 
-現在の対象はGoogle・メールリンク・Discord・GitHub・Slack。最新指示でApple/Azureは保留、X/Twitter/Spotifyは対象から削除。APIはSupabaseが検証したUUIDを共通利用し、プロバイダー別の認証APIやDB列を追加しない。外部metadataを所属/権限に利用しない。詳細・設定手順・未完了範囲は[auth-providers.md](../auth-providers.md)。今回フロントコードは変更しない。
+現在の対象はGoogle・メールリンク・Discord・GitHub・Slack。最新指示でApple/Azureは保留、X/Twitter/Spotifyは対象から削除。APIはSupabaseが検証したUUIDを共通利用し、プロバイダー別の認証APIやDB列を追加しない。外部metadataを所属/権限に利用しない。詳細・設定手順・未完了範囲は[auth-providers.md](../auth-providers.md)。フロントの採用5方式接続とPKCE/復帰の自動受入はPR #130/#140で完了。
 
 /loginでSupabase Googleログインし、BearerトークンをFastAPIへ渡す。GET /meで所属を確認、未所属は/onboardingで招待参加、初期表示名1〜30字をPATCH /meへ保存。完了後はホームへ進む。1人1団体、二重参加409、無効コード404、毎分10試行を超えると429。
 

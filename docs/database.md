@@ -1,5 +1,7 @@
 # DB仕様
 
+統合基準（2026-12-19）：main 76c1ad4、クラウド0013。FE/BE接続と自動受入（API350/Web90/E2E42件）は完了。実OAuth・実認証複数人の手動通しと公開保留は別。[現在地](status.md)を参照。
+
 クラウドおよび `main` は `0013_organization_admin` まで適用・反映済み（事前バックアップ・15テーブル照合・RLS/TLS確認・承認済み既存owner1組の作成者/管理者設定完了）。[F13](features/F13-multi-organization.md)・[F14](features/F14-organization-administration.md)。
 
 更新: 2026-12-19。PostgreSQL。実スキーマの正は対象コードの `apps/api/migrations/versions/`。

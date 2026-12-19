@@ -53,16 +53,23 @@ export default function Likes({ feed, search }: { feed: Feed; search: (tag: stri
   }, [feed, page, restart]);
 
   useEffect(() => {
+    let scheduled: number | undefined;
     const sync = () => {
-      if (document.visibilityState === 'visible') restart();
+      window.clearTimeout(scheduled);
+      if (document.visibilityState === 'visible') scheduled = window.setTimeout(restart, 40);
     };
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('pageshow', sync);
+    window.addEventListener('focus', sync);
+    const unsubscribe = feed.watchLikes?.(sync);
     return () => {
+      unsubscribe?.();
+      window.clearTimeout(scheduled);
+      window.removeEventListener('focus', sync);
       document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('pageshow', sync);
     };
-  }, [restart]);
+  }, [feed, restart]);
 
   const seen = useRef(change);
   useEffect(() => {

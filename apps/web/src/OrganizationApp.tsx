@@ -105,12 +105,12 @@ export default function OrganizationApp({ request, identity, logout, authFailure
     return {
       abort: () => controllers.forEach(controller => controller.abort()),
       send,
-      feed: createFeed(send),
+      feed: createFeed(send, orgId ? identity + ':' + orgId : undefined),
       accounts: createAccounts(send),
       ranking: createActivityRanking(send),
       admin: createOrganizationAdmin(send),
     };
-  }, [orgId, request]);
+  }, [orgId, request, identity]);
   useEffect(() => () => scoped.abort(), [scoped]);
   const [membership, setMembership] = useState<{ orgId: string; profile: Account }>();
   const member = membership && membership.orgId === orgId ? membership.profile : undefined;

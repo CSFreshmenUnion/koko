@@ -13,6 +13,19 @@ const root = { id: 'a', title: null, body: '写真の話', tags: [], author: { i
 const reply = { ...root, id: 'b', rootPostId: 'a', replyToId: 'a', body: '撮影しました' };
 const page = (items: typeof root[], nextCursor: string | null = null) => Response.json({ items, nextCursor });
 
+it('notifies only other tabs for this user and organization after a successful like', async () => {
+  const changed = vi.fn(), otherOrg = vi.fn(), otherUser = vi.fn();
+  const send = vi.fn().mockResolvedValueOnce(Response.json({ likedByMe: false, likeCount: 1 }));
+  const watch = (scope: string, fn: () => void) => createFeed(send, scope).watchLikes!(fn);
+  const stop = [watch('a:one', changed), watch('a:two', otherOrg), watch('b:one', otherUser)];
+  try {
+    await createFeed(send, 'a:one').like(root);
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+    expect(otherOrg).not.toHaveBeenCalled();
+    expect(otherUser).not.toHaveBeenCalled();
+  } finally { stop.forEach(close => close()); }
+});
+
 it('refreshes the first page on edit and deletion and keeps a failed unlike visible', async () => {
   const edited = { ...root, body: '更新後' };
   const send = vi.fn().mockResolvedValueOnce(page([root]))
@@ -97,11 +110,12 @@ it('retries failures, handles an invalid cursor and reloads after removing the l
   expect(await screen.findByText('まだいいねした投稿や返信はありません')).toBeVisible();
 });
 
-it('refreshes likes when returning from another tab', async () => {
+it.each(['focus', 'visibilitychange'])('refreshes likes once on %s', async event => {
   const send = vi.fn().mockResolvedValueOnce(page([root])).mockResolvedValueOnce(page([]));
   render(<Likes feed={createFeed(send)} search={vi.fn()} />);
   expect(await screen.findByText(root.body)).toBeVisible();
-  fireEvent(document, new Event('visibilitychange'));
+  if (event === 'visibilitychange') fireEvent(document, new Event(event));
+  fireEvent(window, new Event('focus'));
   expect(await screen.findByText('まだいいねした投稿や返信はありません')).toBeVisible();
   expect(send).toHaveBeenCalledTimes(2);
 });

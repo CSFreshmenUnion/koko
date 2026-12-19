@@ -108,7 +108,7 @@ export default function Timeline({ feed, created, compose, initialTag, memory, m
               onClick={() => choose(name)}><Icon name={name} /><span>{label}</span></button>;
           })}
         </div>}
-        {view === 'bubbles' && <button disabled={reduced} onClick={toggle}>
+        {!query && view === 'bubbles' && <button disabled={reduced} onClick={toggle}>
           {reduced ? 'OS設定で停止中' : paused ? '動きを再開' : '動きを止める'}
         </button>}
       </div>

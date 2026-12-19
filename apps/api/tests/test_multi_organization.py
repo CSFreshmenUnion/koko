@@ -98,10 +98,26 @@ def test_join_copies_once_and_global_remains_private(world):
     with world.engine.begin() as db:
         from app.invitations import hash_invite_code
         db.execute(text('UPDATE organizations SET invite_code_hash=:hash WHERE id=:id'),{'hash':hash_invite_code('code-b'),'id':b})
+        icon_version = uuid4()
+        db.execute(text("UPDATE organizations SET description='団体紹介' WHERE id=:id"), {'id': b})
+        db.execute(
+            text("INSERT INTO organization_icons (organization_id, version, content) VALUES (:org, :version, :content)"),
+            {'org': b, 'version': icon_version, 'content': b'fictional icon'},
+        )
     response=client.post('/api/v1/account/organizations/join',json={'inviteCode':'code-b'})
     assert response.status_code==201,response.text
     assert response.json()['profile']['displayName']=='Template'
     assert response.json()['profile']['tags']==[]
+    joined_org = response.json()['organization']
+    assert {key: value for key, value in joined_org.items() if key != 'joinedAt'} == {
+        'id': str(b),
+        'name': 'B',
+        'description': '団体紹介',
+        'iconVersion': str(icon_version),
+        'role': 'member',
+        'isOwner': False,
+    }
+    assert joined_org['joinedAt']
     assert client.post('/api/v1/account/organizations/join',json={'inviteCode':'code-b'}).status_code==409
     client.patch('/api/v1/account',json={'displayName':'Changed'})
     assert client.get(f'/api/v1/orgs/{b}/me').json()['displayName']=='Template'

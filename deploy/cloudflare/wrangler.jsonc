@@ -1,0 +1,15 @@
+{
+  "name": "koko",
+  "account_id": "1434523a2cd611ef5a087114aec475bc",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "koko.kurimogo.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "../../apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "vars": { "API_ORIGIN": "https://koko-api.kurimogo.dev" }
+}

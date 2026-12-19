@@ -19,3 +19,14 @@ export default function OrganizationLink(props: Props) {
       onClick();
     }}>{children}</a>;
 }
+
+/** 通常の左クリックだけ SPA 遷移し、修飾キー付き・中クリックは新しいタブ等のブラウザ既定動作に任せるリンク。 */
+export function SpaLink({ href, navigate, children, className }: {
+  href: string; navigate: (href: string) => void; children: ReactNode; className?: string;
+}) {
+  return <a href={href} className={className} onClick={event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(href);
+  }}>{children}</a>;
+}

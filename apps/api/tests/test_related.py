@@ -51,8 +51,37 @@ def test_related_posts_exclude_source_viewer_and_other_organizations(world, feed
     post(viewer, ["Python"])
     post(world.user(world.organization("別団体")), ["Python"])
     assert related(source) == []
-    reply = post(other, ["Python"], replyToId=source)
-    assert related(source) == [(reply, ["Python"])]
+    source_reply = post(other, ["Python"], replyToId=source)
+    assert related(source) == []
+    assert related(source_reply) == []
+    candidate_root = post(other, ["unrelated"])
+    candidate_reply = post(other, ["Python"], replyToId=candidate_root)
+    assert related(source_reply) == [(candidate_reply, ["Python"])]
+
+
+def test_related_candidate_limit_counts_threads_not_replies(world, feed):
+    viewer, other, post, related = feed
+    source = post(viewer, ["Python"])
+    older_candidate = post(other, ["Python"])
+    busy_thread = post(other, ["unrelated"])
+    with world.engine.begin() as connection:
+        connection.execute(
+            text("""
+                INSERT INTO feed_posts (organization_id, author_id, body, reply_to_id, root_post_id, created_at)
+                SELECT :org, :author, 'noise', :root, :root,
+                       TIMESTAMPTZ '2026-12-20 00:00:00+00' + n * INTERVAL '1 second'
+                FROM generate_series(1, 110) AS series(n)
+            """),
+            {"org": world.organizations[0], "author": other, "root": busy_thread},
+        )
+        connection.execute(
+            text("""
+                UPDATE feed_posts SET created_at = TIMESTAMPTZ '2020-01-01 00:00:00+00'
+                WHERE id = :id
+            """),
+            {"id": older_candidate},
+        )
+    assert related(source) == [(older_candidate, ["Python"])]
 
 
 def test_related_posts_ignore_letter_case_and_keep_source_spelling(feed):

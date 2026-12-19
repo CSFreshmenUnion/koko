@@ -5,5 +5,5 @@ export default function Avatar({ profile }: { profile: { displayName: string; av
   const url = profile.avatarUrl;
   return url && url !== failed
     ? <img className="profile-avatar" src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(url)} />
-    : <span className="profile-avatar" aria-hidden="true">{Array.from(profile.displayName)[0]}</span>;
+    : <span className="profile-avatar" aria-hidden="true">{Array.from(profile.displayName.trim())[0] ?? '?'}</span>;
 }

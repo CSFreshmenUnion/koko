@@ -151,3 +151,18 @@ def test_http_endpoints_preserve_401_and_503_envelopes_on_auth_failures(monkeypa
         unavailable_res = client.get("/api/v1/account", headers={"Authorization": "Bearer valid-looking-token"})
     assert unavailable_res.status_code == 503
     assert unavailable_res.json()["error"]["code"] == "AUTH_UNAVAILABLE"
+
+
+@pytest.mark.parametrize("token", ["bad\ntoken", "bad\rtoken", "bad\x00token", "bad\x7ftoken", "トークン", "bad token", ""])
+def test_malformed_bearer_token_returns_401_without_calling_auth(monkeypatch, token):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.invalid")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "test-key")
+
+    def unexpected_urlopen(request, timeout):
+        raise AssertionError("urlopen must not be called for malformed tokens")
+
+    monkeypatch.setattr(auth, "urlopen", unexpected_urlopen)
+
+    with pytest.raises(auth.AuthError) as raised:
+        auth.get_authenticated_user_id(HTTPAuthorizationCredentials(scheme="Bearer", credentials=token))
+    assert raised.value.status == 401

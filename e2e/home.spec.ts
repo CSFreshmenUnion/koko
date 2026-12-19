@@ -46,6 +46,11 @@ test('home tools live in the sidebar and remain reachable when collapsed or on m
   const drawer = page.getByRole('dialog', { name: 'メニュー' });
   await expect(drawer.getByRole('searchbox', { name: 'キーワード' })).toBeVisible();
   await expect(drawer.getByRole('button', { name: '全画面表示' })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole('dialog', { name: 'メニュー' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'サイドバーを折りたたむ' })).toBeEnabled();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByRole('button', { name: 'メニューを開く' })).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('dragging a bubble moves it without opening it, then clicking opens it', async ({ page }) => {

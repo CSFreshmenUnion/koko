@@ -213,8 +213,18 @@ def read_page(
     filters = " AND p.deleted_at IS NULL" if root_id is None else ""
     if q is not None:
         # strpos keeps %, _ and \ literal.
-        filters += " AND (strpos(lower(p.title), lower(:q)) > 0 OR strpos(lower(p.body), lower(:q)) > 0)"
-        params["q"] = q
+        filters += """
+            AND (
+                strpos(normalize(lower(coalesce(p.title, '')), NFKC), normalize(lower(:q), NFKC)) > 0
+                OR strpos(normalize(lower(p.body), NFKC), normalize(lower(:q), NFKC)) > 0
+                OR EXISTS (
+                    SELECT 1 FROM feed_post_tags search_tag
+                    WHERE search_tag.post_id = p.id
+                      AND strpos(normalize(lower(search_tag.tag), NFKC), normalize(lower(:q), NFKC)) > 0
+                )
+            )
+        """
+        params["q"] = normalize_tag(q)
     if tag is not None:
         filters += " AND EXISTS (SELECT 1 FROM feed_post_tags t WHERE t.post_id = p.id AND lower(t.tag) = lower(:tag))"
         params["tag"] = tag
@@ -238,7 +248,7 @@ PageLimit = Annotated[int, Query(ge=1, le=100)]
 @router.get("", responses=NOT_FOUND)
 def list_posts(
     user_id: UserId, organization_id: OrganizationId, connection: Database,
-    q: Annotated[SearchText | None, Query(description="タイトルか本文の部分一致。大文字小文字を区別しない。")] = None,
+    q: Annotated[SearchText | None, Query(description="タイトル・本文・タグのNFKC正規化後の部分一致。大文字小文字を区別しない。")] = None,
     tag: Annotated[TagText | None, Query(description="タグの一致。大文字小文字を区別しない。正規化後1〜30字。")] = None,
     cursor: UUID | None = None, limit: PageLimit = 20,
 ) -> PostPage:
@@ -360,12 +370,45 @@ def list_related_posts(
     if source.isDeleted:
         return []
     rows = connection.execute(
-        text(POST_SELECT + """
-            AND p.deleted_at IS NULL AND p.id <> :source AND p.author_id <> :viewer
+        text("""
+            WITH candidate_roots AS (
+                SELECT root.id
+                FROM feed_posts root
+                WHERE root.organization_id = :org AND root.root_post_id IS NULL
+                  AND root.deleted_at IS NULL AND root.id <> :source_root
+                  AND (
+                      root.author_id <> :viewer
+                      OR EXISTS (
+                          SELECT 1 FROM feed_posts visible_reply
+                          WHERE visible_reply.organization_id = :org
+                            AND visible_reply.root_post_id = root.id
+                            AND visible_reply.deleted_at IS NULL
+                            AND visible_reply.author_id <> :viewer
+                      )
+                  )
+                ORDER BY root.created_at DESC, root.id DESC
+                LIMIT 100
+            ), candidate_replies AS (
+                SELECT reply.id
+                FROM feed_posts reply
+                JOIN candidate_roots root ON root.id = reply.root_post_id
+                WHERE reply.organization_id = :org AND reply.deleted_at IS NULL
+                  AND reply.author_id <> :viewer
+                ORDER BY reply.created_at DESC, reply.id DESC
+                LIMIT 100
+            ), candidate_ids AS (
+                SELECT id FROM candidate_roots
+                UNION ALL
+                SELECT id FROM candidate_replies
+            )
+        """ + POST_SELECT + """
+            AND p.deleted_at IS NULL
+            AND p.id IN (SELECT id FROM candidate_ids)
+            AND COALESCE(p.root_post_id, p.id) <> :source_root
+            AND p.author_id <> :viewer
             ORDER BY p.created_at DESC, p.id DESC
-            LIMIT 100
         """),
-        {"org": organization_id, "viewer": user_id, "source": post_id},
+        {"org": organization_id, "viewer": user_id, "source_root": source.rootPostId or source.id},
     ).mappings().all()
     candidates = [Post.model_validate(row) for row in rows]
     if not candidates:

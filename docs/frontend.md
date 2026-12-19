@@ -8,9 +8,11 @@
 - 「テーマのアニメーション」は `koko-effects` の `on` / `off` で保存する。オフでもテーマの配色は維持する。OSの視差効果軽減が有効なときも演出を止める。ホームの浮遊停止は別に管理する。
 - 切り替え時はAPI呼び出しやページ遷移を行わず、下書き・検索・泡の位置を維持する。端末間同期や音声再生は行わない。
 
-更新：2026-12-19（`main` `76c1ad4` / PR #140まで反映済み）。F13の所属一覧・全体/団体プロフィール・2タブ分離に加え、F14の団体作成（`/organizations/new`：発行時のみ招待コード表示・コピー、localStorage/URL 非保存、二重送信防止）と団体管理画面（`/orgs/:id/admin`：作成者は招待コード再発行＋管理者指定/解除、指定管理者は招待コード再発行のみ）を実装済み（[F14](features/F14-organization-administration.md)）。
+更新：2026-12-19（`main` `65e669a` / PR #155まで反映済み）。F13の所属一覧・全体/団体プロフィール・2タブ分離に加え、F14の団体作成（`/organizations/new`：発行時のみ招待コード表示・コピー、localStorage/URL 非保存、二重送信防止）と団体管理画面（`/orgs/:id/admin`：作成者は招待コード再発行＋管理者指定/解除、指定管理者は招待コード再発行のみ）を実装済み（[F14](features/F14-organization-administration.md)）。
 
 さらに PR #137 でコミュニティ取得失敗時の通常一覧フォールバック再試行（`CommunityField.tsx`）、団体管理画面の初回ロード失敗時再試行・作成フォームの `required` / `aria-describedby` 対応（`OrganizationAdmin.tsx`）、キーボード再試行テスト（79件）、および 375px モバイルプロフィール編集 E2E（`e2e/home.spec.ts`）を反映済み。
+
+F15（`feat/organization-settings`）では、作成者・指定管理者向けの団体プロフィール・アイコン編集画面（`OrganizationProfileEditor.tsx`：`htmlFor`/`id` ラベル明示、形式/2MB検証、プレビュー、二重送信防止、未保存離脱確認）、および認証付き `fetch` から Blob URL を生成・破棄する非公開アイコン表示（`OrganizationIcon.tsx`：所属一覧・団体ヘッダー・管理画面共通、未設定/失敗時は頭文字代替）を実装。あわせて管理画面表示中にサイドバーの「ホーム」リンクが機能するよう `Sidebar.tsx` / `HomePage.tsx` の `managing` 状態を修正済み。
 
 状態: PR #128/#130〜#134/#136/#140をmainへ統合済み。全体/団体プロフィール・招待参加・団体URL・作者情報更新・タブ分離の画面接続と自動受入は完了。Web90件・E2E42件成功。実OAuthと実Supabase認証での複数人通しは#57/#99/#100/#127へ残す。
 

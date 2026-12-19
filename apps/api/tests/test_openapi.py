@@ -78,6 +78,10 @@ def test_all_request_body_schemas_forbid_additional_properties():
             body = operation.get("requestBody")
             if not body:
                 continue
+            if "application/json" not in body["content"]:
+                assert path.endswith('/icon') and method == 'put'
+                assert set(body['content']) == {'image/png', 'image/jpeg', 'image/webp'}
+                continue
             ref = body["content"]["application/json"]["schema"]["$ref"]
             schema_name = ref.removeprefix("#/components/schemas/")
             checked.add(schema_name)

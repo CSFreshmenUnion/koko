@@ -2,7 +2,7 @@
 
 現在の基準版：`main`（PR #140 / `76c1ad4`）・クラウド DB `0013_organization_admin` 稼働中・公開サーバーの外部ホスティング（#101）はユーザー指示により保留中。実装場所・検証結果・残作業の入口は [status.md](status.md) を参照。
 
-F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md) を参照。不要となった一時引継ぎ書（`antigravity-handover.md` / `backend-handover.md` / `copilot-ux-polish-handover.md` / `pr41-next-steps.md`）は整理・削除済み。
+F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-organization-issues.md)、F14は [仕様](features/F14-organization-administration.md)、F15（団体プロフィール・非公開アイコン設定、PR #155 マージ・クラウド `0014` 稼働済み）は [仕様](features/F15-organization-settings.md) を参照。不要となった一時引継ぎ書（`antigravity-handover.md` / `backend-handover.md` / `copilot-ux-polish-handover.md` / `pr41-next-steps.md`）は整理・削除済み。
 
 バックエンドの監査結果・新規Issue14件の投稿案は [backend-audit.md](backend-audit.md)。承認後にIssue #88〜#101登録済みであり、改善案を決定済み仕様と扱わない。
 
@@ -30,6 +30,7 @@ F13は [仕様](features/F13-multi-organization.md) と [Issue対応](multi-orga
 | [F11 共有フィールド](features/F11-shared-feed.md) | 現行MVPの投稿・返信・関連候補 |
 | [F12 アカウント・交流・投稿管理](features/F12-account-social-management.md) | main実装済みの契約・クラウド適用・残る実環境確認 |
 | [F14 団体作成・管理](features/F14-organization-administration.md) | 団体作成・招待コード再発行・作成者/指定管理者権限の仕様と受入条件 |
+| [F15 団体プロフィール・アイコン設定](features/F15-organization-settings.md) | 作成者/指定管理者による団体名・紹介・非公開アイコン（PNG/JPEG/WebP 2MB→256px PNG）管理の仕様と受入条件 |
 | [tests.md](tests.md) | 受入テスト |
 | [non-functional.md](non-functional.md) | 非機能要件と表現のルール |
 | [demo.md](demo.md) | デモシナリオ |

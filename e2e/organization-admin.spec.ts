@@ -62,6 +62,7 @@ async function signInAs(page: import('@playwright/test').Page, name: string) {
 }
 
 test('owner creates organization, delegates admin to rotate invite code, and revokes admin access', async ({ browser }) => {
+  test.setTimeout(90_000);
   const contextA = await browser.newContext();
   const contextB = await browser.newContext();
   const contextC = await browser.newContext();
@@ -96,6 +97,27 @@ test('owner creates organization, delegates admin to rotate invite code, and rev
     await expect(pageA.getByRole('link', { name: '団体管理' })).toBeVisible();
     const orgUrl = new URL(pageA.url()).pathname.replace(/\/home$/, '');
     await expect(codeLocatorA).toHaveCount(0);
+
+    // The same private icon is visible in administration and the organization header after reload.
+    await pageA.getByRole('link', { name: '団体管理', exact: true }).click();
+    await pageA.getByLabel('団体名', { exact: true }).fill('F15 団体プロフィール');
+    await pageA.getByLabel('団体紹介', { exact: true }).fill('勉強と制作の記録を共有する架空団体です。');
+    await pageA.getByRole('button', { name: '基本情報を保存', exact: true }).click();
+    await expect(pageA.getByRole('status')).toContainText('団体プロフィールを保存しました');
+    const organizationNav = pageA.getByRole('navigation', { name: '団体メニュー' });
+    await expect(organizationNav).toContainText('F15 団体プロフィール');
+    await pageA.getByLabel('アイコン画像', { exact: true }).setInputFiles({ name: 'fictional-icon.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGNkYGhgwAaYsIoOWgkAaYgAkK2VydMAAAAASUVORK5CYII=', 'base64') });
+    await pageA.getByRole('button', { name: 'アイコンをアップロード', exact: true }).click();
+    await expect(organizationNav.locator('img.organization-icon')).toHaveAttribute('src', /^blob:/);
+    await pageA.reload();
+    await expect(organizationNav.locator('img.organization-icon')).toHaveAttribute('src', /^blob:/);
+    await pageA.setViewportSize({ width: 375, height: 812 });
+    expect(await pageA.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await pageA.getByRole('button', { name: '標準アイコンに戻す', exact: true }).click();
+    await expect(organizationNav.locator('img.organization-icon')).toHaveCount(0);
+    await pageA.setViewportSize({ width: 1280, height: 800 });
+    await pageA.getByRole('link', { name: 'ホーム', exact: true }).click();
 
     // Member B joins using initial code and cannot access administration.
     await signInAs(pageB, 'Member User');
@@ -143,6 +165,9 @@ test('owner creates organization, delegates admin to rotate invite code, and rev
     // Appointed admin B can rotate invite code, cannot manage roles.
     await pageB.goto(`${orgUrl}/admin`);
     await expect(pageB.getByRole('button', { name: '招待コードを再発行' })).toBeVisible();
+    await pageB.getByLabel('団体紹介', { exact: true }).fill('指定管理者が紹介文を更新しました。');
+    await pageB.getByRole('button', { name: '基本情報を保存', exact: true }).click();
+    await expect(pageB.getByRole('status')).toContainText('団体プロフィールを保存しました');
     await expect(pageB.getByRole('button', { name: '管理者に指定' })).toHaveCount(0);
     await expect(pageB.getByRole('button', { name: '管理者を解除' })).toHaveCount(0);
     await pageB.getByRole('button', { name: '招待コードを再発行' }).click();

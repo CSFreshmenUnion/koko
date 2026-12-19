@@ -1,6 +1,6 @@
 # 現在の実装・検証状況
 
-更新：2026-12-19。基準コードはmain `76c1ad4`（PR #140まで）。文書の入口は[README](README.md)。
+更新：2026-12-19。基準コードはmain `65e669a`（PR #155 F15まで）。文書の入口は[README](README.md)。
 
 | 対象 | 現在地 |
 | --- | --- |
@@ -8,16 +8,18 @@
 | 投稿と交流 | コミュニティ泡/一覧/検索、投稿・返信・関連理由/スコア、本人いいね一覧、団体内フォロー、本人編集・会話を保持する削除を画面接続済み |
 | F13 | 複数所属、全体プロフィール自動設定と団体への初期コピー/独立編集、所属一覧、団体別URLとAPI、2タブ分離・全タブログアウトを実装・自動受入済み |
 | F14 | 共通画面で団体作成、発行時だけのコード表示、固定作成者/指定管理者、コード再発行と旧コード無効化を実装・自動受入済み |
+| F15 | PR #155（`65e669a`）で `main` 反映・クラウド `0014_organization_settings` 適用・通常サービス（`47310`/`47311`）再起動まで完了（作成者/指定管理者による団体名・紹介編集、PNG/JPEG/WebP 2MiB→256px PNG非公開アイコン・RLS・Bearer必須配信・所属一覧/ヘッダー/管理画面反映、[F15仕様](features/F15-organization-settings.md)） |
 | FE改善 | 全体プロフィール案内/入力保持、参加時再送防止、団体別リンク、作者情報更新/共通Avatar、タブ別検索/会話/下書き復元を反映済み |
-| クラウドDB | 0013_organization_admin適用済み。バックアップ・15テーブル照合・承認済み既存作成者1組の割当・RLS/TLS確認の記録あり。今回の資料更新でDB変更なし |
+| クラウドDB | `0014_organization_settings` まで適用済み。事前バックアップ `cloud-before-f15-20261219T071117Z.dump`（`pg_restore --list` 検証済み）・元15テーブルの件数/SHA-256照合一致・全16テーブル RLS/TLS 確認済み |
 | 認証 | メール/Google/Discord/GitHub/Slackの設定有効。メール実利用1人の過去記録あり。4OAuthの実ブラウザ完了は未確認 |
 | Issue | 開発/企画79件の最新状態を同期、6件（#106/#117〜#121）を完了クローズ。OPENは9件。題名・担当・ラベルは維持。相談/テスト10件は無変更 |
 | 公開 | 外部ホスティングはユーザー指示により保留。ローカルWeb/API＋クラウドDBを利用する構成 |
-| 稼働状態 | 12/19 13:30頃、main 42720aeで通常Web47310/API47311を起動。Web経由ready200、DB/schema/TLS正常、匿名API401、PC/375px表示を確認。隔離Web47520/API47522・テストDBは停止済み。詳細は[runtime-verification](runtime-verification.md) |
+| 稼働状態 | 12/19、PR #155（`65e669a`）で通常Web47310/API47311を再起動。Web経由 `/api/ready` 200（`database=ok`/`schema=ok`）、未認証 `/api/v1/account` 401、OpenAPI への F15 3ルート反映、`/organizations` 200 を確認。隔離Web47520/API47522は停止済み |
 
 ## 最新の検証結果
 
-- API350件、Web90件、型チェック成功。専用ローカルDBでAPI全件を実行、skipなし。
+- F15（`feat/organization-settings`）：API **372 passed / skip なし**（`koko_latest_test`・`0014`）、Web **14ファイル・98 passed**、`tsc --noEmit && vite build` 成功、隔離 Playwright E2E `organization-admin.spec.ts` **1 passed (7.2s)**。
+- main（`76c1ad4` 時点）：API350件、Web90件、型チェック成功。専用ローカルDBでAPI全件を実行、skipなし。
 - 最終固定コミットのPlaywright42件を1ワーカーで一括実行し全件成功、skipなし。代役Authと専用ローカルDBを使用。
 - 最終統合候補のWeb本番ビルド成功。共有mainでPlasmic/Storybookを含む全体ビルド成功。各対象PRのCI成功確認後にマージ。
 - E2Eは実OAuth・実Supabase認証複数人確認の代わりではない。詳細は[tests](tests.md)、[デモ](demo.md)。

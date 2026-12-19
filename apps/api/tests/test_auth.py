@@ -17,6 +17,18 @@ def test_missing_token():
     assert error.value.status == 401
 
 
+@pytest.mark.parametrize("token", ["", "has space", "bad\r\nheader", "control\x7f", "日本語"])
+def test_invalid_bearer_tokens_are_rejected_before_upstream_call(monkeypatch, token):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.invalid")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "test-key")
+    monkeypatch.setattr(auth, "urlopen", lambda *_args, **_kwargs: pytest.fail("invalid token reached Supabase"))
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+
+    with pytest.raises(auth.AuthError) as error:
+        auth.get_authenticated_user_id(credentials)
+    assert error.value.status == 401
+
+
 @pytest.mark.parametrize(
     ("url", "enabled", "allowed"),
     [

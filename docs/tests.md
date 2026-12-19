@@ -1,5 +1,12 @@
 # テストと受入確認
 
+## OPEN PR統合確認（2026-12-19、PR #140）
+
+- 対象8件：#128/#130/#131/#132/#133/#134/#136/#140。競合時も双方の受入条件を保持。
+- 統合候補の型チェック・Web90件・Web本番ビルド成功。API350件成功（ローカル専用DB、skipなし）。共有mainではPlasmic/Storybookを含む全体ビルドも成功。
+- ブラウザ42項目は修正後の再実行を含む分割検証で全項目成功：認証/ホーム/PKCE等28件、複数団体4件、団体管理1件、複数ユーザー9件。ローカルAPI/DBと代役Authを使用し、実OAuth完了の代替とはしない。
+- 実行設定は既存の隔離検証に加え、`E2E_STORAGE_KEY=sb-127-auth-token`、`E2E_SUPABASE_URL=http://127.0.0.1:47521`、`LOGIN_PKCE_E2E=1` を指定。各スイート有効化フラグと1ワーカーを使用する。
+
 ## BE契約・決定性強化（PR #135）と UX 仕上げ・デモ台本統合（PR #137）（2026-12-19）
 
 - **PR #135（BE 契約・決定性）**: `REQUIRE_DB_TESTS=1`・専用ローカル `koko_latest_test` 上で API **350 passed / skip なし**（`test_openapi.py` 全74操作 `422` ゼロ/全リクエスト `additionalProperties=false`、`test_validation.py` 未知キー/NUL/孤立サロゲート、`test_reliability.py` `GET /me` タイムアウト、`test_matching.py` 100件決定性を含む）。Markdown 相対リンク切れ0件。

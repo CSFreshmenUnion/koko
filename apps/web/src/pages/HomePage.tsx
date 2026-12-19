@@ -5,8 +5,8 @@ import Account from './Account';
 import Discovery from './Discovery';
 import { FollowList } from './Follow';
 import { OpenProfile } from './Author';
+import type { Accounts, Profile } from './profileApi';
 import { OrganizationRoutes } from './OrganizationLink';
-import type { Accounts } from './profileApi';
 import { OrganizationAdminPage, type OrganizationAdminApi } from './OrganizationAdmin';
 import Timeline, { type HomeMemory } from './Timeline';
 import { type Feed, type Post } from './feed';
@@ -90,6 +90,16 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
   usePageTitle(writing ? '新規投稿' : managing ? '団体管理' : !accounts ? 'ホーム' : discovering ? 'メンバー検索' : editing ? 'プロフィール編集'
     : list === 'following' ? 'フォロー中' : list === 'followers' ? 'フォロワー'
     : memberId && memberId !== viewer ? 'メンバー' : viewing ? 'マイページ' : 'ホーム');
+  function profileSaved({ id, displayName, avatarUrl }: Profile) {
+    setName(displayName);
+    const refresh = (post: Post) => post.author.id === id
+      ? { ...post, author: { ...post.author, displayName, avatarUrl } }
+      : post;
+    const cached = memory.current;
+    if (cached) memory.current = { ...cached, posts: cached.posts.map(refresh) };
+    setCreated(post => post && refresh(post));
+    setLastChange(post => post && refresh(post));
+  }
   function changed(post: Post) {
     setLastChange(post);
     setCreated(old => old?.id === post.id ? null : old);
@@ -171,7 +181,7 @@ export default function HomePage({ feed, failure, accounts, admin, viewer, draft
         onDirtyChange={setDirty}
         openList={(id, kind) => navigate(url('/members/' + encodeURIComponent(id) + '/' + kind))}
         likes={{ feed, search: tag => { navigate(home); setInitialTag(tag); } }}
-        edit={() => navigate(url('/settings'))} saved={profile => setName(profile.displayName)} />
+        edit={() => navigate(url('/settings'))} saved={profileSaved} />
     </> : writing ? <PostForm feed={feed} initialTag={history.state?.topic} preview={preview} back={() => navigate(home, true)}
       done={post => { setCreated(post); navigate(home, true); }} />
       : <>

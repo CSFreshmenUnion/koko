@@ -1,0 +1,187 @@
+/* Palette shared by the app shell, dialogs and account screens. */
+:root {
+  --color-background:#fff; --color-surface:#f5f9fc; --color-sidebar:#fff; --color-card:#fff;
+  --color-text:#123047; --color-text-secondary:#475569; --color-primary:#08667c; --color-border:#cbdbe5;
+  --color-shadow:#16446216; --color-bubble:#fff; --color-bubble-glow:#345b8114;
+  --color-button:#08768b; --color-input:#f3f9fc; --color-modal:#fff; --on-button:#fff;
+  --selected:#daf5fb; --danger:#ab2545;
+  --spectrum:linear-gradient(110deg,#ff8585,#ffbc61,#fff279,#63ffad,#6df4ff,#94baff,#d4aaff,#ff93d6,#ff8585);
+  --ring:conic-gradient(#ff3b3b,#ff8c00,#ffe600,#00ff88,#00e5ff,#3366ff,#a855f7,#ff40c8,#ff3b3b);
+}
+:root:is([data-theme=dark],[data-theme=dopagaki]) {
+  --color-background:#0f172a; --color-surface:#111c32; --color-sidebar:#172033; --color-card:#1e293b;
+  --color-text:#f8fafc; --color-text-secondary:#cbd5e1; --color-primary:#7ddcff; --color-border:#51647d;
+  --color-shadow:#030a1c66; --color-bubble:#14233b; --color-bubble-glow:#38bdf835;
+  --color-button:#61d6ff; --color-input:#111b30; --color-modal:#142037; --on-button:#092336;
+  --selected:#224363; --danger:#ff9bae;
+}
+:root[data-theme], :root[data-theme] body, html[data-theme] .timeline {
+  color:var(--color-text); background:var(--color-background);
+}
+html[data-theme] .timeline main { color:var(--color-text) }
+html[data-theme] .timeline:has(.bubble-tools[data-expanded=true]) main { background:var(--color-background) }
+html[data-theme] .timeline aside {
+  color:var(--color-text); background:var(--color-sidebar); box-shadow:inset -1px 0 var(--color-border);
+}
+html[data-theme] .timeline :is(.sidebar-brand span:first-child,.sidebar-user button,.drawer-close) { color:var(--color-primary) }
+html[data-theme] .sidebar-user { border-color:var(--color-border) }
+html[data-theme] .timeline :is(.menu-toggle,.sidebar-toggle,.sidebar-identity b,nav a[aria-current],aside nav a:hover,.appearance-open:hover) {
+  color:var(--color-primary); background:var(--selected)
+}
+.timeline nav button.appearance-open {
+  display:flex; gap:14px; width:100%; padding:0 13px; min-height:48px; align-items:center;
+  color:inherit; background:transparent; border:none; margin:4px 0;
+}
+.collapsed nav button.appearance-open { gap:0 }
+dialog.appearance-dialog {
+  width:min(430px,94vw); max-height:92dvh; padding:0; border:1px solid var(--color-border);
+  background:var(--color-modal); color:var(--color-text); border-radius:24px; box-shadow:0 20px 70px #030b2144;
+}
+.appearance-dialog::backdrop { background:#04112880; backdrop-filter:blur(4px) }
+.appearance-dialog > div { padding:clamp(16px,4vw,26px) }
+.appearance-close { float:right; cursor:pointer; border:none; color:inherit; background:var(--selected); width:36px; height:36px; border-radius:50%; font-size:22px }
+.appearance { text-align:left; color:var(--color-text); line-height:1.45 }
+main > .appearance { margin:18px 0; padding:18px; background:var(--color-card); border:1px solid var(--color-border); border-radius:20px }
+.appearance h2 { margin:0 0 12px; font-size:21px }
+.appearance fieldset { border:none; padding:0; margin:0; min-width:0 }
+.appearance legend,.appearance small { padding:0; font-size:13px; color:var(--color-text-secondary) }
+.appearance .theme-choice {
+  display:grid; grid-template-columns:auto minmax(0,1fr) 22px; gap:12px; align-items:center; margin:9px 0;
+  border:1px solid var(--color-border); border-radius:15px; padding:11px; cursor:pointer; position:relative;
+}
+.appearance .theme-choice input { position:absolute; opacity:0; width:1px; height:1px; padding:0 }
+.theme-choice:has(:focus-visible) { outline:3px solid var(--color-primary); outline-offset:3px }
+.appearance .theme-choice:has(:checked) { border-color:var(--color-primary); background:var(--selected) }
+.theme-choice strong,.theme-choice small { display:block }
+.theme-choice strong { font-size:15px }
+.theme-choice b { background:var(--color-button); color:var(--on-button); border-radius:50%; text-align:center }
+.theme-choice b:empty { background:transparent }
+.theme-preview { width:64px; height:48px; border-radius:10px; display:grid; place-items:center; box-shadow:inset 0 0 0 1px #90adbf55 }
+.theme-preview.light { background:radial-gradient(circle,#fff 23%,#9ae3ee 45%,#f4fbff 48%); color:#096179 }
+.theme-preview.dark { background:radial-gradient(circle,#183854 25%,#478bbe 41%,#102037 48%); color:#c4f5ff }
+.theme-preview.dopagaki { background:radial-gradient(circle,#14192d 36%,transparent 47%),var(--spectrum) }
+.appearance .effects-toggle { display:flex; align-items:center; gap:8px; margin:10px 0 4px; cursor:pointer; font-size:14px }
+.appearance .effects-toggle input { width:18px; height:18px; padding:0; margin:0; accent-color:var(--color-button) }
+@media(max-width:450px){ .theme-preview { width:42px; height:40px } .appearance .theme-choice { gap:7px; padding:9px } }
+
+/* Shared surfaces and controls */
+html[data-theme] :is(.login-card,.organization-shell section,.timeline article,.timeline .post-form,.timeline .post-row,.timeline .member-row,.timeline .discovery-card,.timeline .reply-target,.admin-card,.invite-code-panel) {
+  background:var(--color-card); color:var(--color-text); border-color:var(--color-border);
+  box-shadow:0 4px 16px var(--color-shadow);
+}
+html[data-theme] .timeline dialog:not(.drawer) { background:var(--color-modal); color:var(--color-text) }
+html[data-theme] .timeline dialog.drawer { background:transparent }
+html[data-theme] :is(.timeline,.organization-shell,.login-card) :is(input:not([type=radio],[type=checkbox]),textarea,select) {
+  background:var(--color-input); border-color:var(--color-border); color:var(--color-text);
+}
+html[data-theme] .timeline .bubble-tools select { background:transparent }
+html[data-theme] select option { color:var(--color-text); background:var(--color-card) }
+html[data-theme] :is(input,textarea)::placeholder { color:var(--color-text-secondary); opacity:.9 }
+html[data-theme] :is(.login-card p,.login-card label,.timeline article p,.post-row-body,.post-row time,.post-row-foot,.byline time,.member-row small,.post-form small,.draft-status,.draft-note,.empty-state,.discovery-empty,.topic-count,.topic-board nav,.view-switch button,.chip-clear,.reactions button) {
+  color:var(--color-text-secondary);
+}
+html[data-theme] :is(.organization-shell a,.timeline .organization-bar a,.timeline .follow-links :is(button,a),.timeline .related-toggle,.post-row-tags,.feed-label,.discovery-card small,.discovery-heading button,.discovery-empty button,.related-posts small,.member-name span) {
+  color:var(--color-primary);
+}
+html[data-theme] .timeline :is(.topic-space,.reactions,.organization-bar) { border-color:var(--color-border) }
+html[data-theme] :is(.login-card button,.timeline header .compose,.timeline form button,.timeline .topic-compose,.timeline .account [aria-pressed=true]) {
+  background:var(--color-button); color:var(--on-button);
+}
+html[data-theme] .login-card .login-providers button { color:var(--color-text); background:var(--color-card); border-color:var(--color-border) }
+html[data-theme] .login-card .login-providers button:hover { background:var(--selected) }
+html[data-theme] .login-card :is(input,button):focus-visible { outline-color:var(--color-primary) }
+html[data-theme] :is(.timeline,.login-card,.organization-shell) :is([role=alert],.field-error,.form-reasons,.post-form small[data-over=true],.post-actions button:last-of-type,.post-form button.discard) {
+  color:var(--danger);
+}
+html[data-theme] .timeline .post-form button.discard { background:transparent; border-color:var(--danger) }
+html[data-theme] .timeline .notice { background:var(--color-surface) }
+html[data-theme] .skeleton {
+  border-color:var(--color-card);
+  background:repeating-linear-gradient(var(--selected) 0 18px,var(--color-card) 18px 34px);
+}
+html[data-theme] .organization-shell :is(button,input,textarea,select) {
+  font:inherit; padding:.6rem .85rem; border:1px solid var(--color-border); border-radius:10px;
+  background:var(--color-input); color:var(--color-text);
+}
+html[data-theme] .organization-shell button:not(:disabled) { cursor:pointer }
+html[data-theme] .organization-shell button:disabled { opacity:.65 }
+html[data-theme] .organization-shell .appearance input { padding:0 }
+html[data-theme] .timeline .topic-header + form input { background:var(--color-input); border-color:var(--color-border) }
+html[data-theme]:not([data-theme=light]) .timeline main :is(button:not(.topic-orb,.compose,.topic-compose,.discard,.drawer-close),a.org-link) {
+  background:var(--color-card); border-color:var(--color-border); color:var(--color-text);
+}
+html[data-theme]:not([data-theme=light]) .timeline main :is(button:not(.topic-orb,.compose,.topic-compose,.discard):hover,button[aria-pressed=true],.view-switch,.tags span,.chip,.avatar,.byline b,.member-row b,.match-score) {
+  color:var(--color-primary); background:var(--selected);
+}
+html[data-theme]:not([data-theme=light]) .timeline main form button:not(.discard) {
+  background:var(--color-button); color:var(--on-button);
+}
+html[data-theme]:not([data-theme=light]) .timeline main .post-actions button:last-of-type { color:var(--danger) }
+html[data-theme]:not([data-theme=light]) .topic-stage::before,
+html[data-theme]:not([data-theme=light]) .topic-stage::after { opacity:.28 }
+html[data-theme]:not([data-theme=light]) .timeline button.topic-orb {
+  color:var(--color-text); border-color:var(--tint);
+  background:radial-gradient(ellipse 22% 8% at 33% 13%,#ffffff78,transparent),
+    radial-gradient(circle at 45% 42%,var(--color-bubble) 36%,color-mix(in srgb,var(--tint) 27%,var(--color-bubble)) 60%,var(--tint) 77%);
+  box-shadow:inset 0 -5px 12px #ffffff20,0 0 15px var(--color-bubble-glow);
+}
+html[data-theme]:not([data-theme=light]) .topic-orb small { color:var(--color-text-secondary) }
+html[data-theme]:not([data-theme=light]) .topic-orb svg { color:var(--tint) }
+html[data-theme]:not([data-theme=light]) .timeline button.topic-orb:hover { box-shadow:0 0 19px color-mix(in srgb,var(--tint) 55%,transparent) }
+html[data-theme] .timeline .topic-orb .orb-effect {
+  position:absolute; inset:0; border:3px solid var(--tint); border-radius:50%; box-shadow:0 0 14px var(--tint);
+}
+.orb-effect i { position:absolute; left:calc(50% - 4px); top:calc(50% - 4px); width:8px; height:8px; background:var(--tint); border-radius:50% }
+
+/* The rotating ring and reflections never transform the draggable button. */
+html[data-theme=dopagaki] :is(body,.timeline,.timeline:has(.bubble-tools[data-expanded=true]) main) {
+  background:linear-gradient(125deg,#341b31,#34221a,#2b2b15,#0a302c,#072c40,#132657,#302053,#371934,#341b31);
+  background-size:350% 350%; animation:prism-flow 15s ease-in-out infinite alternate;
+}
+html[data-theme=dopagaki] .timeline .sidebar-brand span {
+  background:var(--spectrum); background-size:240% 100%; background-clip:text; color:transparent;
+  animation:prism-flow 10s ease-in-out infinite alternate;
+}
+html[data-theme=dopagaki] .timeline nav :is(a[aria-current],a[aria-current]:hover),
+html[data-theme=dopagaki] .timeline main :is(button.compose,button.topic-compose,.post-form button[type=submit]:not(.discard)) {
+  background:var(--spectrum); background-size:210% 100%; color:#101830;
+  animation:prism-flow 6s ease-in-out infinite alternate;
+}
+html[data-theme=dopagaki] .timeline aside nav > :nth-child(3n+1):not([aria-current]) svg { color:#ff90dc }
+html[data-theme=dopagaki] .timeline aside nav > :nth-child(3n+2):not([aria-current]) svg { color:#69f7e4 }
+html[data-theme=dopagaki] .timeline aside nav > :nth-child(3n):not([aria-current]) svg { color:#ffd581 }
+html[data-theme=dopagaki] .timeline button[aria-pressed=true] { box-shadow:0 0 10px #53eaff66,0 0 15px #b671fe55 }
+html[data-theme=dopagaki] .timeline main :is(article,button.post-row,button.post-row:hover,.post-form) {
+  border:1px solid transparent;
+  background:linear-gradient(var(--color-card),var(--color-card)) padding-box,var(--spectrum) border-box;
+  background-size:100% 100%,220% 100%; box-shadow:0 2px 14px #8b59fc30;
+}
+html[data-theme=dopagaki] .timeline :is(article,.post-row):hover { animation:prism-flow 8s ease-in-out infinite alternate }
+html[data-theme=dopagaki] .topic-orb::after {
+  content:''; position:absolute; inset:-2px; border-radius:50%; padding:3px; pointer-events:none;
+  background:var(--ring); mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); mask-composite:exclude;
+  animation:prism-spin 8s linear infinite;
+}
+html[data-theme=dopagaki] .topic-orb::before {
+  inset:0; border:0; background:var(--ring); mask:radial-gradient(circle,transparent 37%,#0009 65%,transparent 72%);
+  animation:prism-spin 10s linear infinite reverse;
+}
+html[data-theme=dopagaki] .topic-orb:nth-child(2n)::before,
+html[data-theme=dopagaki] .topic-orb:nth-child(2n)::after { animation-delay:-3s }
+html[data-theme=dopagaki] .topic-orb:nth-child(3n)::after { animation-delay:-5s }
+html[data-theme=dopagaki] .timeline button.topic-orb .orb-effect { border-color:#bbdfff; box-shadow:0 0 18px #df84ff }
+html[data-theme=dopagaki] .orb-effect::before {
+  content:''; position:absolute; inset:-4px; border-radius:50%; background:var(--ring);
+  mask:radial-gradient(circle,transparent 54%,#000 69%);
+}
+html[data-theme=dopagaki] .topic-panel[open] { animation:panel-ripple .6s ease-out }
+@keyframes panel-ripple { from { box-shadow:-5px 0 16px #68fdff88,-14px 0 35px #fa6fef66 } to { box-shadow:none } }
+@keyframes prism-flow { to { background-position:100% 100% } }
+@keyframes prism-spin { to { transform:rotate(360deg) } }
+html[data-theme=dopagaki]:is([data-effects=off],[data-inactive]) .topic-orb::before,
+html[data-theme=dopagaki]:is([data-effects=off],[data-inactive]) .topic-orb::after,
+html[data-theme=dopagaki]:is([data-effects=off],[data-inactive]) :is(body,.timeline,.timeline *, .login-card) { animation:none!important }
+@media(prefers-reduced-motion:reduce){
+  html[data-theme=dopagaki] :is(body,.timeline,.timeline *),
+  html[data-theme=dopagaki] .topic-orb::before,html[data-theme=dopagaki] .topic-orb::after { animation:none!important }
+}

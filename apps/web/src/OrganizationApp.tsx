@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import HomePage from './pages/HomePage';
+import { AppearanceSettings } from './AppearanceSettings';
 import Avatar from './pages/Avatar';
 import {
   CreateOrganization,
@@ -136,9 +137,9 @@ export default function OrganizationApp({ request, identity, logout, authFailure
           note={organization.name + 'のプロフィールに全体プロフィールをコピーしました。ここで変更しても、全体プロフィールや他の団体には反映されません。'}
           save={changes => scoped.send('/api/v1/me', json(changes)).then(read<Account>).then(profile => setMembership({ orgId, profile }))}
           done={() => navigate(`/orgs/${orgId}/home`)} /> : <p role="status">団体を確認しています…</p>
-      : path.startsWith('/account') ? path === '/account/settings' ? <ProfileEditor initial={account}
+      : path.startsWith('/account') ? path === '/account/settings' ? <><AppearanceSettings /><ProfileEditor initial={account}
           heading="全体プロフィールの編集" note={templateNote}
-          save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} />
+          save={changes => request('/api/v1/account', json(changes)).then(read<Account>).then(setAccount)} done={() => navigate('/account')} /></>
         : <section className="global-profile"><h1>全体プロフィール</h1><Avatar profile={account} /><h2>{account.displayName}</h2><p className="profile-bio">{account.bio || '自己紹介はまだありません。'}</p>
           <p>初回ログイン時に、認証サービスの情報から表示名とアイコンを自動設定します。取得できない場合は仮の名前や標準アイコンを使います。</p>
           <p>{templateNote}</p><a href="/account/settings">全体プロフィールを編集</a></section>

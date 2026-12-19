@@ -1,6 +1,7 @@
 import { useDrag } from '@use-gesture/react';
 import { useState, useRef, type CSSProperties } from 'react';
 import type { Orb } from './orbMotion';
+import { orbEffect } from './orbEffects';
 import type { Topic } from './topics';
 
 function symbol(label: string) {
@@ -31,7 +32,7 @@ export default function Bubble({ topic, spot, index, open, move, register }: Pro
   return <button ref={register} onPointerDownCapture={e => {
     origin.current = [parseFloat(e.currentTarget.style.left), parseFloat(e.currentTarget.style.top)];
   }} {...bind()} type="button" className="topic-orb" style={style} data-dragging={dragging}
-    onClick={open} aria-haspopup="dialog" title={topic.label}>
+    onClick={e => { orbEffect(e.currentTarget, true); open(); }} aria-haspopup="dialog" title={topic.label}>
     <svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"
       strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={symbol(topic.label)} /></svg>
     <strong>{topic.label}</strong>

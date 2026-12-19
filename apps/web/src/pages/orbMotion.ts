@@ -83,7 +83,7 @@ export function dragTo(orbs: Orb[], i: number, x: number, y: number, stage: Stag
   return orbs;
 }
 
-export function advance(orbs: Orb[], stage: Stage, seconds: number, fixed: boolean[]) {
+export function advance(orbs: Orb[], stage: Stage, seconds: number, fixed: boolean[], contact?: (i: number) => void) {
   for (const [i, a] of orbs.entries()) {
     if (fixed[i]) continue;
     const x = a.x, y = a.y;
@@ -101,6 +101,8 @@ export function advance(orbs: Orb[], stage: Stage, seconds: number, fixed: boole
       const nx = (x - b.x) / d, ny = (y - b.y) / d;
       const dot = a.vx * nx + a.vy * ny;
       if (dot < 0) { a.vx -= 2 * dot * nx; a.vy -= 2 * dot * ny; }
+      contact?.(i);
+      contact?.(j);
       break;
     }
   }

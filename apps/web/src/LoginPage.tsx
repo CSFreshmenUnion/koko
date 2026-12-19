@@ -32,7 +32,7 @@ export default function LoginPage() {
   const localEmailAuth = import.meta.env.DEV
     && import.meta.env.VITE_SUPABASE_LOCAL_EMAIL_AUTH === 'true';
   const teamPasswordLogin = import.meta.env.DEV
-    && import.meta.env.VITE_DEV_PASSWORD_LOGIN === 'true';
+    && import.meta.env.VITE_DEV_PASSWORD_LOGIN !== 'false';
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [identity, setIdentity] = useState('');
   const activeUser = useRef('');

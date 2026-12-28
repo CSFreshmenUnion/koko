@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createAccounts } from './profileApi';
@@ -8,6 +8,29 @@ import { OpenProfile } from './Author';
 import HomePreview from './HomePreview';
 
 afterEach(() => { cleanup(); history.replaceState(null, '', '/'); });
+
+it('drops delayed list results after switching directions twice', async () => {
+  const response = (displayName: string) => Response.json({
+    items: [{ id: displayName, displayName, tags: [] }], nextCursor: null,
+  });
+  let finish!: (value: Response) => void;
+  const send = vi.fn().mockResolvedValueOnce(response('最初'))
+    .mockReturnValueOnce(new Promise<Response>(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(response('最新'));
+  const api = createAccounts(send);
+  const list = (kind: 'following' | 'followers') =>
+    <FollowList key={kind} api={api} id="self" kind={kind} />;
+  const { rerender } = render(list('following'));
+  expect(await screen.findByText('最初')).toBeVisible();
+  rerender(list('followers'));
+  expect(screen.queryByText('最初')).toBeNull();
+  rerender(list('following'));
+  expect(send.mock.calls[1][1].signal.aborted).toBe(true);
+  expect(await screen.findByText('最新')).toBeVisible();
+  await act(async () => { finish(response('遅延')); });
+  expect(screen.queryByText('遅延')).toBeNull();
+  expect(screen.getByText('最新')).toBeVisible();
+});
 
 it('reflects a follow on both pages and restores the state after reopening a profile', async () => {
   history.replaceState(null, '', '/preview/home');

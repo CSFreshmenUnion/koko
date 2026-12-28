@@ -24,6 +24,12 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 47310,
+      fs: {
+        strict: true,
+        // A custom deny list replaces Vite's defaults. Keep those protections
+        // and also block every file below private .env* directories.
+        deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.env*/**'],
+      },
       proxy: {
         '/api': { target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:47311', changeOrigin: true },
       },

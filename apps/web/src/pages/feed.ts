@@ -34,9 +34,17 @@ export type Feed = {
   create: (draft: Draft) => Promise<Post>;
   list: (params: URLSearchParams, signal: AbortSignal) => Promise<Page>;
   like: (post: Post) => Promise<Reaction>;
+  watchLikes?: (refresh: () => void) => () => void;
 };
 
-export function createFeed(send: (path: string, options: RequestInit) => Promise<Response>): Feed {
+export function createFeed(send: (path: string, options: RequestInit) => Promise<Response>, scope?: string): Feed {
+  // Only send invalidation signals. Each tab reloads through its own authenticated API.
+  let listener: BroadcastChannel | undefined;
+  function channel() {
+    if (!scope || typeof BroadcastChannel === 'undefined') return;
+    try { return new BroadcastChannel('logeek.likes.' + scope); }
+    catch { return undefined; }
+  }
   async function request(path: string, method = 'GET', signal?: AbortSignal, draft?: Draft | PostPatch) {
     const response = await send('/api/v1/posts' + path, {
       method, signal, ...(draft && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) }),
@@ -62,7 +70,23 @@ export function createFeed(send: (path: string, options: RequestInit) => Promise
       (cursor ? '?' + new URLSearchParams({ cursor }) : ''), 'GET', signal),
     create: draft => request('', 'POST', undefined, draft),
     list: (params, signal) => request(params.size ? '?' + params : '', 'GET', signal),
-    like: post => request('/' + encodeURIComponent(post.id) + '/like', post.likedByMe ? 'DELETE' : 'PUT'),
+    watchLikes(refresh) {
+      const current = channel();
+      listener = current;
+      if (current) current.onmessage = () => refresh();
+      return () => {
+        current?.close();
+        if (listener === current) listener = undefined;
+      };
+    },
+    async like(post) {
+      const result = await request('/' + encodeURIComponent(post.id) + '/like', post.likedByMe ? 'DELETE' : 'PUT');
+      const sender = listener ?? channel();
+      try { sender?.postMessage('refresh'); }
+      catch { /* Tab focus also revalidates the list. */ }
+      finally { if (sender !== listener) sender?.close(); }
+      return result;
+    },
   };
 }
 

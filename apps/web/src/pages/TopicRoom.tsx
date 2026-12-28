@@ -39,9 +39,6 @@ export default function TopicRoom({ topic, tint, feed, open, compose, close, at,
 
   function node(dialog: HTMLDialogElement | null) {
     if (!dialog) return;
-    const main = dialog.parentElement?.closest('main');
-    const left = main && getComputedStyle(main).position !== 'fixed' ? main.getBoundingClientRect().left : 0;
-    dialog.style.setProperty('--room-left', Math.max(0, left) + 'px');
     if (!dialog.open) dialog.showModal();
   }
 
